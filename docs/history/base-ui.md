@@ -7,9 +7,10 @@ Status checked against git history on 2026-11-29.
 The bounded prerequisites for Group 2 — **direct component exports (gap 21)**, **simple named aliases/unions (gap 5 follow-up and gap 8)**, and **concrete cross-module references (gap 6 bounded part)** — have been implemented and verified.
 All five direct component export modules, `avatar` (BUI-010), `tabs` (BUI-011), `collapsible` (BUI-012), `input` (BUI-013), and `toolbar` (BUI-014) are integrated, browser-verified (185/185 checks in `#/all`), and accepted.
 `mui.system.Union` has been completely eliminated from `package baseui`.
-Gap 17 is implemented, compiled, independently reviewed, and browser-verified. Resume by integrating
-`meter` and `progress` as separate Group 2 tasks. The dated acceptance records below retain their
-original pre-commit wording and test results.
+Gap 17 is implemented, compiled, independently reviewed, and browser-verified. Meter is integrated,
+compiled, browser-verified, and independently reviewed with zero findings. Progress is the next
+separate Group 2 integration. The dated acceptance records below retain their original pre-commit
+wording and test results.
 Append new work and verification records here.
 
 ## Group 1 acceptance record (2026-10-01)
@@ -457,3 +458,33 @@ remain explicit backlog items. No group 2 implementation has started.
   rendered `45 of 100 (raw 45)`, and updated the callback status to
   `volume=45 change=input-change@0 commit=input-change range=-`. On `#/all`, all 46 samples mounted
   and the settled summary reported `samples=46 checks=185/185` (all PASS).
+
+## Group 2 — BUI-015: Meter namespace (2026-11-29)
+
+- **Status:** integrated, compiled, browser-verified, independently reviewed with zero findings, and accepted.
+- **Baseline:** clean working tree with Gap 17 typed formatting callback helpers integrated.
+- **Scope:** add `"meter"` to `BASE_UI_MODULES`; generate the five-part `Meter` namespace and typed
+  formatting helper; make `MeterRootProps.value` and the numeric argument of
+  `getAriaValueText` fractional-safe (`Double`); add and register `MeterSample.kt`.
+- **Generated declarations:** 11 generated files (`Meter.kt`, props/state declarations and helpers for
+  Root, Track, Indicator, Value, and Label) under `baseui/`. New files come from the generator; they
+  are not hand-edited.
+- **Verification:**
+    - `./gradlew :buildSrc:test` passed, including `BaseUiMeterRootNumericTypesTest`, which verifies
+      Meter's numeric mapping while leaving unrelated `number` props as `Number`.
+    - `./gradlew :mui-kotlin:clean build :mui-kotlin:compileKotlinJs :playground:compileKotlinJs` and
+      `./gradlew :playground:jsDevelopmentExecutableCompileSync` passed; generation resolved 11,192
+      runtime bindings and formatted 850 Kotlin declaration files.
+    - A second `:mui-kotlin:generateDeclarations :mui-kotlin:formatDeclarations` passed. The aggregate
+      SHA-256 of `mui-kotlin/src/jsMain/kotlin` was identical before and after regeneration:
+      `75395c52d2263bc0de59a21604417a161d8affa461b934c00e2de1f23640d0bf`.
+    - `git diff --check` passed.
+- **Browser verification (Chrome, 2026-11-29):**
+    - `#/baseui/meter`: all 7/7 checks PASS. The meter exposes the accessible name `Storage used`,
+      numeric range 0–100, and `aria-valuetext` `42.5 of 100`; clicking Increase updates the value to
+      52.5 and the accessible text to `52.5 of 100`.
+    - `#/all`: all 47 samples mounted and the settled summary reported `samples=47 checks=192/192`
+      (all PASS).
+- **Independent review:** read-only review of the complete working-tree diff found zero findings.
+  The reviewer confirmed the adapter matches upstream 1.9.0, leaves unrelated `number` mappings
+  unchanged, and all 11 generated files have the required header and expected declarations.

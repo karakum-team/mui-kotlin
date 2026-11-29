@@ -533,7 +533,7 @@ private val WHITESPACE = Regex("""\s+""")
  */
 /**
  * Whole-file adaptation of a Base UI `.d.ts` before the shared conversion runs: flattens namespace
- * aliases, and normalizes two shapes the converter cannot parse (see the individual steps).
+ * aliases, and normalizes shapes the converter cannot parse (see the individual steps).
  */
 internal fun adaptBaseUiContent(
     content: String,
@@ -541,6 +541,7 @@ internal fun adaptBaseUiContent(
     knownTypes: Map<String, String>,
 ): String =
     content
+        .let(::adaptBaseUiMeterRootValueTypes)
         // Order matters: `dropCallSignatureInterfaces` scans `{\n` … `\n}` blocks, and once
         // `expandEmptyInterfaceBodies` has turned `{}` into `{\n}` that scan cannot terminate on the
         // empty body and runs on into the next declaration — deleting it if the span happens to contain
@@ -576,6 +577,50 @@ internal fun adaptBaseUiContent(
         .resolveComponentProps()
         .inlineForeignAliases()
         .arrowifyMethodSignatures()
+
+/** Synthetic upstream type name used only for MeterRoot's continuous value positions. */
+internal const val BASE_UI_METER_ROOT_NUMBER = "MeterRootNumber"
+internal val BASE_UI_METER_ROOT_NUMERIC_TYPES = mapOf(BASE_UI_METER_ROOT_NUMBER to "Double")
+
+private val METER_ROOT_PROPS_DECLARATION = Regex(
+    """export interface MeterRootProps\b[^\{]*\{[\s\S]*?\n\}"""
+)
+
+/**
+ * Marks Meter's `value` property and `getAriaValueText` callback parameter as continuous values.
+ *
+ * The shared TypeScript converter intentionally leaves most `number` values as Kotlin `Number`; here,
+ * both Meter positions can be fractional and should be `Double`. Replace only these exact members with
+ * a target-local marker, which [BASE_UI_METER_ROOT_NUMBER] resolves in the Base UI known-type map.
+ */
+internal fun adaptBaseUiMeterRootValueTypes(
+    content: String,
+): String {
+    if ("export interface MeterRootProps" !in content) return content
+
+    val match = checkNotNull(METER_ROOT_PROPS_DECLARATION.find(content)) {
+        "Unable to match the installed MeterRootProps declaration"
+    }
+    val props = match.value
+    val propertyType = "value: number;"
+    val callbackType = "getAriaValueText?: ((formattedValue: string, value: number) => string) | undefined;"
+
+    fun replaceExactlyOnce(source: String, old: String, new: String): String {
+        val count = Regex.escape(old).toRegex().findAll(source).count()
+        check(count == 1) {
+            "Expected one `$old` in MeterRootProps, found $count"
+        }
+        return source.replace(old, new)
+    }
+
+    val adaptedProps = replaceExactlyOnce(
+        replaceExactlyOnce(props, propertyType, "value: $BASE_UI_METER_ROOT_NUMBER;"),
+        callbackType,
+        "getAriaValueText?: ((formattedValue: string, value: $BASE_UI_METER_ROOT_NUMBER) => string) | undefined;",
+    )
+
+    return content.replaceRange(match.range, adaptedProps)
+}
 
 /**
  * 1.8 expresses NumberField's existing literal union through REASONS constants. Resolve only this

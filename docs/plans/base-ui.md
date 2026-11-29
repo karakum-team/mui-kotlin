@@ -17,8 +17,9 @@ Status refreshed from git history and generator code on **2026-11-29**.
   Resolved **concrete cross-module references (the bounded part of gap 6)** by mapping `$namespace.${part.alias}.$member`
   to part declaration targets across all parsed modules in `buildBaseUiAliases`.
 - **Completed since the previous handoff:** typed formatting callbacks (gap 17) are implemented,
-  compiled, independently reviewed, and browser-verified.
-- **Next task:** integrate `meter` and `progress` as separate tasks. See
+  compiled, independently reviewed, and browser-verified; `meter` is integrated, compiled, and
+  browser-verified, and independently reviewed with zero findings.
+- **Next task:** integrate `progress` as a separate task. See
   [group 2](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
 - **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
   Check installed typings and exports before changing generation; module integration and full API/type
@@ -34,15 +35,17 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** nineteen modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
-`field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`, `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, and `toolbar`. All have generated declarations, runtime namespace
-objects or direct component exports, and samples under `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
+**Where this stands:** twenty modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+`field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
+`csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`, and
+`meter`. All have generated declarations, runtime namespace objects or direct component exports, and samples under
+`playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage; the open gaps below affect existing modules as well as future additions.
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Group 1 is committed. Resume group 2 with direct exports and their dependent modules.
+Group 1 is committed. Resume group 2 with `progress` after the accepted Meter integration.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -604,17 +607,18 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    inspects every hand-written declaration, strips comments/literals and self-declaration names, and
    counts actual code references including references from other stubs. It also covers namespace
    stub targets, so the existing unused `FloatingPortalProps` diagnostic is emitted only once.
-17. **Closed for Slider; helper map ready for Meter and Progress.** The optional nullable callback
+17. **Typed formatting callbacks; Progress integration remains.** The optional nullable callback
     union widens the generated `children` property to `Any?`, so a per-part helper gives it a typed spelling.
     `Slider.Value` accepts `(formattedValues: ReadonlyArray<String>, values: ReadonlyArray<Double>) -> ReactNode`.
     The same helper map records the distinct upstream signatures for `Meter.Value` (string and number)
-    and `Progress.Value` (nullable string and nullable number); those helpers will be emitted when those
-    modules are integrated. `FieldValidity.children` is a bare callback and already converts directly.
+    and `Progress.Value` (nullable string and nullable number); the Meter helper is now emitted and
+    used by its sample, while the Progress helper remains mapped for its module integration.
+    `FieldValidity.children` is a bare callback and already converts directly.
     The Slider sample now calls `children { formatted, values -> ... }`, proving parameter inference at
     the Kotlin call site. Clean generation and compilation pass. Chrome verified `#/baseui/slider`:
     both formatted strings rendered, and keyboard input updated the formatted value and change/commit
-    callback status. `#/all` mounted all 46 samples with `185/185 PASS`. Meter and Progress are separate
-    follow-up module integrations; their helper signatures are already mapped.
+    callback status. `#/all` mounted 46 samples at the time of the Slider integration with `185/185 PASS`.
+    Meter's own integration is recorded in Group 2 below; Progress remains a separate follow-up module.
 18. **`T | null | undefined` on a function type yields a doubly-nullable type.**
    `SliderThumbProps.getAriaLabel` and `.getAriaValueText` come out
    `(((index: Number) -> String)?)?` — the `| null` branch in `KotlinType` makes it nullable and
@@ -780,9 +784,14 @@ dependencies are satisfied; this group does not require one large generator rewr
   - [x] `input` — direct component export `external val Input: FC<InputProps>` with `@file:JsModule("@base-ui/react/input")`, cross-module `Field.Control.*` references resolved, `InputSample.kt` covering standalone controlled input, Field.Root integration, disabled state, verified interactive and in `#/all` (179/179 checks pass).
   - [x] `toolbar` — namespace `Toolbar` (`Root`, `Button`, `Input`, `Link`, `Group`, `Separator`), `ToolbarSeparator` reusing `SeparatorProps` / `SeparatorState`, `ToolbarSample.kt` covering buttons, separator, input, link, orientation toggle, and disabled state, verified interactive and in `#/all` (185/185 checks pass).
 - [x] **Typed formatting callbacks** (gap 17) — helper generation, Slider sample compilation, independent
-  review, affected-route browser check, and `#/all` (185/185) are complete. Meter and Progress are next
-  as separate integrations. Their helpers use per-part signatures: Slider arrays, Meter scalar values,
-  and nullable Progress values. Replacing the general function-type parser belongs to group 4.
+  review, affected-route browser check, and `#/all` are complete. The per-part signatures are Slider
+  arrays, Meter scalar values, and nullable Progress values. Replacing the general function-type parser
+  belongs to group 4.
+    - [x] `meter` — integrate all five namespace parts; preserve fractional values as `Double` in
+      `MeterRootProps.value` and `getAriaValueText`; sample covers formatted values and accessible range.
+      Independently reviewed with zero findings; browser verified `#/baseui/meter` (7/7) and
+      `#/all` (47 samples, 192/192 checks).
+    - [ ] `progress` — formatter signature is mapped; integrate the module and verify nullable values.
 - [ ] `scroll-area` and `otp-field` — two modules with identifiable local dependencies. Check
   ScrollArea's `typeof DEFAULT_*` aliases and threshold object, and OTPField's `utils/otp.d.ts`,
   indexed-access props, and invalid/complete event details. Test scrolling/overflow and input/paste.

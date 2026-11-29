@@ -1460,6 +1460,7 @@ private val BASE_UI_MODULES = setOf(
     "collapsible",
     "input",
     "toolbar",
+    "meter",
 )
 
 /**
@@ -1539,7 +1540,7 @@ private val BASE_UI_KNOWN_TYPES = mapOf(
     // with overloads mirroring React's StateSetter, instead of widening the whole function to Any.
     "<T extends Data = Data>(id: string, updates: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
     "<T extends Data = Data>(toastId: string, options: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
-)
+) + BASE_UI_METER_ROOT_NUMERIC_TYPES
 
 // Types shared by every Base UI part that cannot be translated from their `.d.ts` and so are written
 // by hand. Each one states why.
