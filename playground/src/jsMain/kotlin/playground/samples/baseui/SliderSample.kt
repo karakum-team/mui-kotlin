@@ -1,48 +1,19 @@
 package playground.samples.baseui
 
-import baseui.Orientation
-import baseui.Slider
-import baseui.SliderRootChangeEventDetails
-import baseui.SliderRootCommitEventDetails
-import baseui.SliderRootThumbCollisionBehavior
-import baseui.className
-import baseui.render
-import baseui.style
+import baseui.*
 import emotion.react.Global
 import emotion.react.styles
-import js.array.ReadonlyArray
 import js.objects.unsafeJso
-import playground.shell.Kind
-import playground.shell.Libraries
+import playground.shell.*
 import playground.shell.Ref
-import playground.shell.Sample
-import playground.shell.StatusLine
-import react.CSSProperties
-import react.FC
-import react.Props
-import react.create
+import react.*
 import react.dom.html.ReactHTML.div
-import react.useState
-import web.cssom.AlignItems
-import web.cssom.Border
-import web.cssom.ClassName
-import web.cssom.Color
-import web.cssom.Cursor
-import web.cssom.Display
-import web.cssom.FlexDirection
-import web.cssom.FontVariantNumeric
-import web.cssom.JustifyContent
+import web.cssom.*
 import web.cssom.LineStyle.Companion.solid
-import web.cssom.NamedColor
-import web.cssom.Position
-import web.cssom.number
-import web.cssom.pct
-import web.cssom.px
 
 // Four things here can only be checked by running it, each of them a defect this module found:
-//  - `Slider.Value`'s `children` is a *formatting callback*, not React children. Assigning a lambda
-//    has to reach the redeclared `Any?` member rather than the `ReactNode?` one inherited from the
-//    per-tag parent.
+//  - `Slider.Value`'s `children` is a *formatting callback*, not React children. Its generated helper
+//    types the callback even though the optional nullable union is widened to `Any?` on the props.
 //  - `SliderRootState` extends `FieldRootState`, which lives in a module that is not generated as a
 //    module. `state.dirty` below is that inheritance, and it is unreachable if the dependency is lost.
 //  - `SliderRootChangeEventDetails` carries `activeThumbIndex` through a second type argument, and
@@ -67,7 +38,7 @@ val SliderSample: Sample = Sample(
         "Slider.Root/Label/Value/Control/Track/Indicator/Thumb (7 parts)",
         "className/style/render state helpers",
         "SliderRootChangeEventDetails (activeThumbIndex) / SliderRootCommitEventDetails",
-        "Slider.Value children formatting callback",
+        "Slider.Value typed children formatting callback (formattedValues, values)",
         "FieldRootState inheritance (state.dirty)",
     ),
     fileName = "SliderSample.kt",
@@ -199,9 +170,9 @@ val SliderSample: Sample = Sample(
                 className = ClassName("bui-slider-value")
 
                 // Not React children: Base UI calls this and renders what it returns, ignoring a plain node
-                // entirely. Both parameters are read so a change to either arity would fail here.
-                children = { formatted: ReadonlyArray<String>, values: ReadonlyArray<Double> ->
-                    "${formatted[0]} of 100 (raw ${values[0]})"
+                // entirely. Both inferred parameters are read so a change to either arity fails compilation.
+                children { formatted, values ->
+                    ReactNode("${formatted[0]} of 100 (raw ${values[0]})")
                 }
             }
 
@@ -271,8 +242,8 @@ val SliderSample: Sample = Sample(
 
             Slider.Value {
                 className = ClassName("bui-slider-value")
-                children = { formatted: ReadonlyArray<String>, _: ReadonlyArray<Double> ->
-                    formatted.joinToString(" – ")
+                children { formatted, _ ->
+                    ReactNode(formatted.joinToString(" – "))
                 }
             }
 

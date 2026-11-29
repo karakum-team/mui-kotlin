@@ -436,6 +436,39 @@ render = block
 }
 
 /**
+ * Type-safe setter for the value-formatting callback carried by the `children` prop of value parts.
+ *
+ * These callbacks are optional and nullable in upstream declarations, so generation widens the prop to
+ * `Any?` when it cannot represent the `null | function` union. Keep the callback signatures scoped by
+ * part: Slider receives arrays, Meter a scalar, and Progress nullable scalars.
+ */
+internal fun baseUiFormattingChildrenHelper(
+    componentName: String,
+): String {
+    val parameters = BASE_UI_FORMATTING_CHILD_PARAMETERS[componentName] ?: return ""
+    val props = "${componentName}Props"
+
+    return """
+/**
+ * Sets the typed formatting callback arm of `$props.children`.
+ * Assign `children = null` directly to use the default display.
+ */
+fun $props.children(
+block: ($parameters) -> react.ReactNode,
+) {
+children = block
+}
+""".trim()
+}
+
+private val BASE_UI_FORMATTING_CHILD_PARAMETERS = mapOf(
+    "SliderValue" to
+            "formattedValues: js.array.ReadonlyArray<String>, values: js.array.ReadonlyArray<Double>",
+    "MeterValue" to "formattedValue: String, value: Double",
+    "ProgressValue" to "formattedValue: String?, value: Double?",
+)
+
+/**
  * The `extends` list of a generated `external interface`, or `null` when it declares none.
  *
  * Matched against the body as the converter emits it, which is neither indented nor line-wrapped the way

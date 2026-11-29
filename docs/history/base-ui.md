@@ -3,13 +3,13 @@
 ## Current handoff
 
 Group 1 was committed in `32dc8f4a` (2026-10-01); its human commit checkpoint has passed.
-Status checked against git history on 2026-11-28.
+Status checked against git history on 2026-11-29.
 The bounded prerequisites for Group 2 — **direct component exports (gap 21)**, **simple named aliases/unions (gap 5 follow-up and gap 8)**, and **concrete cross-module references (gap 6 bounded part)** — have been implemented and verified.
 All five direct component export modules, `avatar` (BUI-010), `tabs` (BUI-011), `collapsible` (BUI-012), `input` (BUI-013), and `toolbar` (BUI-014) are integrated, browser-verified (185/185 checks in `#/all`), and accepted.
 `mui.system.Union` has been completely eliminated from `package baseui`.
-Continue from the [live plan's Resume here block](../plans/base-ui.md#resume-here), proceeding to
-the next Group 2 milestone: **typed formatting callbacks (gap 17)**, then `meter` and `progress`. The dated acceptance records below retain their original
-pre-commit wording and test results.
+Gap 17 is implemented, compiled, independently reviewed, and browser-verified. Resume by integrating
+`meter` and `progress` as separate Group 2 tasks. The dated acceptance records below retain their
+original pre-commit wording and test results.
 Append new work and verification records here.
 
 ## Group 1 acceptance record (2026-10-01)
@@ -434,3 +434,26 @@ remain explicit backlog items. No group 2 implementation has started.
       - Disabled interaction: "Disable Toolbar" propagates disabled state across toolbar items (`data-disabled`, `aria-disabled="true"`).
       - Separators render properly in both horizontal and vertical modes.
     - `#/all`: all 46 samples mounted, settled summary `samples=46 checks=185/185` (all PASS, 0 failures).
+
+## Group 2 — Gap 17: Typed formatting callbacks (2026-11-29)
+
+- **Status:** implemented, compiled, independently reviewed with zero findings, and browser-verified.
+- **Upstream:** installed `@base-ui/react@1.9.0`. `Slider.Value.children` receives readonly string and
+  number arrays; `Meter.Value.children` receives a string and number; `Progress.Value.children` receives
+  nullable string and number values. All three callback arms return `ReactNode` and are optional/nullable.
+- **Implementation:** `baseUiFormattingChildrenHelper` emits per-part extension functions for
+  `SliderValueProps.children`, `MeterValueProps.children`, and `ProgressValueProps.children`, with
+  `ReadonlyArray<String>` / `ReadonlyArray<Double>`, scalar `String` / `Double`, and nullable scalar
+  `String?` / `Double?` signatures. Generation is wired alongside the existing Base UI extension helpers.
+  `SliderSample.kt` now calls both formatters as `children { formatted, values -> ... }`, proving the
+  callback parameters infer at call sites. Its string results use the Kotlin React wrapper's
+  `ReactNode(...)` constructor.
+- **Verification:** `:buildSrc:test` passed; `:mui-kotlin:clean build :mui-kotlin:compileKotlinJs
+  :playground:compileKotlinJs` passed with 11,191 runtime bindings. Two clean generations produced the
+  same aggregate SHA-256 for the generated Kotlin tree (`0fdfd42e9f49f57188e7bc6ccd935f54c786b5a773c9dff2f8fa425cab8a4860`);
+  only `SliderValue.ext.kt` changed in that tree. `:playground:jsDevelopmentExecutableCompileSync` passed.
+- **Browser verification (Chrome, 2026-11-29):** `#/baseui/slider` rendered both formatted value
+  strings (`40 of 100 (raw 40)` and `20 – 70`); pressing Right on the slider changed the value to 45,
+  rendered `45 of 100 (raw 45)`, and updated the callback status to
+  `volume=45 change=input-change@0 commit=input-change range=-`. On `#/all`, all 46 samples mounted
+  and the settled summary reported `samples=46 checks=185/185` (all PASS).

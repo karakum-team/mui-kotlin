@@ -6,7 +6,7 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 
 ## Resume here
 
-Status refreshed from git history and generator code on **2026-11-27**.
+Status refreshed from git history and generator code on **2026-11-29**.
 
 - **Completed:** group 1 (Fieldset, Switch, Checkbox, diagnostics) is committed in `32dc8f4a`
   (2026-10-01). The human commit checkpoint has passed.
@@ -16,8 +16,10 @@ Status refreshed from git history and generator code on **2026-11-27**.
   from `package baseui` and strongly typing per-part unions (`MenuRootOrientation`) and inline unions (`SliderRootThumbCollisionBehavior`, `MenuPopupInstant`, etc.).
   Resolved **concrete cross-module references (the bounded part of gap 6)** by mapping `$namespace.${part.alias}.$member`
   to part declaration targets across all parsed modules in `buildBaseUiAliases`.
-- **Next task:** implement typed formatting callbacks (gap 17), then integrate `meter` and
-  `progress`, one independently verifiable task at a time. See [group 2](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
+- **Completed since the previous handoff:** typed formatting callbacks (gap 17) are implemented,
+  compiled, independently reviewed, and browser-verified.
+- **Next task:** integrate `meter` and `progress` as separate tasks. See
+  [group 2](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
 - **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
   Check installed typings and exports before changing generation; module integration and full API/type
   coverage remain separate milestones.
@@ -602,18 +604,17 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    inspects every hand-written declaration, strips comments/literals and self-declaration names, and
    counts actual code references including references from other stubs. It also covers namespace
    stub targets, so the existing unused `FloatingPortalProps` diagnostic is emitted only once.
-17. **The `children` formatting callback has no typed spelling** — for one part, not the three an
-   earlier revision of this entry counted, and `field` is what corrected it. `Slider.Value.children` is
-   honestly `Any?` (see Done), which is an improvement on being wrong, but the call site still writes the
-   parameter types by hand. It is the same situation `render` was in before its `.ext.kt` helper, except
-   that the signature is per part rather than shared.
-
-   What makes it `Any?` is the `null` arm, not the callback: `null | ((formattedValues, values) =>
-   ReactNode)` is a union `toFunctionType` cannot translate, so the whole thing widens.
-   `FieldValidity.children` is a bare `(state: FieldValidityState) => React.ReactNode` and came out
-   properly typed with no work at all. `Meter.Value` and `Progress.Value` share `Slider.Value`'s shape
-   and will widen the same way; the population to design a helper for is those three, and `field` is not
-   one of them.
+17. **Closed for Slider; helper map ready for Meter and Progress.** The optional nullable callback
+    union widens the generated `children` property to `Any?`, so a per-part helper gives it a typed spelling.
+    `Slider.Value` accepts `(formattedValues: ReadonlyArray<String>, values: ReadonlyArray<Double>) -> ReactNode`.
+    The same helper map records the distinct upstream signatures for `Meter.Value` (string and number)
+    and `Progress.Value` (nullable string and nullable number); those helpers will be emitted when those
+    modules are integrated. `FieldValidity.children` is a bare callback and already converts directly.
+    The Slider sample now calls `children { formatted, values -> ... }`, proving parameter inference at
+    the Kotlin call site. Clean generation and compilation pass. Chrome verified `#/baseui/slider`:
+    both formatted strings rendered, and keyboard input updated the formatted value and change/commit
+    callback status. `#/all` mounted all 46 samples with `185/185 PASS`. Meter and Progress are separate
+    follow-up module integrations; their helper signatures are already mapped.
 18. **`T | null | undefined` on a function type yields a doubly-nullable type.**
    `SliderThumbProps.getAriaLabel` and `.getAriaValueText` come out
    `(((index: Number) -> String)?)?` — the `| null` branch in `KotlinType` makes it nullable and
@@ -778,9 +779,10 @@ dependencies are satisfied; this group does not require one large generator rewr
 - [x] **Resolve concrete cross-module references** (the bounded part of gap 6 implemented: `buildBaseUiAliases` accepts `modules` and maps `$namespace.${part.alias}.$member` to target declarations, enabling two-level references like `Field.Control.Props`, `Field.Control.ChangeEventDetails`, `Field.Control.ChangeEventReason`, and `Menu.Root.Props`).
   - [x] `input` — direct component export `external val Input: FC<InputProps>` with `@file:JsModule("@base-ui/react/input")`, cross-module `Field.Control.*` references resolved, `InputSample.kt` covering standalone controlled input, Field.Root integration, disabled state, verified interactive and in `#/all` (179/179 checks pass).
   - [x] `toolbar` — namespace `Toolbar` (`Root`, `Button`, `Input`, `Link`, `Group`, `Separator`), `ToolbarSeparator` reusing `SeparatorProps` / `SeparatorState`, `ToolbarSample.kt` covering buttons, separator, input, link, orientation toggle, and disabled state, verified interactive and in `#/all` (185/185 checks pass).
-- [ ] **Typed formatting callbacks** (gap 17), then `meter` and `progress` — two modules. Reuse the
-  Slider.Value example; nullable values/format strings are part of the Progress contract. A focused
-  helper is bounded work; replacing the general function-type parser belongs to group 4.
+- [x] **Typed formatting callbacks** (gap 17) — helper generation, Slider sample compilation, independent
+  review, affected-route browser check, and `#/all` (185/185) are complete. Meter and Progress are next
+  as separate integrations. Their helpers use per-part signatures: Slider arrays, Meter scalar values,
+  and nullable Progress values. Replacing the general function-type parser belongs to group 4.
 - [ ] `scroll-area` and `otp-field` — two modules with identifiable local dependencies. Check
   ScrollArea's `typeof DEFAULT_*` aliases and threshold object, and OTPField's `utils/otp.d.ts`,
   indexed-access props, and invalid/complete event details. Test scrolling/overflow and input/paste.

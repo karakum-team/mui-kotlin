@@ -2067,10 +2067,14 @@ private fun RuntimeBindings.generate(
         else -> extensions
     }
 
-    // A Base UI part additionally gets state-typed accessors for the three props whose type the shared
-    // per-tag parent cannot express.
+    // Base UI parts get state-typed accessors for props whose type the shared per-tag parent cannot
+    // express, plus a typed value-formatting callback for Slider/Meter/Progress Value.
     val allExtensions = if (pkg == Package.baseUi)
-        sequenceOf(extensionsBody, baseUiStateHelpers(componentName, body))
+        sequenceOf(
+            extensionsBody,
+            baseUiStateHelpers(componentName, body),
+            baseUiFormattingChildrenHelper(componentName),
+        )
             .filter { it.isNotEmpty() }
             .joinToString("\n\n")
     else

@@ -2,8 +2,10 @@
 
 package baseui
 
+import js.array.ReadonlyArray
 import react.CSSProperties
 import react.ReactElement
+import react.ReactNode
 import react.dom.html.HTMLAttributes
 import web.cssom.ClassName
 import web.html.HTMLElement
@@ -54,4 +56,14 @@ fun SliderValueProps.render(
     block: (props: HTMLAttributes<HTMLElement>, state: SliderValueState) -> ReactElement<*>,
 ) {
     render = block
+}
+
+/**
+ * Sets the typed formatting callback arm of `SliderValueProps.children`.
+ * Assign `children = null` directly to use the default display.
+ */
+fun SliderValueProps.children(
+    block: (formattedValues: ReadonlyArray<String>, values: ReadonlyArray<Double>) -> ReactNode,
+) {
+    children = block
 }
