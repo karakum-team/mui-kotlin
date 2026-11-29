@@ -542,6 +542,7 @@ internal fun adaptBaseUiContent(
 ): String =
     content
         .let(::adaptBaseUiMeterRootValueTypes)
+        .let(::adaptBaseUiProgressRootValueTypes)
         // Order matters: `dropCallSignatureInterfaces` scans `{\n` … `\n}` blocks, and once
         // `expandEmptyInterfaceBodies` has turned `{}` into `{\n}` that scan cannot terminate on the
         // empty body and runs on into the next declaration — deleting it if the span happens to contain
@@ -581,6 +582,8 @@ internal fun adaptBaseUiContent(
 /** Synthetic upstream type name used only for MeterRoot's continuous value positions. */
 internal const val BASE_UI_METER_ROOT_NUMBER = "MeterRootNumber"
 internal val BASE_UI_METER_ROOT_NUMERIC_TYPES = mapOf(BASE_UI_METER_ROOT_NUMBER to "Double")
+internal const val BASE_UI_PROGRESS_ROOT_NUMBER = "ProgressRootNumber"
+internal val BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES = mapOf(BASE_UI_PROGRESS_ROOT_NUMBER to "Double?")
 
 private val METER_ROOT_PROPS_DECLARATION = Regex(
     """export interface MeterRootProps\b[^\{]*\{[\s\S]*?\n\}"""
@@ -617,6 +620,46 @@ internal fun adaptBaseUiMeterRootValueTypes(
         replaceExactlyOnce(props, propertyType, "value: $BASE_UI_METER_ROOT_NUMBER;"),
         callbackType,
         "getAriaValueText?: ((formattedValue: string, value: $BASE_UI_METER_ROOT_NUMBER) => string) | undefined;",
+    )
+
+    return content.replaceRange(match.range, adaptedProps)
+}
+
+private val PROGRESS_ROOT_PROPS_DECLARATION = Regex(
+    """export interface ProgressRootProps\b[^\{]*\{[\s\S]*?\n\}"""
+)
+
+/**
+ * Keeps Progress's nullable continuous value typed as `Double?` on the root and its accessibility callback.
+ *
+ * `value` is null in indeterminate mode, while determinate values can be fractional. The synthetic type
+ * marker is replaced only inside `ProgressRootProps`; all other TypeScript `number | null` members retain
+ * the shared converter's existing behavior.
+ */
+internal fun adaptBaseUiProgressRootValueTypes(
+    content: String,
+): String {
+    if ("export interface ProgressRootProps" !in content) return content
+
+    val match = checkNotNull(PROGRESS_ROOT_PROPS_DECLARATION.find(content)) {
+        "Unable to match the installed ProgressRootProps declaration"
+    }
+    val props = match.value
+    val propertyType = "value: number | null;"
+    val callbackType = "getAriaValueText?: ((formattedValue: string, value: number | null) => string) | undefined;"
+
+    fun replaceExactlyOnce(source: String, old: String, new: String): String {
+        val count = Regex.escape(old).toRegex().findAll(source).count()
+        check(count == 1) {
+            "Expected one `$old` in ProgressRootProps, found $count"
+        }
+        return source.replace(old, new)
+    }
+
+    val adaptedProps = replaceExactlyOnce(
+        replaceExactlyOnce(props, propertyType, "value: $BASE_UI_PROGRESS_ROOT_NUMBER;"),
+        callbackType,
+        "getAriaValueText?: ((formattedValue: string, value: $BASE_UI_PROGRESS_ROOT_NUMBER) => string) | undefined;",
     )
 
     return content.replaceRange(match.range, adaptedProps)

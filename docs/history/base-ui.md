@@ -7,9 +7,9 @@ Status checked against git history on 2026-11-29.
 The bounded prerequisites for Group 2 — **direct component exports (gap 21)**, **simple named aliases/unions (gap 5 follow-up and gap 8)**, and **concrete cross-module references (gap 6 bounded part)** — have been implemented and verified.
 All five direct component export modules, `avatar` (BUI-010), `tabs` (BUI-011), `collapsible` (BUI-012), `input` (BUI-013), and `toolbar` (BUI-014) are integrated, browser-verified (185/185 checks in `#/all`), and accepted.
 `mui.system.Union` has been completely eliminated from `package baseui`.
-Gap 17 is implemented, compiled, independently reviewed, and browser-verified. Meter is integrated,
-compiled, browser-verified, and independently reviewed with zero findings. Progress is the next
-separate Group 2 integration. The dated acceptance records below retain their original pre-commit
+Gap 17 is implemented, compiled, independently reviewed, and browser-verified. Meter and Progress
+are integrated, compiled, browser-verified, and independently reviewed with zero findings. The next
+separate Group 2 integration is ScrollArea. The dated acceptance records below retain their original pre-commit
 wording and test results.
 Append new work and verification records here.
 
@@ -488,3 +488,38 @@ remain explicit backlog items. No group 2 implementation has started.
 - **Independent review:** read-only review of the complete working-tree diff found zero findings.
   The reviewer confirmed the adapter matches upstream 1.9.0, leaves unrelated `number` mappings
   unchanged, and all 11 generated files have the required header and expected declarations.
+
+## Group 2 — BUI-016: Progress namespace (2026-11-29)
+
+- **Status:** integrated, compiled, browser-verified, and independently reviewed with zero findings.
+- **Upstream:** installed `@base-ui/react@1.9.0` exports all five Progress parts and `ProgressStatus`.
+  `ProgressRootProps.value` and the numeric argument to `getAriaValueText` are nullable upstream.
+- **Scope:** add `progress` to `BASE_UI_MODULES`; map nullable Progress numeric values to `Double?`
+  with a scoped adapter; emit the typed `Progress.Value.children` helper; add and register
+  `ProgressSample.kt`.
+- **Generated declarations:** 11 generated files (`Progress.kt`, props/state declarations and helpers
+  for Root, Track, Indicator, Value, and Label). Generation owns these files; none were hand-edited.
+- **Verification:**
+    - `./gradlew :buildSrc:test` passed, including `BaseUiProgressRootNumericTypesTest`, which checks
+      nullable `Double?` mapping, leaves unrelated `number` properties as `Number`, and fails if the
+      expected upstream declaration shape changes.
+    - `./gradlew :mui-kotlin:clean build :mui-kotlin:compileKotlinJs :playground:compileKotlinJs`
+      and `./gradlew :playground:jsDevelopmentExecutableCompileSync` passed. Generation resolved
+      11,193 runtime bindings and formatted 861 generated Kotlin files.
+    - A second `:mui-kotlin:generateDeclarations :mui-kotlin:formatDeclarations` passed. The
+      aggregate SHA-256 of `mui-kotlin/src/jsMain/kotlin` was unchanged before and after regeneration:
+      `6dd3fbdc2bf0e7171937c535cbe8e2cfb34d6c8fb356f77c13326757ad5da154`.
+    - `git diff --check` passed after updating the plan and acceptance log.
+- **Browser verification (Chrome, 2026-11-29):**
+    - `#/baseui/progress`: all 11/11 checks PASS. The sample verified indeterminate (`value=null`),
+      fractional progress (`37.5`), and complete (`100`) states, accessible value text, and button-driven
+      transitions between all three statuses.
+    - `#/all`: all 48 samples mounted and the settled summary reported `samples=48 checks=203/203`
+      (all PASS).
+    - The browser console also showed an existing missing `favicon.ico` (404) and a Base UI render
+      warning from `SliderSample`. A direct DOM expression was not evaluated because Chrome DevTools
+      showed its self-XSS paste warning; it was not bypassed.
+- **Independent review:** read-only review of the complete working-tree diff found zero findings.
+  The reviewer confirmed that the adapter is scoped to the upstream `ProgressRootProps` shape, keeps
+  nullable values as `Double?`, preserves unrelated numeric types, and emits all 11 generated files
+  with the expected namespace, five parts, props/state, and typed nullable formatter helper.

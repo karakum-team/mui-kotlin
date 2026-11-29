@@ -16,10 +16,10 @@ Status refreshed from git history and generator code on **2026-11-29**.
   from `package baseui` and strongly typing per-part unions (`MenuRootOrientation`) and inline unions (`SliderRootThumbCollisionBehavior`, `MenuPopupInstant`, etc.).
   Resolved **concrete cross-module references (the bounded part of gap 6)** by mapping `$namespace.${part.alias}.$member`
   to part declaration targets across all parsed modules in `buildBaseUiAliases`.
-- **Completed since the previous handoff:** typed formatting callbacks (gap 17) are implemented,
-  compiled, independently reviewed, and browser-verified; `meter` is integrated, compiled, and
-  browser-verified, and independently reviewed with zero findings.
-- **Next task:** integrate `progress` as a separate task. See
+- **Completed since the previous handoff:** typed formatting callbacks (gap 17), `meter`, and
+  `progress` are integrated, compiled, browser-verified, and independently reviewed with zero
+  findings.
+- **Next task:** integrate `scroll-area` as a separate task, then `otp-field`. See
   [group 2](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
 - **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
   Check installed typings and exports before changing generation; module integration and full API/type
@@ -35,17 +35,17 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** twenty modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** twenty-one modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
-`csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`, and
-`meter`. All have generated declarations, runtime namespace objects or direct component exports, and samples under
+`csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
+`meter`, and `progress`. All have generated declarations, runtime namespace objects or direct component exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage; the open gaps below affect existing modules as well as future additions.
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Group 1 is committed. Resume group 2 with `progress` after the accepted Meter integration.
+Group 1 is committed. Group 2 is active; resume with `scroll-area`, then `otp-field`.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -607,18 +607,19 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    inspects every hand-written declaration, strips comments/literals and self-declaration names, and
    counts actual code references including references from other stubs. It also covers namespace
    stub targets, so the existing unused `FloatingPortalProps` diagnostic is emitted only once.
-17. **Typed formatting callbacks; Progress integration remains.** The optional nullable callback
+17. **Typed formatting callbacks; module integrations complete for mapped signatures.** The optional nullable callback
     union widens the generated `children` property to `Any?`, so a per-part helper gives it a typed spelling.
     `Slider.Value` accepts `(formattedValues: ReadonlyArray<String>, values: ReadonlyArray<Double>) -> ReactNode`.
     The same helper map records the distinct upstream signatures for `Meter.Value` (string and number)
-    and `Progress.Value` (nullable string and nullable number); the Meter helper is now emitted and
-    used by its sample, while the Progress helper remains mapped for its module integration.
+    and `Progress.Value` (nullable string and nullable number); both Meter and Progress helpers are
+    emitted and used by their samples.
     `FieldValidity.children` is a bare callback and already converts directly.
     The Slider sample now calls `children { formatted, values -> ... }`, proving parameter inference at
     the Kotlin call site. Clean generation and compilation pass. Chrome verified `#/baseui/slider`:
     both formatted strings rendered, and keyboard input updated the formatted value and change/commit
     callback status. `#/all` mounted 46 samples at the time of the Slider integration with `185/185 PASS`.
-    Meter's own integration is recorded in Group 2 below; Progress remains a separate follow-up module.
+    Meter and Progress integrations are recorded in Group 2 below. This closes the mapped helper
+    coverage for those modules, while the general function-type parser remains group 4 work.
 18. **`T | null | undefined` on a function type yields a doubly-nullable type.**
    `SliderThumbProps.getAriaLabel` and `.getAriaValueText` come out
    `(((index: Number) -> String)?)?` — the `| null` branch in `KotlinType` makes it nullable and
@@ -735,18 +736,20 @@ Task briefs, acceptance evidence, review results, and handoffs live in
 design work until last. This supersedes the earlier recommendation to start with
 `combobox` / `autocomplete` to discover generator defects.
 
-Groups 2–4 cover all **34 modules outside the allow-list**, plus unfinished work in the nine enabled
-modules. Group 1 added three modules. Counts describe module integration, not effort or full API
-completion. Classification comes from the pinned `.d.ts` and current generator; it is not a claim
-that a trial generation has passed.
+Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
+unfinished work in the nine then-enabled modules. Group 1 added three modules. Since then, 12 of the
+planned Group 2 modules have been integrated, leaving 22 of those runtime modules outside the current
+allow-list. Counts describe module integration, not effort or full API completion. Classification
+comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
+passed.
 
-| Order | Mark | Predictability | Module additions | Entry condition |
-|-------|------|----------------|------------------|-----------------|
-| 1 | **DONE — COMMITTED** | High; existing compound-component shapes | 3 integrated | Human checkpoint passed in `32dc8f4a` |
-| 2 | **NEXT — AFTER PREREQUISITES** | Medium to high; known, bounded converter work | 20 | The specific shared fix listed with each batch |
-| 3 | **LATER** | Medium; composition and substantial browser verification | 8 | Portal/alias support and prerequisite components |
-| 4 | **LAST — DESIGN** | Low; Kotlin API or conversion strategy still needs design | 6 | Review the accumulated examples before choosing a general solution |
-| 5 | **FINAL — RETIREMENT** | Compatibility-dependent final step | No new modules | Coverage, type fidelity, and consumer migration verified |
+| Order | Mark                                  | Predictability                                            | Module additions        | Entry condition                                                    |
+|-------|---------------------------------------|-----------------------------------------------------------|-------------------------|--------------------------------------------------------------------|
+| 1     | **DONE — COMMITTED**                  | High; existing compound-component shapes                  | 3 integrated            | Human checkpoint passed in `32dc8f4a`                              |
+| 2     | **IN PROGRESS — AFTER PREREQUISITES** | Medium to high; known, bounded converter work             | 20 planned; 8 remaining | The specific shared fix listed with each batch                     |
+| 3     | **LATER**                             | Medium; composition and substantial browser verification  | 8                       | Portal/alias support and prerequisite components                   |
+| 4     | **LAST — DESIGN**                     | Low; Kotlin API or conversion strategy still needs design | 6                       | Review the accumulated examples before choosing a general solution |
+| 5     | **FINAL — RETIREMENT**                | Compatibility-dependent final step                        | No new modules          | Coverage, type fidelity, and consumer migration verified           |
 
 ### Group 1 — DONE: predictable additions
 
@@ -791,8 +794,11 @@ dependencies are satisfied; this group does not require one large generator rewr
       `MeterRootProps.value` and `getAriaValueText`; sample covers formatted values and accessible range.
       Independently reviewed with zero findings; browser verified `#/baseui/meter` (7/7) and
       `#/all` (47 samples, 192/192 checks).
-    - [ ] `progress` — formatter signature is mapped; integrate the module and verify nullable values.
-- [ ] `scroll-area` and `otp-field` — two modules with identifiable local dependencies. Check
+    - [x] `progress` — integrate all five namespace parts; preserve nullable values as `Double?` in
+      `ProgressRootProps.value` and `getAriaValueText`; sample covers the three statuses and fractional
+      progress. Browser checks: `#/baseui/progress` (11/11) and `#/all` (48 samples, 203/203 checks).
+      Independent review found zero findings.
+- [ ] `scroll-area`, then `otp-field` — two modules with identifiable local dependencies. Check
   ScrollArea's `typeof DEFAULT_*` aliases and threshold object, and OTPField's `utils/otp.d.ts`,
   indexed-access props, and invalid/complete event details. Test scrolling/overflow and input/paste.
 - [ ] `radio` + `radio-group`, then `toggle` + `toggle-group` — four modules after direct exports.

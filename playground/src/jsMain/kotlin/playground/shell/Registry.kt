@@ -139,6 +139,7 @@ val samples: List<Sample> = listOf(
     InputSample,
     ToolbarSample,
     MeterSample,
+    ProgressSample,
 
     // pickers
     PickersClassesSample,
