@@ -14,5 +14,5 @@ external interface ToastTitleState {
     /**
      * The type of the toast.
      */
-    var type: String
+    var type: String?
 }

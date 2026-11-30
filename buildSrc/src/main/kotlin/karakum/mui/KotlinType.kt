@@ -814,7 +814,7 @@ private val STRUCTURED_INLINE_MEMBER_NAMES = setOf(
 // and would otherwise double up (`(((…)->…))?`) or hide the base type from STANDARD_TYPE_MAP lookup.
 // Detects the wrapper by checking the first `(` matches the last char; leaves `(args) => ret`
 // (first `(` closes mid-string) untouched.
-private fun unwrapRedundantParens(type: String): String {
+internal fun unwrapRedundantParens(type: String): String {
     if (!type.startsWith("(") || !type.endsWith(")")) return type
     var depth = 0
     for (i in type.indices) {

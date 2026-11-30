@@ -23,7 +23,7 @@ external interface MenuViewportState {
     /**
      * The activation direction of the transitioned content.
      */
-    var activationDirection: String
+    var activationDirection: String?
 
     /**
      * Whether the viewport is currently transitioning between contents.
@@ -33,5 +33,5 @@ external interface MenuViewportState {
     /**
      * Present if animations should be instant.
      */
-    var instant: MenuViewportInstant
+    var instant: MenuViewportInstant?
 }

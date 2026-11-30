@@ -15,5 +15,5 @@ external interface ToastActionState {
     /**
      * The type of the toast.
      */
-    var type: String
+    var type: String?
 }

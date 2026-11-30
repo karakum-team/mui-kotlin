@@ -21,6 +21,7 @@ import react.FC
 import react.Props
 import react.create
 import react.dom.events.MouseEvent
+import react.dom.html.ReactHTML.div
 import react.dom.html.ReactHTML.hr
 import react.dom.html.ReactHTML.span
 import react.useState
@@ -236,6 +237,12 @@ val MenuSample: Sample = Sample(
                         // sibling of the items. Mounting it also switches the positioner to its
                         // `adaptiveOrigin` middleware, so it is not a neutral addition.
                         Menu.Viewport {
+                            render { props, state ->
+                                div.create {
+                                    +props
+                                    title = "direction=${state.activationDirection ?: "unset"} instant=${state.instant ?: "unset"}"
+                                }
+                            }
                             className { state ->
                                 if (state.transitioning) ClassName("bui-viewport bui-viewport--transitioning")
                                 else ClassName("bui-viewport")

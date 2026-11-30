@@ -660,6 +660,62 @@ internal fun adaptBaseUiContent(
         .inlineForeignAliases()
         .arrowifyMethodSignatures()
 
+/**
+ * Recognizes only an outer `undefined` union on an already parsed Base UI property. Keep a trailing
+ * `undefined` so [kotlinType] applies its existing function-paren unwrapping. Member conversion carries
+ * the nullability itself, including an explicit outer `null`, so a grouped function is nullable once.
+ */
+internal fun normalizeBaseUiUndefinedType(type: String): String? {
+    val arms = type.baseUiOuterUnionArms() ?: return null
+    if ("undefined" !in arms) return null
+    val values = arms.filter { it != "undefined" && it != "null" }
+    if (values.isEmpty()) return null
+    return "${values.joinToString(" | ")} | undefined"
+}
+
+/** Split only the property's outer union, respecting function return-type precedence. */
+private fun String.baseUiOuterUnionArms(): List<String>? {
+    val type = trim()
+    val arms = mutableListOf<String>()
+    var depth = 0
+    var quote: Char? = null
+    var escaped = false
+    var start = 0
+    var outerParensEnd = -1
+    for (i in type.indices) {
+        val char = type[i]
+        if (quote != null) {
+            when {
+                escaped -> escaped = false
+                char == '\\' -> escaped = true
+                char == quote -> quote = null
+            }
+            continue
+        }
+        when (char) {
+            '\'', '"', '`' -> quote = char
+            '<', '{', '(', '[' -> depth++
+            '>', '}', ')', ']' -> {
+                // The arrow in `(value: T) => R` does not close a type argument list.
+                if (char == '>' && type.getOrNull(i - 1) == '=') continue
+                if (--depth < 0) return null
+                if (char == ')' && depth == 0) outerParensEnd = i
+            }
+            // `() => T | undefined` is a defined function with an optional result.
+            '=' -> if (depth == 0 && type.getOrNull(i + 1) == '>') return null
+            '|' -> if (depth == 0) {
+                arms += type.substring(start, i).trim()
+                start = i + 1
+            }
+        }
+    }
+    if (depth != 0 || quote != null) return null
+    if (arms.isEmpty() && type.startsWith('(') && outerParensEnd == type.lastIndex)
+        return type.substring(1, type.lastIndex).baseUiOuterUnionArms()
+    arms += type.substring(start).trim()
+    return arms
+}
+
 /** Synthetic upstream type name used only for MeterRoot's continuous value positions. */
 internal const val BASE_UI_METER_ROOT_NUMBER = "MeterRootNumber"
 internal val BASE_UI_METER_ROOT_NUMERIC_TYPES = mapOf(BASE_UI_METER_ROOT_NUMBER to "Double")

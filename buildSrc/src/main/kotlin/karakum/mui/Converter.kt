@@ -294,6 +294,9 @@ internal fun convertDefinitions(
     knownTypes: Map<String, String> = emptyMap(),
     // See [adaptRawContent].
     collapseMemberValueObjects: Boolean = false,
+    // Base UI declares required properties whose value can be undefined; other targets keep their
+    // existing optional-member policy. Applied to parsed properties, after literal-union extraction.
+    nullableUndefined: Boolean = false,
     // Which of the file's interfaces are emitted with `@JsPlainObject`, by name. Opt-in per target because the
     // compiler plugin wants the whole closure annotated — every supertype and every subtype of an annotated
     // interface — and nothing that extends `react.Props` qualifies (it is not a marker interface). Only a closed
@@ -437,13 +440,13 @@ internal fun convertDefinitions(
 
     val propsName = "${name}Props"
 
-    findProps(name, propsName, content, knownTypes)
+    findProps(name, propsName, content, knownTypes, nullableUndefined)
         ?.also(declarations::add)
 
-    findMapProps(name, propsName, content, knownTypes)
+    findMapProps(name, propsName, content, knownTypes, nullableUndefined)
         ?.also(declarations::add)
 
-    val additionalInterfaces = findAdditionalProps(propsName, content, keepEmptyBodyParents, knownTypes, jsPlainObject)
+    val additionalInterfaces = findAdditionalProps(propsName, content, keepEmptyBodyParents, knownTypes, jsPlainObject, nullableUndefined)
     val functionInterfaces = additionalInterfaces
         .filter { "interface Spacing " in it || "interface Spacing\n" in it || "interface Spacing:" in it }
 
@@ -1109,6 +1112,7 @@ private fun findProps(
     propsName: String,
     content: String,
     knownTypes: Map<String, String>,
+    nullableUndefined: Boolean,
 ): String? {
     when (name) {
         "TextField",
@@ -1189,7 +1193,7 @@ private fun findProps(
     val body = if (source.startsWith("}"))
         ""
     else
-        convertMembers(membersContent, knownTypes)
+        convertMembers(membersContent, knownTypes, nullableUndefined = nullableUndefined)
 
     val declaration = props(
         propsName = propsDeclaration,
@@ -1206,6 +1210,7 @@ private fun findMapProps(
     propsName: String,
     content: String,
     knownTypes: Map<String, String>,
+    nullableUndefined: Boolean,
 ): String? {
     val propsContent = sequenceOf(
         content.substringAfter("export interface ${name}TypeMap<", "")
@@ -1337,7 +1342,7 @@ private fun findMapProps(
             || "& {\n  component?: React.ElementType;\n};" in content
 
     return if (membersContent.isNotEmpty()) {
-        val body = convertMembers(membersContent, knownTypes)
+        val body = convertMembers(membersContent, knownTypes, nullableUndefined = nullableUndefined)
         val declaration = props(
             propsName = propsName,
             parentType = parentType,
@@ -1380,6 +1385,7 @@ private fun findAdditionalProps(
     knownTypes: Map<String, String> = emptyMap(),
     // See [convertDefinitions].
     jsPlainObject: (String) -> Boolean = { false },
+    nullableUndefined: Boolean = false,
 ): List<String> {
     val plainObjectAnnotation = { interfaceName: String -> if (jsPlainObject(interfaceName)) "@JsPlainObject\n" else "" }
 
@@ -1587,7 +1593,7 @@ private fun findAdditionalProps(
             interfaceName == "IUtils"
                 -> convertDateUtils(membersContent)
 
-            else -> convertMembers(membersContent, knownTypes, readOnly = isPlainObject)
+            else -> convertMembers(membersContent, knownTypes, readOnly = isPlainObject, nullableUndefined = nullableUndefined)
         }
 
         when (interfaceName) {

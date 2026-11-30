@@ -62,5 +62,5 @@ external interface MenuPopupState {
     /**
      * Whether transitions should be skipped.
      */
-    var instant: MenuPopupInstant
+    var instant: MenuPopupInstant?
 }

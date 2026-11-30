@@ -29,12 +29,14 @@ Status refreshed from git history and generator code on **2026-12-01**.
 - **Committed in `621ec2e9`:** `toggle` and `toggle-group` export `Toggle` and `ToggleGroup` directly.
   Both props keep `Value`, unbounded in Kotlin. The upstream `string` bound is recorded in the components'
   KDoc, and the group's arrays are `ReadonlyArray<Value>`. See the [Toggle record](../history/base-ui.md#bui-020--toggle-and-togglegroup-2026-11-30).
-- **BUI-021:** simple function exports close gap 21. `direction-provider` and
+- **Committed in `bf836285`:** simple function exports close gap 21. `direction-provider` and
   `unstable-use-media-query` bring the allow-list to **29 of 43 runtime modules** and complete the
   20 planned Group 2 module integrations. See the [acceptance record](../history/base-ui.md#bui-021--directionprovider-and-usemediaquery-2026-12-01).
-- **Next task:** after human review of BUI-021, take the bounded Group 2 type-quality work, starting
-  with required properties of type `T | undefined` (gap 3). The data-attribute/CSS-variable
-  constants also remain open. See the [Group 2 backlog](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
+- **BUI-022:** required Base UI properties with an explicit `T | undefined` union now expose
+  nullable Kotlin values (gap 3). See the [acceptance record](../history/base-ui.md#bui-022--required-properties-with-undefined-2026-12-01).
+- **Next task:** resolve concrete indexed-access types (gap 10), starting with
+  `BaseUiDivProps['onClick']` on Menu items. Gap 18 and the data-attribute/CSS-variable
+  constants remain in the [Group 2 backlog](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
 - **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
   Check installed typings and exports before changing generation; module integration and full API/type
   coverage remain separate milestones.
@@ -461,20 +463,15 @@ The implementation history below describes the original integration unless it ex
 
 The numbers below are stable issue identifiers, not execution priorities. Scheduling is defined in
 [the ordered backlog](#execution-order-by-predictability). Gaps 1, 2 and 9
-are closed and their entries removed, so the list starts at 3 and skips 9. Gaps 5 and 11 are closed too
-but their entries are kept — struck through — because what each of them settled is still worth knowing:
-gap 5, how a name is resolved for one target without resolving it for the other; gap 11, that
-`className` / `style` / `render` stay `Any?` with a typed helper beside them. 14–17 came out of
+are closed and their entries removed, so the list starts at 3 and skips 9. The entries for gaps 3, 5
+and 11 retain their resolutions. Gaps 14–17 came out of
 `slider`, 19 out of `field`, and 20 records the remaining Toast surface after its initial integration.
 Gap 21 records the direct-export prerequisite identified while ordering the remaining modules.
 
-3. **Members declared `T | undefined` without `?` come out non-null.** Base UI writes optional props
-   this way in 137 places; MUI always pairs `| undefined` with `?`, so `KotlinType.kt:181` /
-   `KotlinType.kt:372` strip the suffix and return a non-null type. Already visible on 4 members:
-   `MenuViewport.activationDirection`, `MenuViewport.instant`, `MenuPopup.instant`,
-   `MenuPositioner.instant`. Reading them yields `undefined` in a non-null Kotlin variable. The fix is
-   the existing TODO at `KotlinType.kt:179` — treat ` | undefined` as nullable — applied to the Base UI
-   path only.
+3. ~~**Required properties declared `T | undefined` come out non-null.**~~ Resolved for Base UI in
+   [BUI-022](../history/base-ui.md#bui-022--required-properties-with-undefined-2026-12-01).
+   A Kotlin caller can now handle the absent value in Menu and Toast state callbacks and in Slider
+   thumb metadata. The Menu and Toast string-literal unions keep their named Kotlin types.
 4. **Generics are dropped from part props** — violates the "generics are preserved" rule.
    `MenuRootProps<Payload>` and `MenuTriggerProps<Payload>` both lose it: `handle: Any? /*
    MenuHandle<Payload> */`, `payload: Any? /* Payload */`, and `children` documented against `Payload`.
@@ -578,12 +575,11 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    to `UNION_PROPERTIES` and implemented `harvestBaseUiExportedTypes`, generating per-part sealed
    unions (`MenuPopupInstant`, `SliderRootThumbCollisionBehavior`, etc.) and completely eliminating
    `import mui.system.Union` from `package baseui`. The browser confirms all samples pass.
-10. **`BaseUiDivProps['onClick']` indexed-access types stay `Any?`** (4 members, `MenuItem` /
-   `MenuLinkItem`). Resolvable by substituting the parent member's type. Until then a call site has to
-   annotate the parameter itself — the sample writes `onClick = { _: MouseEvent<*, *> -> … }`, which is
-   the real runtime type and assigns to `Any?` fine. `slider` adds two more, from a different table:
-   `SliderThumbProps.'aria-valuetext'` (`React.AriaAttributes['aria-valuetext']`) and
-   `ThumbMetadata.inputId` (`LabelableContext['controlId']`).
+10. **`BaseUiDivProps['onClick']` indexed-access types stay `Any?`.** In 1.9.0 this affects
+   `MenuItem`, `MenuCheckboxItem`, `MenuRadioItem` and `MenuSubmenuTrigger`. The parent member's
+   type is known. The sample currently annotates the callback parameter with `MouseEvent<*, *>`.
+   `SliderThumbProps.ariaValueText` also widens `React.AriaAttributes['aria-valuetext']` to `Any?`.
+   Upstream now declares `ThumbMetadata.inputId` directly as `string | undefined`, covered by gap 3.
 11. ~~**`className` / `style` / `render` are `Any?`**~~ — done. The props stay `Any?` (each is a
    value-or-callback union over the part's own state type, which the per-tag parent shared by 126 parts
    cannot name), and the callback arm now has a typed spelling in `<Part>.ext.kt`:
@@ -870,9 +866,9 @@ dependencies are satisfied; this group does not require one large generator rewr
   and `unstable-use-media-query` expose both hooks at their public subpaths. The samples cover
   nested direction, keyboard navigation, live media queries, custom matching and server snapshots.
   [Acceptance record](../history/base-ui.md#bui-021--directionprovider-and-usemediaquery-2026-12-01).
-- [ ] **Known type-quality fixes:** nullable `undefined` in the Base UI path (gap 3), concrete
-  indexed-access mappings (gap 10), and double-nullability cleanup with function/return types
-  distinguished (gap 18). Prioritize gap 3 when touching affected state declarations.
+- [x] **Required properties with `undefined`** (gap 3). See [BUI-022](../history/base-ui.md#bui-022--required-properties-with-undefined-2026-12-01).
+- [ ] **Known type-quality fixes:** resolve concrete indexed accesses (gap 10), then clean up
+  double nullability while distinguishing nullable functions from nullable returns (gap 18).
 - [x] **Toast portal:** 1.8 exposes a direct element-props parent; `children` / `container` and state
   helpers are generated, the Portal cast is removed, and browser rendering is verified. Tooltip and
   PreviewCard now have the same upstream parent shape; verify them when integrating group 3.

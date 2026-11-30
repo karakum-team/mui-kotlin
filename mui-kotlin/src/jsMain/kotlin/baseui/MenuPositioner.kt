@@ -57,5 +57,5 @@ external interface MenuPositionerState {
     /**
      * Whether CSS transitions should be disabled.
      */
-    var instant: String
+    var instant: String?
 }

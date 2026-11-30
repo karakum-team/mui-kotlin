@@ -1959,6 +1959,7 @@ private fun RuntimeBindings.generate(
             else -> emptyMap()
         },
         collapseMemberValueObjects = pkg == Package.baseUi,
+        nullableUndefined = pkg == Package.baseUi,
         // Annotate only closed families without `react.Props`, including every parent and child.
         jsPlainObject = jsPlainObject ?: when (pkg) {
             // Both theme families and their marker hierarchies must include all their parents and children.

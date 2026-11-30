@@ -5,6 +5,8 @@ internal fun convertMembers(
     // See [kotlinType].
     knownTypes: Map<String, String> = emptyMap(),
     readOnly: Boolean = false,
+    // Base UI's required `T | undefined` members carry the same nullability as optional properties.
+    nullableUndefined: Boolean = false,
 ): String {
     if (source.isEmpty())
         return ""
@@ -24,7 +26,7 @@ internal fun convertMembers(
         .map { it.replace("??33??", ";\n  }[") }
         .map { it.replace("??44??", ";\n   * ") }
         .map { it.trimIndent() }
-        .map { convertMember(it, knownTypes, readOnly) }
+        .map { convertMember(it, knownTypes, readOnly, nullableUndefined) }
         .filter { it.isNotEmpty() }
         .joinToString("\n\n")
 }
@@ -33,6 +35,7 @@ private fun convertMember(
     source: String,
     knownTypes: Map<String, String>,
     readOnly: Boolean,
+    nullableUndefined: Boolean,
 ): String {
     // Peel ONLY the member's leading documentation (a `/** … */` block and/or `//` lines),
     // then convert the whole remainder as a single property. The property body may itself
@@ -75,7 +78,7 @@ private fun convertMember(
     if (body.isEmpty())
         return comments.joinToString("\n")
 
-    val property = convertProperty(body, knownTypes, readOnly)
+    val property = convertProperty(body, knownTypes, readOnly, nullableUndefined)
     if (property.isEmpty())
         return ""
 
@@ -89,6 +92,7 @@ private fun convertProperty(
     source: String,
     knownTypes: Map<String, String>,
     readOnly: Boolean,
+    nullableUndefined: Boolean,
 ): String {
     if (source == CSS_RECORD)
         return "// $CSS_RECORD"
@@ -107,9 +111,13 @@ private fun convertProperty(
     if (name == "ref" || name == "}")
         return ""
 
+    val optional = source.substringBefore(":")
+        .endsWith("?")
+    val rawType = source.substringAfter(":").removePrefix(" ")
+    val undefinedType = if (nullableUndefined && !optional) normalizeBaseUiUndefinedType(rawType) else null
     val jsName = if (rawNameToken.startsWith("'")) rawNameToken.removeSurrounding("'") else null
     val type = ARIA_ATTR_TYPES[jsName]
-        ?: kotlinType(source.substringAfter(":").removePrefix(" "), name, knownTypes)
+        ?: kotlinType(undefinedType ?: rawType, name, knownTypes)
 
     if (name == "children") {
         if (type == "react.ReactNode") {
@@ -145,17 +153,22 @@ private fun convertProperty(
     if (name == "sx")
         return SX
 
-    val optional = source.substringBefore(":")
-        .endsWith("?")
+    // A mapped alias can already be nullable, including a grouped function type. A function's
+    // trailing `?` alone is not enough: `(value: T)->String?` has a nullable result, not a nullable
+    // function. Reuse whole-type paren detection and keep optional-property behavior intact.
+    val typeWithoutNullable = type.removeSuffix("?")
+    val alreadyNullable = undefinedType != null && type.endsWith("?") &&
+            (!type.startsWith("(") || unwrapRedundantParens(typeWithoutNullable) != typeWithoutNullable)
 
     val fullType = when {
-        !optional -> type
+        !optional && undefinedType == null -> type
         type == DYNAMIC -> type
         type.startsWith("$DYNAMIC ") -> type
         type.startsWith("Components\n") -> type.replaceFirst("Components\n", "Components?\n")
         type.startsWith("ComponentsProps\n") -> type.replaceFirst("ComponentsProps\n", "ComponentsProps?\n")
         type.startsWith("Slots\n") -> type.replaceFirst("Slots\n", "Slots?\n")
         type.startsWith("SlotProps\n") -> type.replaceFirst("SlotProps\n", "SlotProps?\n")
+        alreadyNullable -> type
         type.startsWith("(") -> "($type)?"
         "? /*" in type -> type
         type.endsWith("*/") -> type.replace(" /*", "? /*")

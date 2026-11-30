@@ -80,7 +80,7 @@ external interface SliderThumbProps :
 }
 
 external interface ThumbMetadata {
-    var inputId: String
+    var inputId: String?
 }
 
 external interface SliderThumbState : SliderRootState

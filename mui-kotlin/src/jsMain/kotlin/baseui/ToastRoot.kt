@@ -40,7 +40,7 @@ external interface ToastRootState {
     /**
      * The type of the toast.
      */
-    var type: String
+    var type: String?
 
     /**
      * Whether the toast is being swiped.
@@ -50,5 +50,5 @@ external interface ToastRootState {
     /**
      * The direction the toast is being swiped.
      */
-    var swipeDirection: ToastRootSwipeDirection
+    var swipeDirection: ToastRootSwipeDirection?
 }

@@ -12,8 +12,10 @@ are integrated, compiled, browser-verified, and independently reviewed with zero
 [OTPField (BUI-018)](#bui-018--otpfield-2026-11-30) is committed in `d3c0fd41`.
 [Radio and RadioGroup (BUI-019)](#bui-019--radio-and-radiogroup-2026-11-30) are committed in `5af320f2`.
 [Toggle and ToggleGroup (BUI-020)](#bui-020--toggle-and-togglegroup-2026-11-30) are committed in `621ec2e9`.
-[BUI-021](#bui-021--directionprovider-and-usemediaquery-2026-12-01) brings the total to 29 modules.
-All Group 2 modules are integrated. Its type-quality and generated-constant tasks remain open.
+[BUI-021](#bui-021--directionprovider-and-usemediaquery-2026-12-01) was committed in `bf836285`,
+bringing the total to 29 modules. All Group 2 modules are integrated.
+[BUI-022](#bui-022--required-properties-with-undefined-2026-12-01) resolves gap 3.
+Concrete indexed-access types (gap 10), double nullability (gap 18) and generated constants remain open.
 The dated acceptance records below retain their original pre-commit
 wording and test results.
 Append new work and verification records here.
@@ -790,3 +792,42 @@ Verification on the final candidate:
   supported primitives before conversion, and rejects widened results. Both cases have regression
   fixtures. The repeat review reported zero findings; the clean build and browser checks above
   cover the corrected candidate.
+
+## BUI-022 — Required properties with undefined (2026-12-01)
+
+Based on `bf836285` with `@base-ui/react` 1.9.0. A required TypeScript property can hold
+`undefined` even when its name has no `?`. Base UI member conversion now preserves that outer
+union when choosing Kotlin nullability. Literal unions still resolve to their named Kotlin types.
+
+- In Menu, `MenuViewportState.activationDirection` and `instant` became nullable,
+  as did `instant` on `MenuPopupState` and `MenuPositionerState`.
+- In Toast, the change covers `type` on Root, Action, Close, Description and Title
+  and `ToastRootState.swipeDirection`. Slider's `ThumbMetadata.inputId` also became nullable.
+  The two explicit unions on `TabsTabMetadata` already emitted nullable values.
+- Five regression tests exercise parsed member declarations, named and literal unions, multiline
+  types, and nullable callbacks with nullable results. They also verify the existing conversion of
+  optional properties, nested unions, and declarations outside Base UI.
+
+### Verification of BUI-022
+
+- `:buildSrc:test` passed all 50 tests. Both Kotlin/JS compile tasks, the playground development
+  bundle and `:mui-kotlin:clean build` succeeded. The clean build passed all 21 runtime-export
+  tests and verified 11,202 bindings.
+- The output differed from `bf836285` by exactly 11 added `?` markers across nine Base UI files.
+  All 887 other files matched the commit byte-for-byte. After the clean build, all 896 paths and
+  SHA-256 hashes matched the saved candidate. With that candidate in a temporary Git index,
+  `git diff --exit-code -- mui-kotlin/src/jsMain/kotlin` was empty. IDEA build `IU-263.7307.200`
+  formatted both runs.
+- In the Menu sample, the Kotlin viewport render callback showed `direction=unset instant=unset` on mount. Enter on
+  the focused trigger opened the menu and produced `instant=click`. Escape closed it and produced
+  `instant=dismiss`. The DOM attributes on Viewport, Popup and Positioner agreed in all three states.
+  [MenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt)
+- At `#/baseui/toast`, adding and closing a toast took the count from 0 to 1 and back to 0.
+  Root, Title, Description and Close exposed `data-type="success"`. The idle Root had no swipe
+  direction. At `#/baseui/slider`, ArrowRight changed the thumb from 40 to 45 and the sample
+  reported `change=keyboard@0 commit=keyboard`. The metadata type was checked against the installed
+  declaration and in the generator tests.
+- In Chrome, `#/all` mounted 54 samples. Both the settled console report and the DOM showed
+  249/249 checks passing. All four routes had zero console errors. Slider and `#/all` showed the
+  previously recorded Slider render-callback naming warning.
+- Independent read-only review reported zero findings.
