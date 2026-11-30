@@ -1584,6 +1584,7 @@ private val BASE_UI_MODULES = setOf(
     "direction-provider",
     "unstable-use-media-query",
     "dialog",
+    "alert-dialog",
 )
 
 /**
@@ -1661,6 +1662,7 @@ private val BASE_UI_KNOWN_TYPES = mapOf(
     "UseAnchorPositioningSharedParameters['align']" to "Align",
     "React.HTMLAttributes<Element>['id']" to "String?",
     "React.RefObject<DialogRootActions | null>" to "react.RefObject<DialogRootActions>",
+    "React.RefObject<AlertDialogRootActions | null>" to "react.RefObject<AlertDialogRootActions>",
     "React.Dispatch<React.SetStateAction<string | null | undefined>>" to "react.StateSetter<String?>",
     // Both manager variants now accept either an options object or an updater. Keep them callable,
     // with overloads mirroring React's StateSetter, instead of widening the whole function to Any.
@@ -1866,7 +1868,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val scrollAreaParts = modules.singleOrNull { it.id == "scroll-area" }?.parts.orEmpty()
     val scrollAreaFiles = scrollAreaParts.mapTo(mutableSetOf()) { it.file }
     val scrollAreaRoot = scrollAreaParts.singleOrNull { it.declaredName == "ScrollAreaRoot" }?.file
-    val plainPartStates = modules.filter { it.id == "scroll-area" || it.id == "dialog" }
+    val plainPartStates = modules.filter { it.id in setOf("scroll-area", "dialog", "alert-dialog") }
         .flatMap { it.parts }
         .mapTo(mutableSetOf()) { "${it.declaredName}State" }
     val reasonParts = typesDir.resolve("internals/reason-parts.d.ts").readText()
@@ -1896,6 +1898,9 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                 val content = when (file) {
                     scrollAreaRoot -> adaptScrollAreaRoot(it)
                     mediaQueryEntry -> adaptBaseUiMediaQuery(it)
+                    typesDir.resolve("alert-dialog/root/AlertDialogRoot.d.ts") ->
+                        adaptBaseUiAlertDialogRoot(it, typesDir.resolve("dialog/root/DialogRoot.d.ts").readText())
+                    typesDir.resolve("alert-dialog/trigger/AlertDialogTrigger.d.ts") -> adaptBaseUiAlertDialogTrigger(it)
                     else -> it
                 }
                 adaptBaseUiContent(
@@ -1943,6 +1948,12 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
 
     for (parent in unresolvedParents(bodies, declaredTypes))
         println("Base UI: '$parent' is named as a parent but not generated — add its file to BASE_UI_EXTRA_FILES?")
+
+    modules.singleOrNull { it.id == "alert-dialog" }?.let { module ->
+        targetDir.resolve("AlertDialog.types.kt").writeGenerated(
+            fileContent(body = baseUiAlertDialogTypeAliases(module, declaredTypes, aliases), pkg = Package.baseUi),
+        )
+    }
 
     modules.forEach { module ->
         val namespace = module.namespace

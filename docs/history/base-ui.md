@@ -996,3 +996,59 @@ behavior. Change-event details expose `preventUnmountOnClose` and the shared str
 - Independent review identified mutable state declarations. After regeneration the reviewer
   confirmed that all nine states use `@JsPlainObject` with read-only properties and reported
   zero outstanding findings.
+
+## BUI-027 — AlertDialog (2026-12-01)
+
+Based on `2bd44dfd` with `@base-ui/react` 1.9.0. The public namespace has its own Root and
+Trigger declarations. Backdrop, Close, Description, Popup, Portal, Title and Viewport are
+re-exports of Dialog components. Their 14 public props/state names are Kotlin type aliases to
+the corresponding Dialog types. Five data-attribute objects and one CSS-variable object expose
+20 constants under the AlertDialog names.
+[AlertDialog.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/AlertDialog.kt)
+and [AlertDialog.types.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/AlertDialog.types.kt).
+
+The generator reads the retained members of `DialogRootProps` from its upstream declaration.
+AlertDialog keeps controlled and default open state, children, trigger IDs and the completion
+callback. Its root fixes modal behavior and outside-pointer dismissal internally, so the Kotlin
+props omit both configuration fields. AlertDialog supplies its own change callback, actions ref
+and handle declaration. `AlertDialogRootActions` aliases `DialogRootActions`.
+[AlertDialogRoot.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/AlertDialogRoot.kt)
+
+`AlertDialogTriggerProps` inherits `DialogTriggerProps` and its state helpers.
+`AlertDialogTriggerState` extends the read-only `DialogTriggerState`. A render-state callback on
+the trigger receives the upstream parent state and can read `open` and `disabled`.
+[AlertDialogTrigger.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/AlertDialogTrigger.kt)
+
+The Group 4 limits also apply here. The namespace omits `Handle` and `createHandle`, handle and
+payload props use `Any?`, and children expose the ordinary React-node form. Change-event details
+use the shared string `reason` and expose `preventUnmountOnClose`. The root adaptation covers
+this module's `Omit` declaration. General utility-type support remains gap 19.
+
+### Verification of BUI-027
+
+- Compared the nine component bindings and all 20 metadata name/value pairs with the installed
+  package. All seven shared components were identical to their Dialog counterparts in JavaScript.
+  The runtime checker verified 11,204 bindings. All 68 generator tests and 21 runtime-export tests
+  passed. Five new tests cover the retained root members, unsupported declarations, trigger
+  inheritance and public aliases. [BaseUiAlertDialogTest.kt](../../buildSrc/src/test/kotlin/karakum/mui/BaseUiAlertDialogTest.kt)
+- The library and playground compiled, the development bundle linked, and `:mui-kotlin:clean build`
+  passed. Gradle skipped its browser test tasks. Clean generation with IDEA
+  `IU-263.7307.200` reproduced the candidate's 1,034 paths and SHA-256
+  hashes. The generated diff against a temporary candidate Git index was empty. All 1,024 files
+  from `2bd44dfd` matched byte-for-byte. The ten additions belong to AlertDialog.
+- In Chrome at `#/baseui/alert-dialog`, Enter opened the portal. The accessibility tree reported
+  an `alertdialog` named “Reset saved layout?” with its description. Cancel received initial focus,
+  and Tab and Shift+Tab cycled between Cancel and Reset layout. The inherited trigger state
+  supplied `open` to the class-name callback, and the trigger acquired `data-popup-open`.
+- A pointer click on the backdrop kept the alert open with its original open reason and zero
+  confirmations. Escape closed it with `escape-key`, and Cancel closed it with `close-press`.
+  Both kept the customized layout. Reset layout used the typed root action, closed with
+  `imperative-action` and recorded exactly one reset. Each dismissal returned focus to the trigger.
+  On `#/baseui/dialog`, a backdrop click still closed the ordinary dialog with `outside-press`.
+  [AlertDialogSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/AlertDialogSample.kt)
+- The individual samples passed 8/8 (AlertDialog) and 1/1 (Dialog). On `#/all`, the DOM and settled
+  console summary agreed on 57 mounted samples and 265/265 checks. There were no application
+  errors. A fresh profile requested the playground's missing favicon (HTTP 404). The aggregate route
+  emitted the known Slider render-callback naming warning (gap 15).
+- Independent read-only review confirmed the shared exports, metadata and inherited trigger
+  helpers and reported zero findings.
