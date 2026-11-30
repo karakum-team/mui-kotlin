@@ -1466,6 +1466,8 @@ private val BASE_UI_MODULES = setOf(
     "otp-field",
     "radio",
     "radio-group",
+    "toggle",
+    "toggle-group",
 )
 
 /**

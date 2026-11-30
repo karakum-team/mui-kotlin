@@ -83,10 +83,32 @@ internal fun parseBaseUiParts(
 
 private val EXPORT_CLAUSE = Regex("""export\s*\{([^}]*)}\s*from\s*"([^"]*)";""")
 
-// These components have a single unconstrained Value parameter, which their props and callbacks can
-// preserve without the deferred generic/conditional-type engine. FC<Props<*>> supports the standard
-// React DSL specialization: RadioGroup<RadioGroupProps<String>> { ... }.
-internal val BASE_UI_VALUE_COMPONENTS = setOf("RadioRoot", "RadioGroup")
+// These components have a single Value parameter, which their props and callbacks can preserve without
+// the deferred generic/conditional-type engine. FC<Props<*>> supports the standard React DSL
+// specialization: RadioGroup<RadioGroupProps<String>> { ... }.
+//
+// Each maps to the parameter lists its props may declare; any other list fails generation, so an
+// upstream change to the contract is noticed rather than erased. Radio's parameter is unconstrained.
+// Toggle's `Value extends string` is emitted unbounded as well — Kotlin gains nothing from
+// `Value : String`: String is final and seskar string unions are not its subtypes — and the bound is
+// recorded in the component's documentation instead (see baseUiValueBound).
+private val BASE_UI_VALUE_PARAMETERS = mapOf(
+    "RadioRoot" to setOf("Value", "Value = any", "Value = unknown"),
+    "RadioGroup" to setOf("Value", "Value = any", "Value = unknown"),
+    "Toggle" to setOf("Value extends string", "Value extends string = string"),
+    "ToggleGroup" to setOf("Value extends string", "Value extends string = string"),
+)
+
+internal val BASE_UI_VALUE_COMPONENTS: Set<String> = BASE_UI_VALUE_PARAMETERS.keys
+
+private fun requireBaseUiValueParameters(
+    componentName: String,
+    parameters: String,
+) {
+    require(parameters in BASE_UI_VALUE_PARAMETERS.getValue(componentName)) {
+        "Unexpected Base UI value parameters on ${componentName}Props: $parameters"
+    }
+}
 
 private fun baseUiComponentPropsType(componentName: String): String =
     componentName + "Props" + if (componentName in BASE_UI_VALUE_COMPONENTS) "<*>" else ""
@@ -219,8 +241,64 @@ internal fun baseUiDirectComponentDeclaration(
     part: BaseUiPart,
 ): String {
     val kdoc = extractComponentKDoc(part.file, part.declaredName)
+        .withValueBoundNote(part)
     val doc = if (kdoc != null) "$kdoc\n" else ""
     return "${doc}external val ${part.alias}: react.FC<${baseUiComponentPropsType(part.declaredName)}>"
+}
+
+/**
+ * The `extends` bound of the value parameter of a [BASE_UI_VALUE_COMPONENTS] component's props, or
+ * `null` when the parameter is unconstrained, the props declare no parameter list, or the component is
+ * not one of them:
+ *
+ *     export interface ToggleProps<Value extends string> extends NativeButtonProps, …
+ *
+ * Read from the same header that `substituteTypeParameterBounds` validates and strips the bound from,
+ * and validated the same way, so the documented bound cannot drift from the one that was removed.
+ */
+internal fun baseUiValueBound(
+    file: File,
+    declaredName: String,
+): String? {
+    if (declaredName !in BASE_UI_VALUE_COMPONENTS || !file.exists())
+        return null
+
+    val parameters = Regex("""^export interface ${Regex.escape(declaredName)}Props<((?:[^<>]|<[^<>]*>)*)>""", RegexOption.MULTILINE)
+        .find(file.readText())
+        ?.groupValues?.get(1)
+        ?: return null
+
+    requireBaseUiValueParameters(declaredName, parameters)
+
+    return if (" extends " in parameters)
+        parameters.substringAfter(" extends ").substringBefore(" = ").trim()
+    else
+        null
+}
+
+// The props of a bounded value component keep an unbounded Kotlin parameter (see
+// BASE_UI_VALUE_PARAMETERS); the upstream bound is recorded in the direct export's documentation.
+// A namespace member carries no documentation of its own, which is why baseUiNamespaceObject rejects
+// a bounded part.
+private fun String?.withValueBoundNote(
+    part: BaseUiPart,
+): String? {
+    val bound = baseUiValueBound(part.file, part.declaredName)
+        ?: return this
+
+    // The specialization the note suggests has to satisfy the bound it documents.
+    val specialization = when (bound) {
+        "string" -> "String"
+        else -> error("No Kotlin specialization for the Base UI value bound '$bound' on ${part.declaredName}Props")
+    }
+
+    val note = " * Upstream bounds `Value` by `$bound`; the Kotlin parameter of [${part.declaredName}Props] is unbounded.\n" +
+            " * Specialize it with a matching type: `${part.alias}<${part.declaredName}Props<$specialization>> { … }`."
+
+    return if (this == null)
+        "/**\n$note\n */"
+    else
+        removeSuffix("*/").trimEnd() + "\n *\n$note\n */"
 }
 
 internal data class BaseUiDirectExport(
@@ -304,6 +382,13 @@ internal fun baseUiNamespaceObject(
     val unexposedNote = if (unexposed.isEmpty()) "" else
         "\n *\n * Omitted, having no generated props type: " +
                 unexposed.joinToString(", ") { "`${it.alias}`" } + "."
+
+    // A member has no documentation of its own to record a bound in (see withValueBoundNote).
+    for (part in components) {
+        check(baseUiValueBound(part.file, part.declaredName) == null) {
+            "Base UI $namespace.${part.alias}: a bounded value parameter cannot be documented on a namespace member"
+        }
+    }
 
     val members = components.joinToString("\n") { part ->
         "val ${part.alias}: react.FC<${baseUiComponentPropsType(part.declaredName)}>"
@@ -487,8 +572,9 @@ private val BASE_UI_FORMATTING_CHILD_PARAMETERS = mapOf(
  * space before it (`MenuPopupProps: `), and each parent sits on its own line, so the list has to be read
  * across newlines up to the opening brace.
  *
- * Matches a type parameter only for the explicitly supported value-generic radio props; their helper
- * receivers preserve that same parameter. Other generic declarations still require their own support.
+ * Matches a type parameter only for the explicitly supported value-generic props
+ * ([BASE_UI_VALUE_COMPONENTS]); their helper receivers preserve that same parameter. Other generic
+ * declarations still require their own support.
  */
 private fun declarationParents(
     name: String,
@@ -798,10 +884,14 @@ private val FOREIGN_ALIASES = mapOf(
  * (`Value = any`). Either is what the parameter meant at that position anyway, and says more than its
  * name would have: `value: Any?` with `number | readonly number[]` recorded beside it.
  *
- * Props of [BASE_UI_VALUE_COMPONENTS] are the exception: their single unconstrained `Value` is kept, not
- * substituted. The header is normalized to `<Value = unknown>`, the generic shape the converter already
- * preserves, so `RadioGroupProps<Value>` keeps `value: Value?` and the callback's `(value: Value, …)`.
- * Any other parameter list on those props fails generation instead of being erased silently.
+ * Props of [BASE_UI_VALUE_COMPONENTS] are the exception: their single `Value` is kept, not substituted.
+ * The header is normalized to `<Value = unknown>`, the generic shape the converter already preserves, so
+ * `RadioGroupProps<Value>` keeps `value: Value?` and the callback's `(value: Value, …)`. A `string`
+ * bound (`ToggleProps<Value extends string>`) is dropped from the header the same way and recorded in
+ * the component's documentation instead ([baseUiValueBound]). `readonly Value[]` as a whole member type
+ * (`ToggleGroupProps.value`) is rewritten to `Value[]`, which the shared conversion already emits as
+ * `ReadonlyArray<Value>`; the callback's `Value[]` needs nothing. A parameter list outside the
+ * component's entry in [BASE_UI_VALUE_PARAMETERS] fails generation instead of being erased silently.
  *
  * Deliberately limited to the whole-member-type position. A parameter also appears inside larger
  * expressions — in `slider`, `(value: Value extends number ? number : Value, …) => void` — and those
@@ -815,16 +905,15 @@ private fun String.substituteTypeParameterBounds(
     GENERIC_INTERFACE.replace(this) { match ->
         val (header, parameters, body) = match.destructured
 
-        // Props of BASE_UI_VALUE_COMPONENTS preserve their unconstrained Value parameter, including inside
-        // RadioGroup's callback. Callers specialize their FC<Props<*>> through the standard React DSL.
+        // Props of BASE_UI_VALUE_COMPONENTS preserve their Value parameter, including inside RadioGroup's
+        // and ToggleGroup's callbacks. Callers specialize their FC<Props<*>> through the standard React DSL.
         val interfaceName = header.substringAfterLast(' ')
-        if (interfaceName.removeSuffix("Props") in BASE_UI_VALUE_COMPONENTS) {
-            require(parameters in setOf("Value", "Value = any", "Value = unknown")) {
-                "Unexpected Base UI value parameters on $interfaceName: $parameters"
-            }
-            // Both upstream defaults describe an unconstrained Kotlin parameter. Normalize locally to
-            // the generic shape already supported by findProps, leaving the shared converter alone.
-            return@replace "$header<Value = unknown>$body"
+        val componentName = interfaceName.removeSuffix("Props")
+        if (componentName in BASE_UI_VALUE_COMPONENTS) {
+            requireBaseUiValueParameters(componentName, parameters)
+            // Every accepted list describes an unbounded Kotlin parameter. Normalize locally to the
+            // generic shape already supported by findProps, leaving the shared converter alone.
+            return@replace "$header<Value = unknown>${body.replace(READONLY_VALUE_ARRAY_MEMBER, "Value[]")}"
         }
 
         val substitutions = parameters.depthAwareSplitOnComma()
@@ -867,6 +956,11 @@ private fun String.substituteTypeParameterBounds(
 // parameter, a type argument, an arm of a conditional — is left alone.
 private fun wholeMemberType(name: String): Regex =
     Regex("""(?<=: )(?:AccordionValue<)?${Regex.escape(name)}(?:>)?(?=(?: \| undefined)?;)""")
+
+// `value?: readonly Value[] | undefined;` — anchored like wholeMemberType, so a `readonly Value[]` inside a
+// function type or a larger union is left alone.
+private val READONLY_VALUE_ARRAY_MEMBER =
+    Regex("""(?<=: )readonly Value\[](?=(?: \| undefined)?;)""")
 
 // `export interface X<params> …body…\n}` — the body runs to the first line-initial `}`, which is where
 // every declaration in these files ends (`expandEmptyInterfaceBodies` has already given the empty ones

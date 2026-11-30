@@ -137,7 +137,7 @@ class BaseUiRadioTest {
     }
 
     @Test
-    fun retainsExistingGenericFallbacksAndRejectsConstrainedRadioParameters() {
+    fun retainsExistingGenericFallbacksAndRejectsUnsupportedValueParameters() {
         val unrelated = """
             export interface OtherProps<Value = any> {
               value: Value;
@@ -152,8 +152,11 @@ class BaseUiRadioTest {
             assertContains(adapted, "value: Value;")
         }
 
-        assertFailsWith<IllegalArgumentException> {
-            adaptBaseUiContent(radio.replace("Value = any", "Value extends string = string"), emptyMap(), emptyMap())
+        // Toggle's `string` bound is accepted for Toggle only: on Radio any bound still fails generation.
+        for (parameters in listOf("Value extends string", "Value extends string = string", "Value extends number", "TValue = any")) {
+            assertFailsWith<IllegalArgumentException> {
+                adaptBaseUiContent(radio.replace("Value = any", parameters), emptyMap(), emptyMap())
+            }
         }
     }
 }

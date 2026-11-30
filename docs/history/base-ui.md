@@ -10,8 +10,10 @@ The first five direct component export modules, `avatar` (BUI-010), `tabs` (BUI-
 Gap 17 is implemented, compiled, independently reviewed, and browser-verified. Meter and Progress
 are integrated, compiled, browser-verified, and independently reviewed with zero findings.
 [OTPField (BUI-018)](#bui-018--otpfield-2026-11-30) is committed in `d3c0fd41`.
-[Radio and RadioGroup (BUI-019)](#bui-019--radio-and-radiogroup-2026-11-30) bring the generator to 25 Base UI
-modules and await human review and commit. The next Group 2 integrations are `toggle` and `toggle-group`.
+[Radio and RadioGroup (BUI-019)](#bui-019--radio-and-radiogroup-2026-11-30) are committed in `5af320f2`.
+[Toggle and ToggleGroup (BUI-020)](#bui-020--toggle-and-togglegroup-2026-11-30) bring the generator to 27 Base UI
+modules and await human review and commit. Next in Group 2 are simple function exports (gap 21),
+`direction-provider` and `unstable-use-media-query`.
 The dated acceptance records below retain their original pre-commit
 wording and test results.
 Append new work and verification records here.
@@ -671,3 +673,72 @@ namespace with `Root` and `Indicator`. `@base-ui/react/radio-group` exports `Rad
 - Not verified: the uncontrolled `defaultValue` path at runtime, a group inside `Field.Root` /
   `Field.Item` (the open `aria-describedby` question), form submission, and browsers other than Chrome.
   The next Group 2 modules are `toggle` and `toggle-group`.
+
+## BUI-020 — Toggle and ToggleGroup (2026-11-30)
+
+Based on `5af320f2` with `@base-ui/react` 1.9.0. `@base-ui/react/toggle` and `@base-ui/react/toggle-group`
+export `Toggle` and `ToggleGroup` directly (`export { Toggle } from "./Toggle.js"`), so both are emitted
+as direct exports in `Toggle.kt` / `ToggleGroup.kt`.
+
+- **Decision (option A, chosen by the user):** keep the `Value` parameter instead of substituting `string`.
+  Both props declare `Value extends string`, and the radio path rejected any bound. `BASE_UI_VALUE_PARAMETERS`
+  in `BaseUi.kt` now lists accepted parameter lists per component. Toggle accepts `Value extends string`
+  with or without `= string`, and Radio still accepts only an unconstrained parameter. The header is
+  normalized to `<Value = unknown>` as for Radio, so the Kotlin parameter is unbounded. A
+  `Value : String` bound would add nothing: `String` is final, and seskar string unions are not its
+  subtypes, so it would forbid `ToggleGroupProps<Orientation>`.
+- The bound is recorded in the direct export's KDoc: "Upstream bounds `Value` by `string`…", with the
+  `Toggle<ToggleProps<String>> { … }` specialization. `baseUiValueBound` reads it from the props header
+  that conversion validates, so the note cannot drift from the bound that was dropped. A bounded
+  namespace part fails generation, since namespace members carry no KDoc.
+- `ToggleGroupProps.value` / `defaultValue` (`readonly Value[]`) become `ReadonlyArray<Value>?` through a
+  Base-UI-only rewrite of the whole-member type to `Value[]`. `onValueChange` is
+  `((groupValue: ReadonlyArray<Value>, eventDetails: ToggleGroupChangeEventDetails) -> Unit)?`.
+  `ToggleProps.value` is `Value?`. Parents are `NativeButtonProps, BaseUiButtonProps` and
+  `BaseUiDivProps`. `orientation` reuses `Orientation`. Both reason aliases are the single
+  `typeof REASONS.none`, so the event details expose `reason: String`, as for Radio. The
+  `className` / `style` / `render` helpers use a generic receiver.
+- Limitation kept explicit: a `Toggle`'s parameter is independent of its group's. Nothing ties
+  `ToggleProps<String>` items to `ToggleGroupProps<String>`. Full generic propagation remains group 4
+  work (gap 4).
+- The registered [ToggleGroup sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToggleGroupSample.kt)
+  renders a controlled Mute toggle, an uncontrolled Mentions toggle (`defaultPressed`, `style`), a
+  controlled single-select alignment group, an `Orientation`-typed group that drives the alignment
+  group's orientation, and an uncontrolled multiple formatting group (`defaultValue`,
+  `loopFocus = false`, a disabled Strike item, group `render`). Twelve checks read the committed DOM.
+- `:buildSrc:test` passed all 41 tests, including five in `BaseUiToggleTest` and three in
+  `BaseUiRadioTest`. `:mui-kotlin:clean build` regenerated, formatted and compiled the library and passed
+  21 runtime-export tests, and `:playground:compileKotlinJs` compiled the sample. Two clean generations
+  matched by SHA-256 across 892 Kotlin files. The four additions are `Toggle.kt`, `Toggle.ext.kt`,
+  `ToggleGroup.kt` and `ToggleGroup.ext.kt`. No tracked generated file changed.
+- Chrome DevTools MCP on `#/baseui/toggle-group` (12/12 checks) with real clicks and keys:
+  - Mute round-trips `pressed` with reason `none` and event `click`. Releasing Mentions dims it through
+    `style`.
+  - In the alignment group, clicking the pressed item reports an empty array. Space and Enter press
+    the focused item.
+  - Horizontal: ArrowRight wraps from Right to Left, and ArrowDown does nothing. After switching the
+    `Orientation` group to Vertical, ArrowDown moves, ArrowRight does nothing, and ArrowUp wraps from
+    Left to Right. Clicking the pressed Vertical keeps it.
+  - The formatting group keeps several values, ignores the disabled Strike item and stops focus at both
+    ends.
+  - Disabling the alignment group sets group and item `data-disabled`, applies the group `style` and
+    blocks clicks.
+- `#/all` mounted 52 samples. The settled console line and `#all-summary` reported 232/232 checks with
+  zero failures. The console showed the existing Slider render-callback naming warning and, on first
+  load, the playground's missing favicon (HTTP 404).
+- The independent read-only review found no blocker or major issues. It returned two minor findings
+  and three nits, and all five were fixed:
+  - The KDoc bound was read from the call signature, independently of the validated header, and
+    could disappear silently. It is now read from the header.
+  - Radio silently accepted a `string` bound. The accepted lists are now per component, Radio fails
+    on any bound again, and bounded namespace parts are rejected.
+  - The specialization in the note was hardcoded.
+  - The sample did not use `defaultPressed`, `ToggleProps.style` or `ToggleGroupProps.render`.
+  - The tests lacked cases for the `= string` default, a reformatted signature and the real JSDoc
+    shape.
+  
+  After the fixes, the tests, clean build, manifest comparison and both browser routes above were
+  repeated. At the user's request, the fixes were not reviewed again.
+- Not verified: Toggle inside `Toolbar` or `Field`, form behaviour, and browsers other than Chrome.
+  Next in Group 2 are simple function exports (gap 21), `direction-provider` and
+  `unstable-use-media-query`.
