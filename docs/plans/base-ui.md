@@ -21,10 +21,15 @@ Status refreshed from git history and generator code on **2026-11-30**.
   findings.
 - **Committed in `b87171e9`:** `scroll-area` exposes all six parts, the four `typeof DEFAULT_*` types, and both
   forms of `overflowEdgeThreshold`. See the [BUI-017 record](../history/base-ui.md#bui-017--scrollarea-2026-11-30).
-- **OTPField (BUI-018):** the `otp-field` module exposes `Root`, `Input`, and the shared `Separator`.
+- **Committed in `d3c0fd41`:** the `otp-field` module exposes `Root`, `Input`, and the shared `Separator`.
   See the [OTPField record](../history/base-ui.md#bui-018--otpfield-2026-11-30).
-- **Next task:** integrate `radio` with `radio-group`. Check how the group's generic value reaches
-  `onValueChange`, then exercise selection and keyboard navigation in the playground.
+- **Radio (BUI-019):** `radio` exposes `Radio.Root` and `Radio.Indicator`, and `radio-group` exposes the
+  direct `RadioGroup`. Both props keep their `Value` parameter through `value` and `onValueChange`.
+  The work awaits human review and commit. See the [Radio record](../history/base-ui.md#bui-019--radio-and-radiogroup-2026-11-30).
+- **Next task:** integrate `toggle` with `toggle-group`. Both props declare `Value extends string` with no
+  default, and the group passes `readonly Value[]` / `Value[]`. The radio path in
+  `BASE_UI_VALUE_COMPONENTS` accepts only an unconstrained parameter and fails generation on a bound.
+  Decide whether to keep a bounded parameter or substitute `string` before adding the modules.
 - **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
   Check installed typings and exports before changing generation; module integration and full API/type
   coverage remain separate milestones.
@@ -39,17 +44,17 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** twenty-three modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** twenty-five modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
 `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
-`meter`, `progress`, `scroll-area`, and `otp-field`. All have generated declarations, runtime namespace objects or direct component exports, and samples under
+`meter`, `progress`, `scroll-area`, `otp-field`, `radio`, and `radio-group`. All have generated declarations, runtime namespace objects or direct component exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage; the open gaps below affect existing modules as well as future additions.
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Group 1 is committed. Group 2 continues with `radio` and `radio-group`.
+Group 1 is committed. Group 2 continues with `toggle` and `toggle-group`.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -81,6 +86,8 @@ enabled modules.
 | `progress` | 5 components | [ProgressSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ProgressSample.kt) | `#/baseui/progress` |
 | `scroll-area` | 6 components | [ScrollAreaSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ScrollAreaSample.kt) | `#/baseui/scroll-area` |
 | `otp-field` | 3 components including shared `Separator` | [OTPFieldSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/OTPFieldSample.kt) | `#/baseui/otp-field` |
+| `radio` | 2 components: Root / Indicator | [RadioGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/RadioGroupSample.kt) | `#/baseui/radio-group` |
+| `radio-group` | Direct component `RadioGroup` | [RadioGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/RadioGroupSample.kt) | `#/baseui/radio-group` |
 
 Browser observations in "Done" are records from the implementation work. The 2026-10-01 toolchain
 update also has a separate browser smoke-test record below, including NumberField and Toast.
@@ -238,7 +245,8 @@ The implementation history below describes the original integration unless it ex
     `Value` is `Autocomplete`'s parameter in `KNOWN_TYPES`, so `SliderRootProps<Value extends number |
     readonly number[]>` produced `var value: Value?` against a MUI type. `substituteTypeParameterBounds`
     replaces a member whose type *is* such a parameter with its bound, or its default where it declares
-    none — `radio` and `radio-group` (`<Value = any>`) will need the latter.
+    none. `radio` and `radio-group` (`<Value = any>`) took a different route: their parameter is kept
+    (BUI-019, gap 4).
   - **Empty-bodied declarations losing their parents.** `findAdditionalProps` drops the `extends` of any
     interface with an empty body, which is right for `@mui/*` and wrong here: 39 of the package's 67
     `<Part>State` declarations *are* nothing but an `extends`, so `SliderControlState` and its four
@@ -420,7 +428,8 @@ The implementation history below describes the original integration unless it ex
     `aria-labelledby` from the item's own label but **no** `aria-describedby` from the item's own
     description, where the same three parts directly under `Field.Root` do get it. Nothing the generator
     controls; worth re-checking when `checkbox-group` / `radio-group` land, since that is the shape
-    `Field.Item` exists for.
+    `Field.Item` exists for. Both have landed, but neither sample places a group inside `Field.Root`
+    / `Field.Item`, so the check is still open.
 
 ## Upstream API facts
 
@@ -471,6 +480,16 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    handles that for a member whose whole type is the parameter, using its bound or default; anywhere
    else — `(value: Value extends number ? number : Value, …)` — the enclosing construct is widened whole
    and upstream's own text survives in the marker.
+
+   **Bounded exception (BUI-019).** `RadioRootProps<Value>` and `RadioGroupProps<Value>` keep their
+   single unconstrained parameter. `BASE_UI_VALUE_COMPONENTS` in `BaseUi.kt` normalizes it to
+   `<Value = unknown>`, and the components are emitted as `FC<RadioRootProps<*>>` /
+   `FC<RadioGroupProps<*>>`. Callers write `RadioGroup<RadioGroupProps<String>> { … }`, so
+   `onValueChange` receives a `String`. The `className` / `style` / `render` helpers take the same
+   parameter. Any other parameter list on those props fails generation. Root and group parameters are
+   independent, as upstream declares them, so nothing ties a `Radio.Root` value to its group's type.
+   This does not close gap 4: Menu's `Payload`, Accordion's `Value[]` and Toast `Data` are still
+   erased, and a bounded parameter such as Toggle's `Value extends string` would be substituted.
 5. ~~**`TransitionStatus` widens to `Any?`**~~ — done, and `baseui/TransitionStatus.kt` stopped being a
    dead declaration reachable only from inside a `/* … */` marker. `MenuRootOrientation` (the per-part
    alias of `Orientation`) was resolved in the Group 2 follow-up.
@@ -567,10 +586,13 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
      anyway". It does not — `findParentType` unwraps `Omit<`, which is why `slider`'s three parts
      declared `Omit<BaseUIComponentProps<'div', …>, 'id'>` keep `BaseUiDivProps` and their helpers. What
      makes those two latent is the *indirection*, not the `Omit`.)
-   - **A generic props declaration is skipped**, which today is nobody: `MenuTriggerProps<Payload>` is
-     generic upstream and gets helpers only because gap 4 strips the parameter. Closing gap 4 would
-     remove `MenuTrigger.ext.kt` — a source-breaking removal for consumers — unless the helpers learn to
-     carry the parameter at the same time. 12 of the package's 192 element-rendering props are generic.
+   - **A generic props declaration is skipped** unless its component is in `BASE_UI_VALUE_COMPONENTS`.
+     Those props, `RadioRootProps<Value>` and `RadioGroupProps<Value>`, get helpers on a generic
+     receiver (`fun <Value> RadioRootProps<Value>.render(…)`), which is the shape a wider gap 4 fix can
+     reuse. Everything else still relies on erasure: `MenuTriggerProps<Payload>` gets helpers only
+     because gap 4 strips the parameter. Closing gap 4 would remove `MenuTrigger.ext.kt` — a
+     source-breaking removal for consumers — unless its helpers learn to carry the parameter at the same
+     time. 12 of the package's 192 element-rendering props are generic.
    - **`render` does not merge.** `useRenderElement` calls `render(props, state)` and takes the result as
      it is (only the non-callback arm is merged), so a callback that ignores `props` silently drops
      `ref`, the event handlers and the `data-*` state attributes. Applying them is one character:
@@ -744,8 +766,8 @@ design work until last. This supersedes the earlier recommendation to start with
 `combobox` / `autocomplete` to discover generator defects.
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
-unfinished work in the nine then-enabled modules. Group 1 added three modules. Since then, 14 of the
-planned Group 2 modules have been integrated, leaving 20 of those runtime modules outside the current
+unfinished work in the nine then-enabled modules. Group 1 added three modules. Since then, 16 of the
+planned Group 2 modules have been integrated, leaving 18 of those runtime modules outside the current
 allow-list. Counts describe module integration, not effort or full API completion. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
@@ -753,7 +775,7 @@ passed.
 | Order | Mark                                  | Predictability                                            | Module additions        | Entry condition                                                    |
 |-------|---------------------------------------|-----------------------------------------------------------|-------------------------|--------------------------------------------------------------------|
 | 1     | **DONE — COMMITTED**                  | High; existing compound-component shapes                  | 3 integrated            | Human checkpoint passed in `32dc8f4a`                              |
-| 2     | **IN PROGRESS — AFTER PREREQUISITES** | Medium to high; known, bounded converter work             | 20 planned; 6 remaining | The specific shared fix listed with each batch                     |
+| 2     | **IN PROGRESS — AFTER PREREQUISITES** | Medium to high; known, bounded converter work             | 20 planned; 4 remaining | The specific shared fix listed with each batch                     |
 | 3     | **LATER**                             | Medium; composition and substantial browser verification  | 8                       | Portal/alias support and prerequisite components                   |
 | 4     | **LAST — DESIGN**                     | Low; Kotlin API or conversion strategy still needs design | 6                       | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT**                | Compatibility-dependent final step                        | No new modules          | Coverage, type fidelity, and consumer migration verified           |
@@ -811,9 +833,15 @@ dependencies are satisfied; this group does not require one large generator rewr
 - [x] `otp-field` (BUI-018) — exposes Root, Input, and the shared Separator, with typed validation
   modes, keyboard hints and change/invalid/complete callbacks. The sample exercises per-slot
   state, typing, rejected characters and repeated paste. [Acceptance record](../history/base-ui.md#bui-018--otpfield-2026-11-30).
-- [ ] `radio` + `radio-group`, then `toggle` + `toggle-group` — four modules after direct exports.
-  Their default/bounded value parameters have precedents in Accordion, but full generic propagation
-  remains group 4 work. Inspect callback/array types and keep that limitation explicit.
+- [x] `radio` + `radio-group` (BUI-019) — `Radio.Root` / `Radio.Indicator` and the direct `RadioGroup`,
+  with `Value` kept on both props, the group callback and the state helpers (gap 4 bounded exception).
+  [RadioGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/RadioGroupSample.kt)
+  exercises label activation, all four arrow keys, disabled options and a disabled group at
+  `#/baseui/radio-group`. [Acceptance record](../history/base-ui.md#bui-019--radio-and-radiogroup-2026-11-30).
+- [ ] `toggle` + `toggle-group` — two modules. Both props declare `Value extends string` with no default,
+  and the group's value and callback use arrays. Decide between a bounded Kotlin parameter and
+  substituting `string`, then inspect the array callback. Full generic propagation remains group 4 work;
+  keep that limitation explicit.
 - [ ] **Simple function exports and entry-point discovery** (gap 21), then `direction-provider`
   and `unstable-use-media-query` — two modules. Resolve the provider's outer rename and
   `TextDirection`; check the hook's inline declaration and custom `matchMedia`/SSR option shapes.

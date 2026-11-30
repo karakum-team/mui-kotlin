@@ -142,6 +142,7 @@ val samples: List<Sample> = listOf(
     ProgressSample,
     ScrollAreaSample,
     OTPFieldSample,
+    RadioGroupSample,
 
     // pickers
     PickersClassesSample,

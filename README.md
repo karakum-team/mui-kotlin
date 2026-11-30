@@ -14,7 +14,7 @@
 ## Base UI migration
 
 Migration to `@base-ui/react` is **in progress**, alongside the frozen `@mui/base` bindings.
-The target is pinned to **1.9.0**. The generator exposes 23 of the 43 public runtime modules
+The target is pinned to **1.9.0**. The generator exposes 25 of the 43 public runtime modules
 in the `baseui` package, each with a registered playground sample. Some integrated APIs still
 have type and export gaps. The [Base UI plan](docs/plans/base-ui.md) lists the modules, remaining
 gaps and next steps. See the [playground guide](playground/README.md) to run the samples.

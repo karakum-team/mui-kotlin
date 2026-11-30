@@ -83,6 +83,14 @@ internal fun parseBaseUiParts(
 
 private val EXPORT_CLAUSE = Regex("""export\s*\{([^}]*)}\s*from\s*"([^"]*)";""")
 
+// These components have a single unconstrained Value parameter, which their props and callbacks can
+// preserve without the deferred generic/conditional-type engine. FC<Props<*>> supports the standard
+// React DSL specialization: RadioGroup<RadioGroupProps<String>> { ... }.
+internal val BASE_UI_VALUE_COMPONENTS = setOf("RadioRoot", "RadioGroup")
+
+private fun baseUiComponentPropsType(componentName: String): String =
+    componentName + "Props" + if (componentName in BASE_UI_VALUE_COMPONENTS) "<*>" else ""
+
 /**
  * Reads the name of the module's namespace object from its `index.d.ts`:
  *
@@ -212,7 +220,7 @@ internal fun baseUiDirectComponentDeclaration(
 ): String {
     val kdoc = extractComponentKDoc(part.file, part.declaredName)
     val doc = if (kdoc != null) "$kdoc\n" else ""
-    return "${doc}external val ${part.alias}: react.FC<${part.declaredName}Props>"
+    return "${doc}external val ${part.alias}: react.FC<${baseUiComponentPropsType(part.declaredName)}>"
 }
 
 internal data class BaseUiDirectExport(
@@ -298,7 +306,7 @@ internal fun baseUiNamespaceObject(
                 unexposed.joinToString(", ") { "`${it.alias}`" } + "."
 
     val members = components.joinToString("\n") { part ->
-        "val ${part.alias}: react.FC<${part.declaredName}Props>"
+        "val ${part.alias}: react.FC<${baseUiComponentPropsType(part.declaredName)}>"
     } + (if (components.isNotEmpty() && methods.isNotEmpty()) "\n\n" else "") + methods.joinToString("\n")
 
     // Emitted without indentation, as every generated body is — `formatDeclarations` lays out the tree
@@ -362,12 +370,15 @@ internal fun baseUiStateHelpers(
     componentName: String,
     body: String,
 ): String {
-    val props = "${componentName}Props"
+    val propsName = "${componentName}Props"
+    val generic = componentName in BASE_UI_VALUE_COMPONENTS
+    val props = propsName + if (generic) "<Value>" else ""
+    val typeParameters = if (generic) "<Value> " else ""
     val state = "${componentName}State"
 
     // No props declaration at all: the file holds no part props (`MenuHandle.d.ts`). Not worth a line of
     // log — unlike the two cases below, where a part that looks like it should get helpers does not.
-    val parents = declarationParents(props, body)
+    val parents = declarationParents(propsName, body, generic)
         ?: return ""
 
     // The concrete marker, so that the documentation can point at the interface the prop is declared on.
@@ -393,7 +404,7 @@ internal fun baseUiStateHelpers(
  * renders this tag, which cannot name one part's state type. Assign a [web.cssom.ClassName] directly
  * when the class does not depend on state.
  */
-fun $props.className(
+fun $typeParameters$props.className(
 block: (state: $state) -> web.cssom.ClassName?,
 ) {
 className = block
@@ -401,9 +412,9 @@ className = block
 
 /**
  * The state-dependent arm of `$props.style`, upstream
- * `CSSProperties | ((state: $state) => CSSProperties | undefined)`. See [$props.className].
+ * `CSSProperties | ((state: $state) => CSSProperties | undefined)`. See [$propsName.className].
  */
-fun $props.style(
+fun $typeParameters$props.style(
 block: (state: $state) -> react.CSSProperties?,
 ) {
 style = block
@@ -427,7 +438,7 @@ style = block
  * wrappers' `jsx` reports "Both `children` source options used" and keeps the builder's, dropping the
  * ones that came in through `props`.
  */
-fun $props.render(
+fun $typeParameters$props.render(
 block: (props: react.dom.html.HTMLAttributes<web.html.HTMLElement>, state: $state) -> react.ReactElement<*>,
 ) {
 render = block
@@ -476,15 +487,15 @@ private val BASE_UI_FORMATTING_CHILD_PARAMETERS = mapOf(
  * space before it (`MenuPopupProps: `), and each parent sits on its own line, so the list has to be read
  * across newlines up to the opening brace.
  *
- * Deliberately does not match a declaration carrying type parameters (`MenuRootProps<Payload>:`): were
- * generics preserved one day (docs/plans/base-ui.md gap 4), whatever is built on top of this would need the
- * parameter too, and getting nothing is the safe outcome until it does.
+ * Matches a type parameter only for the explicitly supported value-generic radio props; their helper
+ * receivers preserve that same parameter. Other generic declarations still require their own support.
  */
 private fun declarationParents(
     name: String,
     body: String,
+    valueGeneric: Boolean = false,
 ): String? =
-    Regex("""^(?:sealed )?external interface ${Regex.escape(name)}\s*:([\s\S]*?)(?=\s*\{|\s+(?:sealed )?external |\z)""", RegexOption.MULTILINE)
+    Regex("""^(?:sealed )?external interface ${Regex.escape(name)}${if (valueGeneric) "<Value>" else ""}\s*:([\s\S]*?)(?=\s*\{|\s+(?:sealed )?external |\z)""", RegexOption.MULTILINE)
         .find(body)
         ?.groupValues?.get(1)
         // A parentless declaration is emitted with no body at all (`external interface MenuPortalState`),
@@ -784,8 +795,13 @@ private val FOREIGN_ALIASES = mapOf(
  * the rewrite touches exactly the declarations that would otherwise fail to compile.
  *
  * The replacement is the `extends` bound, or the parameter's own default when it declares no bound
- * (`RadioGroupProps<Value = any>`). Either is what the parameter meant at that position anyway, and says
- * more than its name would have: `value: Any?` with `number | readonly number[]` recorded beside it.
+ * (`Value = any`). Either is what the parameter meant at that position anyway, and says more than its
+ * name would have: `value: Any?` with `number | readonly number[]` recorded beside it.
+ *
+ * Props of [BASE_UI_VALUE_COMPONENTS] are the exception: their single unconstrained `Value` is kept, not
+ * substituted. The header is normalized to `<Value = unknown>`, the generic shape the converter already
+ * preserves, so `RadioGroupProps<Value>` keeps `value: Value?` and the callback's `(value: Value, …)`.
+ * Any other parameter list on those props fails generation instead of being erased silently.
  *
  * Deliberately limited to the whole-member-type position. A parameter also appears inside larger
  * expressions — in `slider`, `(value: Value extends number ? number : Value, …) => void` — and those
@@ -798,6 +814,18 @@ private fun String.substituteTypeParameterBounds(
 ): String =
     GENERIC_INTERFACE.replace(this) { match ->
         val (header, parameters, body) = match.destructured
+
+        // Props of BASE_UI_VALUE_COMPONENTS preserve their unconstrained Value parameter, including inside
+        // RadioGroup's callback. Callers specialize their FC<Props<*>> through the standard React DSL.
+        val interfaceName = header.substringAfterLast(' ')
+        if (interfaceName.removeSuffix("Props") in BASE_UI_VALUE_COMPONENTS) {
+            require(parameters in setOf("Value", "Value = any", "Value = unknown")) {
+                "Unexpected Base UI value parameters on $interfaceName: $parameters"
+            }
+            // Both upstream defaults describe an unconstrained Kotlin parameter. Normalize locally to
+            // the generic shape already supported by findProps, leaving the shared converter alone.
+            return@replace "$header<Value = unknown>$body"
+        }
 
         val substitutions = parameters.depthAwareSplitOnComma()
             .mapNotNull { parameter ->

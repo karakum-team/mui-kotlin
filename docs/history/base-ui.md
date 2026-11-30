@@ -9,8 +9,10 @@ The first five direct component export modules, `avatar` (BUI-010), `tabs` (BUI-
 `mui.system.Union` has been completely eliminated from `package baseui`.
 Gap 17 is implemented, compiled, independently reviewed, and browser-verified. Meter and Progress
 are integrated, compiled, browser-verified, and independently reviewed with zero findings.
-[OTPField (BUI-018)](#bui-018--otpfield-2026-11-30) brings the generator to 23 Base UI modules.
-The next Group 2 integrations are `radio` and `radio-group`. The dated acceptance records below retain their original pre-commit
+[OTPField (BUI-018)](#bui-018--otpfield-2026-11-30) is committed in `d3c0fd41`.
+[Radio and RadioGroup (BUI-019)](#bui-019--radio-and-radiogroup-2026-11-30) bring the generator to 25 Base UI
+modules and await human review and commit. The next Group 2 integrations are `toggle` and `toggle-group`.
+The dated acceptance records below retain their original pre-commit
 wording and test results.
 Append new work and verification records here.
 
@@ -622,3 +624,50 @@ Based on `b87171e9` with `@base-ui/react` 1.9.0.
   The existing Slider render-callback naming warning appeared on the combined page.
 - Independent read-only review of the generator, declarations, tests and sample returned zero findings.
   Next in Group 2 are `radio` and `radio-group`.
+
+## BUI-019 — Radio and RadioGroup (2026-11-30)
+
+Based on `d3c0fd41` with `@base-ui/react` 1.9.0. `@base-ui/react/radio` exposes the `Radio`
+namespace with `Root` and `Indicator`. `@base-ui/react/radio-group` exports `RadioGroup` directly.
+
+- `RadioRootProps<Value = any>` and `RadioGroupProps<Value = any>` keep their parameter instead of
+  having it substituted (gap 4 bounded exception). `BASE_UI_VALUE_COMPONENTS` in `BaseUi.kt`
+  normalizes the header to `<Value = unknown>`, emits the components as `FC<RadioRootProps<*>>` /
+  `FC<RadioGroupProps<*>>`, and puts the `className` / `style` / `render` helpers on a generic
+  receiver. Any other parameter list on those props, including a bound, fails generation.
+- The group's `value` and `defaultValue` are `Value?`. `onValueChange` is
+  `((value: Value, eventDetails: RadioGroupChangeEventDetails) -> Unit)?`. The root's required
+  `value` is `Value`. Callers specialize the props with `RadioGroup<RadioGroupProps<String>> { … }`,
+  so the callback infers `String`. Root and group parameters are independent, as upstream declares
+  them. Both states inherit `FieldRootState`; `RadioRootState.valid` is `Boolean?` and
+  `RadioIndicatorState.transitionStatus` is `TransitionStatus?`.
+- Upstream's `Omit<…, 'value'>` parents resolve to `BaseUiSpanProps` / `BaseUiDivProps`, which have no
+  `value` member to conflict with. `RadioGroupChangeEventReason` is the single `typeof REASONS.none`
+  and emits no alias, as for Checkbox and Switch. The event details expose `reason: String`.
+- The registered [RadioGroup sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/RadioGroupSample.kt)
+  renders a controlled four-option group with one disabled option and a group-disable toggle. Its
+  seven checks read the committed DOM: roles and labelling, a single checked radio and native input,
+  the disabled option, and state reaching the root, indicator and group helpers.
+- All 36 generator tests passed, including three in `BaseUiRadioTest`. The clean
+  `:mui-kotlin:clean build` compiled the library and playground and passed 21 runtime-export tests.
+  The regenerated tree matched the candidate's SHA-256 manifest across 888 Kotlin files. All 881
+  files at `d3c0fd41` were unchanged. The seven additions are the `Radio` namespace, three props/state
+  files (`RadioGroup.kt` also holds the direct export) and their three helper files.
+- Chrome DevTools MCP on `#/baseui/radio-group` (7/7 checks): a label click selected Express with
+  reason `none`. Clicking the selected option or the disabled Pickup option left the callback
+  count unchanged. From Express, Arrow Down skipped Pickup to Overnight and wrapped to Standard;
+  Arrow Up, Left and Right moved and wrapped the same way, with focus following the selection.
+  Disabling the group set the group, root and indicator state, applied the group `style`, and
+  blocked both clicks and arrow keys. Re-enabling restored selection. Base UI selects by clicking
+  the hidden input, so keyboard changes also report native event type `click`.
+- `#/all` mounted 51 samples. The settled console line and `#all-summary` reported 220/220 checks
+  with zero failures. Label selection and Arrow Down also worked on this route. Chrome reported the
+  playground's missing favicon (HTTP 404) and the existing Slider render-callback naming warning.
+- The first independent read-only review returned two nits. The `substituteTypeParameterBounds` KDoc
+  still cited `RadioGroupProps` as a substitution example, and the sample did not call the generic
+  `render` / group `style` helpers. Both were fixed and every check above was repeated. A second
+  review of the delta returned one formatting nit in the sample notes, which was fixed. No findings
+  remain.
+- Not verified: the uncontrolled `defaultValue` path at runtime, a group inside `Field.Root` /
+  `Field.Item` (the open `aria-describedby` question), form submission, and browsers other than Chrome.
+  The next Group 2 modules are `toggle` and `toggle-group`.

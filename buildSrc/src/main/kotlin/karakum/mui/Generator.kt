@@ -1464,6 +1464,8 @@ private val BASE_UI_MODULES = setOf(
     "progress",
     "scroll-area",
     "otp-field",
+    "radio",
+    "radio-group",
 )
 
 /**
