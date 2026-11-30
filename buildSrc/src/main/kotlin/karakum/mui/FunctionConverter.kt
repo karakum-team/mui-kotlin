@@ -4,11 +4,14 @@ private const val QUERY_INPUT_TYPE = "string | ((theme: Theme) => string)"
 private const val TYPOGRAPHY_INPUT_TYPE = "TypographyVariantsOptions | ((palette: Palette) => TypographyVariantsOptions)"
 private const val DEFAULT_FUNCTION_PREFIX = "export default function "
 
+internal fun String.isUtilityFunctionName(): Boolean =
+    startsWith("use") || startsWith("create") || this == "responsiveFontSizes"
+
 internal fun findDefaultFunction(
     name: String,
     initialContent: String,
 ): String? {
-    if (!name.startsWith("use") && !name.startsWith("create"))
+    if (!name.isUtilityFunctionName())
         return null
 
     when (name) {
@@ -97,6 +100,7 @@ internal fun findDefaultFunction(
         .replace("...args: object[]", "vararg args: Any")
         .replace("(styles: any): never", "(styles: Any)")
         .replace("useTheme<T = Theme>", "<T : Theme> useTheme")
+        .replace("responsiveFontSizes<T extends ResponsiveFontSizesTheme>", "<T : ResponsiveFontSizesTheme> responsiveFontSizes")
         // The `null` default only means "no theme": nullability is the caller's choice of `T`.
         .replace("useThemeWithoutDefault<T = null>", "<T> useThemeWithoutDefault")
         .replace("useSelect<OptionValue, Multiple extends boolean = false>", "<OptionValue, Multiple> useSelect")
@@ -110,6 +114,7 @@ internal fun findDefaultFunction(
         .replace("?: UseScrollTriggerOptions", ": UseScrollTriggerOptions? = definedExternally")
         .replace("?: UseInputParameters", ": UseInputParameters? = definedExternally")
         .replace("?: MotionOptions", ": MotionOptions? = definedExternally")
+        .replace("?: ResponsiveFontSizesOptions", ": ResponsiveFontSizesOptions = definedExternally")
         .replace("?: UseSnackbarParameters", ": UseSnackbarParameters? = definedExternally")
         .replace(": boolean", ": Boolean")
         .replace(": string", ": String")

@@ -1631,6 +1631,9 @@ private fun findAdditionalProps(
         when (interfaceName) {
             "RichTreeViewPropsBase",
                 -> propsBody = propsBody.replace("override var sx:", "var sx:")
+            "CssVarsTheme" -> propsBody = propsBody
+                .replace("val typography:", "override val typography:")
+                .replace("val breakpoints:", "override val breakpoints:")
         }
 
         propsBody = fixTransitionOverrides(parentType, propsBody)
@@ -1970,7 +1973,7 @@ private fun findComponent(
     if (declaration !in content)
         return null
 
-    if (name.startsWith("use") || name.startsWith("create") || name.startsWith("z"))
+    if (name.isUtilityFunctionName() || name.startsWith("z"))
         return null
 
     var comment = content.substringBefore("\n$declaration")

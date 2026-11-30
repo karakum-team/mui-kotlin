@@ -5,9 +5,11 @@ import js.objects.Record
 import js.objects.get
 import js.objects.recordOf
 import js.objects.unsafeJso
+import kotlinx.js.JsPlainObject
 import mui.material.ButtonProps
 import mui.material.PaletteMode
 import mui.material.styles.ColorSystemOptions
+import mui.material.styles.CssVarsTheme
 import mui.material.styles.DensityKey
 import mui.material.styles.Duration
 import mui.material.styles.FocusVisibleOptions
@@ -17,17 +19,22 @@ import mui.material.styles.MotionOptions
 import mui.material.styles.Palette
 import mui.material.styles.PaletteOptions
 import mui.material.styles.ReducedMotionMode
+import mui.material.styles.ResponsiveFontSizesOptions
+import mui.material.styles.ResponsiveFontSizesTheme
 import mui.material.styles.ShapeOptions
 import mui.material.styles.SimplePaletteColorOptions
 import mui.material.styles.ThemeOptions
 import mui.material.styles.TransitionCreateOptions
 import mui.material.styles.TransitionsOptions
 import mui.material.styles.TypographyUtils
+import mui.material.styles.TypographyVariant
 import mui.material.styles.TypographyVariantsOptions
 import mui.material.styles.ZIndex
 import mui.material.styles.createTheme
 import mui.material.styles.createTypography
+import mui.material.styles.responsiveFontSizes
 import mui.material.styles.unstable_enhanceDensity
+import mui.system.Breakpoint
 import playground.shell.Check
 import playground.shell.CheckList
 import playground.shell.Kind
@@ -42,6 +49,11 @@ import web.cssom.rem
 
 private val defaultTheme = createTheme()
 private val densityEnhancedTheme = unstable_enhanceDensity(defaultTheme)
+
+@JsPlainObject
+private external interface BrandedTheme : ResponsiveFontSizesTheme {
+    val brand: String
+}
 
 private val insetRingTheme = createTheme(
     ThemeOptions(
@@ -155,6 +167,23 @@ private val typographyUtils = TypographyUtils(
 )
 
 private val cssVariablesTheme = createTheme(ThemeOptions(cssVariables = true))
+private val responsiveTheme = responsiveFontSizes(defaultTheme)
+private val responsiveBrandedTheme = responsiveFontSizes(
+    BrandedTheme(
+        brand = "playground",
+        typography = defaultTheme.typography,
+        breakpoints = defaultTheme.breakpoints,
+    ),
+)
+private val responsiveCssVarsTheme = responsiveFontSizes(
+    cssVariablesTheme.unsafeCast<CssVarsTheme>(),
+    ResponsiveFontSizesOptions(
+        breakpoints = arrayOf(Breakpoint.md, Breakpoint.xl),
+        disableAlign = true,
+        factor = 2.5,
+        variants = arrayOf(TypographyVariant.h1),
+    ),
+)
 
 val ThemeTypingSample: Sample = Sample(
     id = "theme-typing",
@@ -175,6 +204,7 @@ val ThemeTypingSample: Sample = Sample(
         "Theme.components / ThemeOptions.components: ReadonlyRecord<String, *> shared with System",
         "createTypography(palette, options)",
         "createTypography(palette, callback)",
+        "responsiveFontSizes(theme, options) for Material, CSS variables, and custom themes",
         "ThemeOptions / FontStyleOptions / TypographyVariantsOptions / MixinsOptions / TransitionsOptions / ShapeOptions / MotionOptions / PaletteOptions @JsPlainObject factories",
     ),
     fileName = "ThemeTypingSample.kt",
@@ -194,6 +224,7 @@ val ThemeTypingSample: Sample = Sample(
         val systemPalette: mui.system.Palette = customTheme.palette
         val systemOptionsPalette: mui.system.PaletteOptions? = customThemeOptions.palette
         val components: ReadonlyRecord<String, *>? = customTheme.components
+        val h1Media = responsiveCssVarsTheme.typography.h1.unsafeCast<ReadonlyRecord<String, CSSProperties>>()
 
         CheckList {
             id = "theme-typing-checks"
@@ -202,6 +233,17 @@ val ThemeTypingSample: Sample = Sample(
                 Check("palette.primary.main is #1976d2", theme.palette.primary.main == "#1976d2"),
                 Check("typography.fontFamily mentions Roboto", "${theme.typography.fontFamily}".contains("Roboto")),
                 Check("typography.h1.fontSize is 6rem", "${theme.typography.h1.fontSize}" == "6rem"),
+                Check("responsiveFontSizes scales h1 to 3.5rem by default", responsiveTheme.typography.h1.fontSize == 3.5.rem),
+                Check(
+                    "responsiveFontSizes preserves custom theme fields",
+                    responsiveBrandedTheme.brand == "playground" && responsiveBrandedTheme.typography.h1.fontSize == 3.5.rem,
+                ),
+                Check("factor 2.5 scales h1 to 3rem", responsiveCssVarsTheme.typography.h1.fontSize == 3.rem),
+                Check("h1 uses the unaligned size at md", h1Media[theme.breakpoints.up(Breakpoint.md)]?.fontSize == 4.7578.rem),
+                Check("h1 keeps its original size at xl", h1Media[theme.breakpoints.up(Breakpoint.xl)]?.fontSize == 6.rem),
+                Check("h1 has no rule at sm", h1Media[theme.breakpoints.up(Breakpoint.sm)] == null),
+                Check("selecting h1 leaves h2 untouched", responsiveCssVarsTheme.typography.h2 === cssVariablesTheme.typography.h2),
+                Check("responsiveFontSizes preserves CSS variables", responsiveCssVarsTheme.vars === cssVariablesTheme.vars),
                 Check("typography.pxToRem(16) is 1rem", theme.typography.pxToRem(16.0) == "1rem"),
                 Check("typography.pxToRem(16.5) preserves fractional pixels", theme.typography.pxToRem(16.5) == "1.03125rem"),
                 Check("TypographyUtils factory accepts a Double callback", typographyUtils.pxToRem(16.5) == "1.03125rem"),

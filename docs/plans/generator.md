@@ -59,6 +59,9 @@ Base UI module work has its own [canonical plan](base-ui.md).
   Their `transition(...)` overloads check both forms and infer the component's owner state. The
   [MUI v9 record](../history/mui-v9.md#material-transition-props--kotlin-wrappers-1412-2026-12-01) lists the
   remaining typing gaps.
+- **Material responsive typography ([#1829](https://github.com/JetBrains/kotlin-wrappers/issues/1829), 2026-12-01):**
+  `responsiveFontSizes` is available from `mui.material.styles` with typed breakpoints and typography variants.
+  [Binding and verification](../history/mui-v9.md#material-responsive-font-sizes--kotlin-wrappers-1829-2026-12-01).
 - **Next step:** select the item requested by the user and recheck it against the current generator and installed
   upstream `.d.ts` / runtime exports. If continuing this backlog without a selected item, first assess the bounded
   `createColorScheme` binding described below, then implement it as a separate task if still missing.

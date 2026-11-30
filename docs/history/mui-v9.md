@@ -994,3 +994,26 @@ The clean library and playground build passed with 53 generator tests and 21 run
 generation reproduced all 897 Kotlin files byte-for-byte. In Chrome, the sample passed its seven mounting
 and slot checks and the interactive exit, timing, and callback checks. The `#/all` route passed 256/256 checks
 across 55 samples. The browser also reported a missing favicon and the existing Base UI Slider render warning.
+
+## Material responsive font sizes — kotlin-wrappers #1829 (2026-12-01)
+
+The Kotlin declaration was missing from the generator at `38a671b8` and from `kotlin-wrappers/master` at
+`e04880b491`. MUI 9.6.0 exports `responsiveFontSizes` from `@mui/material/styles`.
+[Upstream issue](https://github.com/JetBrains/kotlin-wrappers/issues/1829).
+
+The generator reads `styles/responsiveFontSizes.d.ts` and binds the public named export.
+`responsiveFontSizes` returns the concrete type it receives. Its `ResponsiveFontSizesTheme` parameter bound
+declares `typography` and the `breakpoints` the JavaScript implementation reads. Both Material theme
+families implement this interface, and callers can extend it with their own fields.
+`ResponsiveFontSizesOptions` accepts named breakpoints, typography variants, a fractional scale factor,
+and the grid alignment flag. Each option can be omitted. The `TypographyVariant` constants cover the
+13 built-in variants. TypeScript module augmentation can introduce additional variant names.
+
+The [theme typing sample](../../playground/src/jsMain/kotlin/playground/samples/material/ThemeTypingSample.kt)
+checks the default `h1` size, the return type of a custom theme with a `brand` field, and the
+effect of selecting only `h1` at two custom breakpoints on a CSS variables theme.
+
+The library and playground built successfully. All 62 generator tests and 21 runtime-export tests passed.
+Two clean generations produced identical SHA-256 hashes for all 1,001 Kotlin files. Chrome reported
+60/60 checks on `#/material/theme-typing` and 264/264 across all 55 samples on `#/all`. The console
+also reported the previously recorded favicon 404 and Base UI Slider render warning.

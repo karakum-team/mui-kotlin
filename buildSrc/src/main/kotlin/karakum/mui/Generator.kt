@@ -1090,6 +1090,7 @@ private fun RuntimeBindings.generateStylesDeclarations(
 
         return when (name) {
             "ThemeProvider",
+            "responsiveFontSizes",
             "useTheme",
             "zIndex",
                 -> true
@@ -2135,6 +2136,8 @@ private fun RuntimeBindings.generate(
                     "TypographyUtils",
                     "TypographyVariants",
                     "TypographyVariantsOptions",
+                    "ResponsiveFontSizesOptions",
+                    "ResponsiveFontSizesTheme",
                     "Shape",
                     "ShapeOptions",
                     "ColorSystemOptions",
@@ -2475,6 +2478,7 @@ private val IMPORTED_FQNS = listOf(
     "mui.types.PropsWithComponent",
 
     // mui.system
+    "mui.system.Breakpoint",
     "mui.system.Breakpoints",
     "mui.system.ContainerClasses",
     "mui.system.PropsWithSx",

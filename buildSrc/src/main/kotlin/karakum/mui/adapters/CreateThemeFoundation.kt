@@ -12,6 +12,7 @@ package karakum.mui.adapters
 fun String.adaptCreateThemeFoundation(): String =
     // generateSpacing returns an indexed-access type via toFunctionType(); replace only that occurrence.
     replace("=> SystemTheme['spacing']", "=> Any /* SystemTheme['spacing'] */")
+        .replace("CssVarsTheme extends ColorSystem,", "CssVarsTheme extends ColorSystem, ResponsiveFontSizesTheme,")
         .replace(", ...vars: ThemeCssVar[])", ")")
         // Only replace usage sites (`: ThemeCssVar`), not the type declaration `type ThemeCssVar = …`.
         .replace(": ThemeCssVar", ": String /* ThemeCssVar */")

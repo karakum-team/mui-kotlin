@@ -176,6 +176,8 @@ private val NUMBER_AS_INT_PROPERTIES = setOf(
 private val NUMBER_AS_DOUBLE_PROPERTIES = setOf(
     // Typography sizes (px) — may be fractional
     "fontSize", "htmlFontSize",
+    // Responsive typography scale factor
+    "factor",
     // Opacity ratios (0.0–1.0)
     "hoverOpacity", "selectedOpacity", "disabledOpacity",
     "focusOpacity", "activatedOpacity",
@@ -251,7 +253,9 @@ private val STANDARD_TYPE_MAP = mapOf(
     "readonly TimeViewWithMeridiem[]" to "ReadonlyArray<String /* 'hours' | 'minutes' | 'seconds' | 'meridiem' */>",
     // v9 TimeClock `views?: readonly TView[]` where `TView extends TimeViewWithMeridiem` (string union).
     "readonly TView[]" to "ReadonlyArray<String /* 'hours' | 'minutes' | 'seconds' | 'meridiem' */>",
-    "Breakpoint[]" to "ReadonlyArray<Breakpoint>",
+    "Breakpoint[]" to "ReadonlyArray<mui.system.Breakpoint>",
+    "SystemTheme['breakpoints']" to "mui.system.Breakpoints",
+    "Array<keyof TypographyVariants>" to "ReadonlyArray<TypographyVariant>",
     "PickersActionBarAction[]" to "ReadonlyArray<PickersActionBarAction>",
     "UsePaginationItem[]" to "ReadonlyArray<UsePaginationItem>",
 

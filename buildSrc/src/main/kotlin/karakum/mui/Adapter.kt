@@ -15,6 +15,7 @@ fun String.adaptRawContent(
     .adaptCreateThemeNoVars()
     .adaptCreateThemeFoundation()
     .adaptCreateTypography()
+    .adaptResponsiveFontSizes()
     // MUI-X v9 `internals/models/validation.d.ts` declares `FutureAndPastValidationProps` WITHOUT `export`
     // (the generator skips non-exported interfaces), yet Base{Date,Time}ValidationProps extend it for
     // `disablePast`/`disableFuture`. Export it so those fields survive in the generated parents.

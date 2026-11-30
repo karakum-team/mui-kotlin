@@ -19,6 +19,7 @@ fun String.adaptCreateThemeNoVars(): String {
     return replace(Regex("""/\*\*(?:(?!\*/).)*?\*/\s*export interface CssThemeVariables \{}\n""", RegexOption.DOT_MATCHES_ALL), "")
         .replace(Regex("""\ntype CssVars(?:Options|Properties) = CssThemeVariables extends \{\s*enabled: true;\s*} \? [^;]+;"""), "")
         .replace(Regex("""\s*// shut off automatic exporting[^\n]*\nexport \{\};"""), "")
+        .replace("BaseTheme extends SystemTheme,", "BaseTheme extends SystemTheme, ResponsiveFontSizesTheme,")
         .replace(
             "export interface ThemeOptions extends Omit<SystemThemeOptions, 'zIndex'>, CssVarsOptions {",
             """
