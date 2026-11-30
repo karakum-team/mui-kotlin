@@ -1463,6 +1463,7 @@ private val BASE_UI_MODULES = setOf(
     "meter",
     "progress",
     "scroll-area",
+    "otp-field",
 )
 
 /**
@@ -1498,6 +1499,8 @@ private val BASE_UI_EXTRA_FILES = setOf(
     "filter-dropdown/input/FilterDropdownInput.d.ts",
     "filter-dropdown/clear/FilterDropdownClear.d.ts",
     "filter-dropdown/empty/FilterDropdownEmpty.d.ts",
+    // Only the exported validation union is emitted; typesOnly excludes the internal helper functions.
+    "otp-field/utils/otp.d.ts",
 )
 
 // `Side` and `Align` are *not* here: both are declared in `internals/useAnchorPositioning.d.ts`, which
@@ -1542,7 +1545,7 @@ private val BASE_UI_KNOWN_TYPES = mapOf(
     // with overloads mirroring React's StateSetter, instead of widening the whole function to Any.
     "<T extends Data = Data>(id: string, updates: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
     "<T extends Data = Data>(toastId: string, options: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
-) + BASE_UI_METER_ROOT_NUMERIC_TYPES + BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES
+) + BASE_UI_METER_ROOT_NUMERIC_TYPES + BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES
 
 // Types shared by every Base UI part that cannot be translated from their `.d.ts` and so are written
 // by hand. Each one states why.
@@ -1738,7 +1741,11 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             },
             preprocess = {
                 val content = if (file == scrollAreaRoot) adaptScrollAreaRoot(it) else it
-                adaptBaseUiContent(resolveBaseUiDirectionalReasons(content, reasonParts), aliases, baseUiKnownTypes)
+                adaptBaseUiContent(
+                    resolveBaseUiOtpFieldReasons(resolveBaseUiDirectionalReasons(content, reasonParts), reasonParts),
+                    aliases,
+                    baseUiKnownTypes,
+                )
             },
         )?.also { body ->
             bodiesByFile[file] = body

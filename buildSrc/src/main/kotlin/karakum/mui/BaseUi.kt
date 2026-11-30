@@ -543,6 +543,7 @@ internal fun adaptBaseUiContent(
     content
         .let(::adaptBaseUiMeterRootValueTypes)
         .let(::adaptBaseUiProgressRootValueTypes)
+        .let(::adaptBaseUiOtpFieldLength)
         // Order matters: `dropCallSignatureInterfaces` scans `{\n` … `\n}` blocks, and once
         // `expandEmptyInterfaceBodies` has turned `{}` into `{\n}` that scan cannot terminate on the
         // empty body and runs on into the next declaration — deleting it if the span happens to contain
@@ -584,6 +585,22 @@ internal const val BASE_UI_METER_ROOT_NUMBER = "MeterRootNumber"
 internal val BASE_UI_METER_ROOT_NUMERIC_TYPES = mapOf(BASE_UI_METER_ROOT_NUMBER to "Double")
 internal const val BASE_UI_PROGRESS_ROOT_NUMBER = "ProgressRootNumber"
 internal val BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES = mapOf(BASE_UI_PROGRESS_ROOT_NUMBER to "Double?")
+internal const val BASE_UI_OTP_FIELD_LENGTH = "OTPFieldLength"
+internal val BASE_UI_OTP_FIELD_KNOWN_TYPES = mapOf(
+    BASE_UI_OTP_FIELD_LENGTH to "Int",
+    "React.HTMLAttributes<HTMLInputElement>['inputMode']" to "web.html.InputMode",
+)
+
+/** Slot counts are integral; keep this adaptation local to OTP Field's root props and state. */
+internal fun adaptBaseUiOtpFieldLength(content: String): String =
+    OTP_FIELD_ROOT_INTERFACE.replace(content) { match ->
+        match.value.replace("\n  length: number;", "\n  length: $BASE_UI_OTP_FIELD_LENGTH;")
+    }
+
+private val OTP_FIELD_ROOT_INTERFACE = Regex(
+    """^export interface OTPFieldRoot(?:Props|State)\b[^\{]*\{[\s\S]*?^\}""",
+    RegexOption.MULTILINE,
+)
 
 private val METER_ROOT_PROPS_DECLARATION = Regex(
     """export interface MeterRootProps\b[^\{]*\{[\s\S]*?\n\}"""
@@ -673,18 +690,31 @@ internal fun adaptBaseUiProgressRootValueTypes(
 internal fun resolveBaseUiDirectionalReasons(content: String, reasonParts: String): String {
     val declaration = Regex("""export type DirectionalChangeReason = ([^;]+);""")
     return declaration.replace(content) { match ->
-        val constants = Regex("""export declare const (\w+): ('[^']+');""")
-            .findAll(reasonParts)
-            .associate { it.groupValues[1] to it.groupValues[2] }
-        val values = match.groupValues[1].split(" | ").map { arm ->
-            if (arm.startsWith("'") && arm.endsWith("'")) arm
-            else {
-                require(arm.startsWith("typeof REASONS.")) { "Unsupported DirectionalChangeReason arm: $arm" }
-                requireNotNull(constants[arm.removePrefix("typeof REASONS.")]) { "Unknown Base UI reason: $arm" }
-            }
-        }
-        "export type DirectionalChangeReason = ${values.joinToString(" | ")};"
+        resolveBaseUiReasonAlias("DirectionalChangeReason", match.groupValues[1], reasonParts)
     }
+}
+
+/** Resolve only OTP Field's public reason aliases, retaining the shared event-details contract. */
+internal fun resolveBaseUiOtpFieldReasons(content: String, reasonParts: String): String {
+    val declaration = Regex("""export type (OTPFieldRoot(?:Change|Invalid|Complete)EventReason) = ([^;]+);""")
+    return declaration.replace(content) { match ->
+        val (name, reason) = match.destructured
+        resolveBaseUiReasonAlias(name, reason, reasonParts)
+    }
+}
+
+private fun resolveBaseUiReasonAlias(name: String, reason: String, reasonParts: String): String {
+    val constants = Regex("""export declare const (\w+): ('[^']+');""")
+        .findAll(reasonParts)
+        .associate { it.groupValues[1] to it.groupValues[2] }
+    val values = reason.split(" | ").map { arm ->
+        if (arm.startsWith("'") && arm.endsWith("'")) arm
+        else {
+            require(arm.startsWith("typeof REASONS.")) { "Unsupported $name arm: $arm" }
+            requireNotNull(constants[arm.removePrefix("typeof REASONS.")]) { "Unknown Base UI reason: $arm" }
+        }
+    }
+    return "export type $name = ${values.joinToString(" | ")};"
 }
 
 /**

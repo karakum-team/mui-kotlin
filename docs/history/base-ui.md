@@ -5,12 +5,12 @@
 Group 1 was committed in `32dc8f4a` (2026-10-01); its human commit checkpoint has passed.
 Status refreshed on 2026-11-30.
 The bounded prerequisites for Group 2 — **direct component exports (gap 21)**, **simple named aliases/unions (gap 5 follow-up and gap 8)**, and **concrete cross-module references (gap 6 bounded part)** — have been implemented and verified.
-All five direct component export modules, `avatar` (BUI-010), `tabs` (BUI-011), `collapsible` (BUI-012), `input` (BUI-013), and `toolbar` (BUI-014) are integrated, browser-verified (185/185 checks in `#/all`), and accepted.
+The first five direct component export modules, `avatar` (BUI-010), `tabs` (BUI-011), `collapsible` (BUI-012), `input` (BUI-013), and `toolbar` (BUI-014) are integrated, browser-verified (185/185 checks in `#/all`), and accepted.
 `mui.system.Union` has been completely eliminated from `package baseui`.
 Gap 17 is implemented, compiled, independently reviewed, and browser-verified. Meter and Progress
 are integrated, compiled, browser-verified, and independently reviewed with zero findings.
-With [ScrollArea (BUI-017)](#bui-017--scrollarea-2026-11-30), the generator now includes 22 Base UI modules.
-The next Group 2 integration is `otp-field`. The dated acceptance records below retain their original pre-commit
+[OTPField (BUI-018)](#bui-018--otpfield-2026-11-30) brings the generator to 23 Base UI modules.
+The next Group 2 integrations are `radio` and `radio-group`. The dated acceptance records below retain their original pre-commit
 wording and test results.
 Append new work and verification records here.
 
@@ -567,3 +567,58 @@ tests passed, and the two generations produced identical sets of 875 files. In C
 passed 3/3 checks and reproduced all 16 threshold observations with both scroll axes. The settled
 `#/all` summary and DOM reported 49 samples and 206/206 checks, including Meter (7/7) and Progress
 (11/11). Independent review found no regressions from the rebase.
+
+## Migration status check on `b87171e9` (2026-11-30)
+
+- Compared the installed 1.9.0 package exports, `BASE_UI_MODULES`, generated `@file:JsModule`
+  bindings and registered playground samples. All 22 enabled module subpaths have a binding
+  and their own route. Of the 43 public runtime modules, 7 remain in Group 2, 8 in Group 3
+  and 6 in Group 4. The public `types` subpath contains only types.
+- Updated the module inventory, including all 25 Menu components. Confirmed the gap 5 alias
+  follow-up and the component-export portion of gap 21 in generated Kotlin. Combobox and
+  Autocomplete now declare distinct Separator parts, superseding the gap 13 prerequisite.
+- Confirmed the next integration against the 1.9.0 OTPField part index, root props and local
+  validation type. Recorded the legacy runtime-hook sample and transition fixture alongside
+  the Slider sample and the four Material references in the retirement checklist.
+- The initial local npm installation was 1.8.0. Gradle installed the locked 1.9.0 package during
+  `:mui-kotlin:clean :mui-kotlin:compileKotlinJs :playground:compileKotlinJs`. Both modules compiled.
+  Clean generation reproduced all 875 committed Kotlin files. Browser and test suites were not
+  rerun for this documentation change. The latest interactive results are in the
+  [ScrollArea recovery record](#recovery-on-20c2c489-2026-11-30).
+
+## BUI-018 — OTPField (2026-11-30)
+
+Based on `b87171e9` with `@base-ui/react` 1.9.0.
+
+- The `@base-ui/react/otp-field` entry point exposes `OTPField.Root`, `OTPField.Input` and
+  the shared `Separator`. The local `utils/otp.d.ts` supplies the four `OTPValidationType`
+  values. Its validation configuration and helper functions stay internal.
+- Root props and state expose `length: Int`. Each slot exposes its index and character.
+  The indexed `inputMode` prop uses `web.html.InputMode`, and `normalizeValue` accepts a
+  string-to-string function. All three callbacks take a string and their own detail type.
+  Change details support cancellation. Invalid and complete details inherit the generic
+  event contract.
+- The three public reason aliases come from the upstream constants. The shared event-details
+  interfaces still expose `reason: String`. OTP state inherits the existing `FieldRootState`
+  hierarchy. The shared `Omit` limitation (gap 19) also applies to the root DOM `onChange` prop.
+- The registered [OTPField sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/OTPFieldSample.kt)
+  renders a controlled six-digit field. It reports the values, reasons and native event types
+  observed by each callback.
+- Clean build compiled the library and playground and produced the production and development
+  bundles. All 33 generator tests and 21 runtime-export tests passed. The two generations
+  matched by filename and SHA-256 across 881 Kotlin files. All 875 baseline files matched
+  `b87171e9`. The six additions contain the namespace, props, state, helpers and unions.
+- Chrome DevTools MCP verified `#/baseui/otp-field` (7/7 checks). The first digit moved focus
+  to slot two. Typing `x` there kept the value and focus and reported the attempted character.
+  Completing `123456` fired six changes and one completion with reason `input-change`.
+  Every slot had the explicit `tel` keyboard hint and the typed state matched its rendered digit.
+- In Chrome, dispatching a `ClipboardEvent("paste")` with `text/plain` set to `98x 7654`
+  reported the raw attempt to the invalid callback and produced `987654` for change and
+  completion, both with reason `input-paste`. Pasting `987654` again fired only completion.
+  The automation's keyboard shortcut did not deliver a native paste event, so system clipboard
+  integration was not verified.
+- On `#/all`, Chrome mounted 50 samples. The console and DOM agreed on 213/213 checks
+  with zero failures. Typing, rejection and a paste of `314159` also worked on this route.
+  The existing Slider render-callback naming warning appeared on the combined page.
+- Independent read-only review of the generator, declarations, tests and sample returned zero findings.
+  Next in Group 2 are `radio` and `radio-group`.

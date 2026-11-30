@@ -14,11 +14,10 @@
 ## Base UI migration
 
 Migration to `@base-ui/react` is **in progress**, alongside the frozen `@mui/base` bindings.
-The target is pinned to **1.8.0**. Nine modules are generated in the `baseui` package and have
-playground samples (`playground/src/jsMain/kotlin/playground/samples/baseui/`, routes `#/baseui/<sample>`): **Menu, Slider, Field, Fieldset, Switch, Checkbox, Accordion, NumberField, and Toast**. Their type coverage
-is still incomplete; the remaining modules and generator limitations are tracked in
-[Base UI plan](docs/plans/base-ui.md), the current migration status and handoff document. How to run and extend
-the samples is described in [playground/README.md](playground/README.md).
+The target is pinned to **1.9.0**. The generator exposes 23 of the 43 public runtime modules
+in the `baseui` package, each with a registered playground sample. Some integrated APIs still
+have type and export gaps. The [Base UI plan](docs/plans/base-ui.md) lists the modules, remaining
+gaps and next steps. See the [playground guide](playground/README.md) to run the samples.
 
 ## Plans and history
 

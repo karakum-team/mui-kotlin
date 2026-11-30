@@ -330,6 +330,6 @@ priority order. Recheck the affected installed typings and current samples befor
   their comments, and exercise the consumer sample. This is a maintenance step on a bump, rather than a
   request to replace all stubs now.
   [Sources and evidence](../history/mui-v9.md#tree-view-the-behavioural-props-and-the-typing-gaps-fixed-2026-10-31).
-- **Base UI / Menubar and eventual `@mui/base` retirement:** continue through
+- **Base UI migration and eventual `@mui/base` retirement:** continue through
   [the Base UI plan](base-ui.md#execution-order-by-predictability), preserving its task order and checkpoints.
   NumberField's initial integration is complete; full type fidelity is tracked separately there.

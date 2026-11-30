@@ -11,7 +11,7 @@ Status refreshed from git history and generator code on **2026-11-30**.
 - **Completed:** group 1 (Fieldset, Switch, Checkbox, diagnostics) is committed in `32dc8f4a`
   (2026-10-01). The human commit checkpoint has passed.
 - **Completed prerequisite:** implemented **direct component exports (gap 21)** and integrated all
-  five direct export modules (`separator`, `button`, `csp-provider`, `checkbox-group`, and `menubar`).
+  five modules in the first direct-export batch (`separator`, `button`, `csp-provider`, `checkbox-group`, and `menubar`).
   Resolved **simple named aliases/unions (gap 5 follow-up and gap 8)**, completely eliminating `mui.system.Union`
   from `package baseui` and strongly typing per-part unions (`MenuRootOrientation`) and inline unions (`SliderRootThumbCollisionBehavior`, `MenuPopupInstant`, etc.).
   Resolved **concrete cross-module references (the bounded part of gap 6)** by mapping `$namespace.${part.alias}.$member`
@@ -19,10 +19,12 @@ Status refreshed from git history and generator code on **2026-11-30**.
 - **Completed since the previous handoff:** typed formatting callbacks (gap 17), `meter`, and
   `progress` are integrated, compiled, browser-verified, and independently reviewed with zero
   findings.
-- **Completed:** `scroll-area` exposes all six parts, the four `typeof DEFAULT_*` types, and both
+- **Committed in `b87171e9`:** `scroll-area` exposes all six parts, the four `typeof DEFAULT_*` types, and both
   forms of `overflowEdgeThreshold`. See the [BUI-017 record](../history/base-ui.md#bui-017--scrollarea-2026-11-30).
-- **Next task:** integrate `otp-field`. Check its local `utils/otp.d.ts`, indexed-access props, and invalid/complete event details. See
-  [group 2](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
+- **OTPField (BUI-018):** the `otp-field` module exposes `Root`, `Input`, and the shared `Separator`.
+  See the [OTPField record](../history/base-ui.md#bui-018--otpfield-2026-11-30).
+- **Next task:** integrate `radio` with `radio-group`. Check how the group's generic value reaches
+  `onValueChange`, then exercise selection and keyboard navigation in the playground.
 - **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
   Check installed typings and exports before changing generation; module integration and full API/type
   coverage remain separate milestones.
@@ -37,26 +39,26 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** twenty-two modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** twenty-three modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
 `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
-`meter`, `progress`, and `scroll-area`. All have generated declarations, runtime namespace objects or direct component exports, and samples under
+`meter`, `progress`, `scroll-area`, and `otp-field`. All have generated declarations, runtime namespace objects or direct component exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage; the open gaps below affect existing modules as well as future additions.
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Group 1 is committed. Group 2 continues with `otp-field`.
+Group 1 is committed. Group 2 continues with `radio` and `radio-group`.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
 declarations pulled in through `BASE_UI_EXTRA_FILES` and `Menu.Separator` do not count as independently
 enabled modules.
 
-| Module | Exposed namespace API | Playground sample | Route |
+| Module | Generated runtime API | Playground sample | Route |
 |--------|-----------------------|-------------------|-------|
-| `menu` | 20 components, including shared `Separator`; `Handle` / `createHandle` omitted | [MenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt) | `#/baseui/menu` |
+| `menu` | 25 components, including shared `Separator`; `Handle` / `createHandle` omitted | [MenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt) | `#/baseui/menu` |
 | `slider` | 7 components | [SliderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SliderSample.kt) | `#/baseui/slider` |
 | `field` | 7 components | [FieldSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FieldSample.kt) | `#/baseui/field` |
 | `fieldset` | 2 components: Root / Legend | [FieldsetSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FieldsetSample.kt) | `#/baseui/fieldset` |
@@ -65,6 +67,20 @@ enabled modules.
 | `accordion` | 5 components | [AccordionSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/AccordionSample.kt) | `#/baseui/accordion` |
 | `number-field` | 7 components | [NumberFieldSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/NumberFieldSample.kt) | `#/baseui/number-field` |
 | `toast` | 11 components + `createToastManager` / `useToastManager` | [ToastSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToastSample.kt) | `#/baseui/toast` |
+| `separator` | Direct component `Separator` | [SeparatorSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SeparatorSample.kt) | `#/baseui/separator` |
+| `button` | Direct component `Button` | [ButtonSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ButtonSample.kt) | `#/baseui/button` |
+| `csp-provider` | Direct component `CSPProvider` | [CSPProviderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CSPProviderSample.kt) | `#/baseui/csp-provider` |
+| `checkbox-group` | Direct component `CheckboxGroup` | [CheckboxGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CheckboxGroupSample.kt) | `#/baseui/checkbox-group` |
+| `menubar` | Direct component `Menubar` | [MenubarSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenubarSample.kt) | `#/baseui/menubar` |
+| `avatar` | 3 components | [AvatarSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/AvatarSample.kt) | `#/baseui/avatar` |
+| `tabs` | 5 components | [TabsSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/TabsSample.kt) | `#/baseui/tabs` |
+| `collapsible` | 3 components | [CollapsibleSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CollapsibleSample.kt) | `#/baseui/collapsible` |
+| `input` | Direct component `Input` | [InputSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/InputSample.kt) | `#/baseui/input` |
+| `toolbar` | 6 components | [ToolbarSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToolbarSample.kt) | `#/baseui/toolbar` |
+| `meter` | 5 components | [MeterSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MeterSample.kt) | `#/baseui/meter` |
+| `progress` | 5 components | [ProgressSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ProgressSample.kt) | `#/baseui/progress` |
+| `scroll-area` | 6 components | [ScrollAreaSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ScrollAreaSample.kt) | `#/baseui/scroll-area` |
+| `otp-field` | 3 components including shared `Separator` | [OTPFieldSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/OTPFieldSample.kt) | `#/baseui/otp-field` |
 
 Browser observations in "Done" are records from the implementation work. The 2026-10-01 toolchain
 update also has a separate browser smoke-test record below, including NumberField and Toast.
@@ -457,7 +473,7 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    and upstream's own text survives in the marker.
 5. ~~**`TransitionStatus` widens to `Any?`**~~ — done, and `baseui/TransitionStatus.kt` stopped being a
    dead declaration reachable only from inside a `/* … */` marker. `MenuRootOrientation` (the per-part
-   alias of `Orientation`) is still unresolved; see the follow-up at the end of this entry.
+   alias of `Orientation`) was resolved in the Group 2 follow-up.
 
    The fix is `BASE_UI_KNOWN_TYPES` in `Generator.kt`, threaded to `kotlinType` as `knownTypes` the way
    `keepEmptyBodyParents` is threaded to `findAdditionalProps`. It could not be a `KNOWN_TYPES` entry:
@@ -492,13 +508,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    silently lie. This was preventive when added for `menu`, `slider`, and `field`; `radio/` and
    `tooltip/` contain such callback shapes.
 
-   **Follow-up the map makes cheap.** `MenuRoot.kt` emits `Any? /* MenuRootOrientation */` although
-   `MenuRootOrientation` *is* generated by the same run — `MenuRoot.d.ts` declares
-   `type Orientation = MenuRootOrientation` inside its namespace and the `enums` pass writes the sealed
-   type into `MenuRoot.ext.kt`. Now that the parameter exists, `generateBaseUiDeclarations` could seed it
-   by harvesting `export type X = 'a' | 'b'` names across the file set up front, the way
-   `buildBaseUiAliases` already pre-scans, and close this and every future per-part union at once. That
-   is a design change rather than a line change, hence not in this commit.
+   **Follow-up completed in `f6958fa9`.** `harvestBaseUiExportedTypes` collects named aliases
+   and literal unions before conversion. `MenuRootProps.orientation` is now `MenuRootOrientation?`.
+
 6. **The alias map covers the selected part and extra files, not the whole package.** Enough for `menu`, but
    combobox and autocomplete each lose 3 references (`AriaCombobox.ChangeEventDetails`,
    `.ChangeEventReason`, `.HighlightEventDetails`), and field loses `Form.ValidationMode` / `Form.Values`.
@@ -573,15 +585,11 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 12. **`VIRTUAL_MEMBER_HIDDEN` and `VAR_TYPE_MISMATCH_ON_OVERRIDE` are suppressed package-wide.**
    Justified — Base UI re-declares inherited props, and `WithBaseUIEvent<T>` re-types every inherited
    DOM handler — but a real `override` would be better than a blanket suppress.
-13. **`combobox` re-exports `Separator` through the module's `index.d.ts`, not the part file.**
-   `export { Separator } from "../separator/index.js"` resolves to `separator/index.d.ts`, from which
-   `generate()` takes the *parent directory* name as the component name — so it would write
-   `separator.kt`, lowercase, next to the `Separator.kt` that `menu` produces from
-   `../separator/Separator.js`. On a case-insensitive filesystem those are one file, and which of the two
-   wins depends on generation order. `menu` alone is unaffected. (`toolbar`'s other odd shape,
-   `export { type Orientation }`, is handled: `parseBaseUiParts` now drops type-only bindings, which
-   would otherwise have become an alias spelled `type Orientation` and pulled `internals/types.d.ts`
-   into the generated set.)
+13. **Separator filename collision superseded in the pinned typings.** An earlier Combobox
+    re-export via `../separator/index.js` could emit `separator.kt` alongside Menu's
+    `Separator.kt`. In 1.9.0 the Combobox and Autocomplete part indexes re-export their own
+    `ComboboxSeparator` and `AutocompleteSeparator` files. Check those parts when integrating
+    the modules. The old index re-export requires no generator change for these entries.
 
 14. **A function type is widened whole, not per parameter.** When `toFunctionType` cannot translate one
    parameter, the guard added for `slider` throws the entire callback away and emits `Any?` with the
@@ -667,13 +675,10 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    - The misleading "not exposed" messages for the two supported manager methods are fixed in
      group 1. Unsupported exports still produce diagnostics; the broader API gaps above remain open.
 
-21. **Modules without a namespace object have no generated runtime exports.**
-   `baseUiModules` can discover named re-exports from a flat `index.d.ts`, but
-   `generateBaseUiDeclarations` converts all files with `typesOnly = true`, then skips value generation
-   when `module.namespace == null`. Adding `button` or `separator` to the allow-list alone would
-   therefore produce types without a usable component value. Generate direct values with the correct
-   public subpath and exported name; `csp-provider` / `direction-provider` also need this path despite
-   having part files. Preserve outer export renames such as `Provider as DirectionProvider`.
+21. **Direct component exports implemented. Function entry-point discovery remains open.**
+   The generator emits named component values at their public subpaths for `separator`, `button`,
+   `csp-provider`, `checkbox-group`, `menubar`, and `input`. When adding `direction-provider`,
+   verify its outer rename (`Provider as DirectionProvider`) and its `useDirection` function.
 
    Function-only entry points need a related discovery step: `unstable-use-media-query/index.d.ts`
    declares its function inline, while `merge-props` and `use-render` use `export *`. The current
@@ -686,7 +691,7 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 - Internal plumbing in `internals/`, `floating-ui-react/`, per-module `utils/`, and `*Context.d.ts`
   is not scanned wholesale. Selected dependencies are generated through `BASE_UI_EXTRA_FILES`,
   including `number-field/utils/types.d.ts`, `collapsible/root/useCollapsibleRoot.d.ts`, and
-  `collapsible/root/CollapsibleRoot.d.ts`. The public, type-only `types/` entry is not generated as
+  the Menu filter-provider and filter-dropdown declarations. The public, type-only `types/` entry is not generated as
   a module either; shared event-details types currently come from stubs.
   `internals/useAnchorPositioning.d.ts` explicitly supplies the positioning declarations;
   `internals/reason-parts.d.ts` supplies constant values for NumberField's existing reason union.
@@ -739,8 +744,8 @@ design work until last. This supersedes the earlier recommendation to start with
 `combobox` / `autocomplete` to discover generator defects.
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
-unfinished work in the nine then-enabled modules. Group 1 added three modules. Since then, 13 of the
-planned Group 2 modules have been integrated, leaving 21 of those runtime modules outside the current
+unfinished work in the nine then-enabled modules. Group 1 added three modules. Since then, 14 of the
+planned Group 2 modules have been integrated, leaving 20 of those runtime modules outside the current
 allow-list. Counts describe module integration, not effort or full API completion. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
@@ -748,7 +753,7 @@ passed.
 | Order | Mark                                  | Predictability                                            | Module additions        | Entry condition                                                    |
 |-------|---------------------------------------|-----------------------------------------------------------|-------------------------|--------------------------------------------------------------------|
 | 1     | **DONE — COMMITTED**                  | High; existing compound-component shapes                  | 3 integrated            | Human checkpoint passed in `32dc8f4a`                              |
-| 2     | **IN PROGRESS — AFTER PREREQUISITES** | Medium to high; known, bounded converter work             | 20 planned; 7 remaining | The specific shared fix listed with each batch                     |
+| 2     | **IN PROGRESS — AFTER PREREQUISITES** | Medium to high; known, bounded converter work             | 20 planned; 6 remaining | The specific shared fix listed with each batch                     |
 | 3     | **LATER**                             | Medium; composition and substantial browser verification  | 8                       | Portal/alias support and prerequisite components                   |
 | 4     | **LAST — DESIGN**                     | Low; Kotlin API or conversion strategy still needs design | 6                       | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT**                | Compatibility-dependent final step                        | No new modules          | Coverage, type fidelity, and consumer migration verified           |
@@ -803,8 +808,9 @@ dependencies are satisfied; this group does not require one large generator rewr
 - [x] `scroll-area` (BUI-017) — six parts, four exported `typeof DEFAULT_*` object shapes, and a typed
   `overflowEdgeThreshold` accepting fractional pixels or a partial per-edge object.
   [ScrollAreaSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ScrollAreaSample.kt) exercises two-axis scrolling and threshold changes at `#/baseui/scroll-area`.
-- [ ] `otp-field` — inspect `utils/otp.d.ts`, indexed-access props, and invalid/complete event details.
-  Verify input and paste in the playground.
+- [x] `otp-field` (BUI-018) — exposes Root, Input, and the shared Separator, with typed validation
+  modes, keyboard hints and change/invalid/complete callbacks. The sample exercises per-slot
+  state, typing, rejected characters and repeated paste. [Acceptance record](../history/base-ui.md#bui-018--otpfield-2026-11-30).
 - [ ] `radio` + `radio-group`, then `toggle` + `toggle-group` — four modules after direct exports.
   Their default/bounded value parameters have precedents in Accordion, but full generic propagation
   remains group 4 work. Inspect callback/array types and keep that limitation explicit.
@@ -849,8 +855,7 @@ examples before a reliable implementation estimate is possible.
 
 - [ ] `select`, `combobox`, and `autocomplete` — three modules with value/multiple-mode generics,
   conditional types, and callback composition. Combobox/Autocomplete also need `AriaCombobox`
-  namespace declarations and hooks; resolve the Separator index re-export collision (gap 13)
-  before their generated output is combined with Menu.
+  namespace declarations and hooks. Check their module-specific Separator parts alongside Menu (gap 13).
 - [ ] `form` — one module: design the `FormValues` relationship across fields, submission,
   validation, errors, and imperative actions. Direct exports can be prepared in group 2, but
   Form's record-bound generic API and `Form.Values` fidelity belong here.
@@ -881,6 +886,8 @@ This is last because of compatibility dependencies, separately from group 4's de
   and `Orientation.kt` (typealias). Their replacement must match Material's own typings;
   similarly named Base UI components are not automatically compatible parents.
 - [ ] Migrate `playground/src/jsMain/kotlin/playground/samples/base/SliderStylingSample.kt` from the old Slider/sliderClasses.
+- [ ] Resolve the legacy `RuntimeHooksSample.kt` coverage (14 named hooks and two transition
+  components) together with its `TransitionFixture.kt` import from `@mui/base/useTransition`.
 - [ ] Audit remaining generator mappings and downstream consumers, then remove the old generation
   target and npm dependency. Until then `@mui/base@5.0.0-beta.70` remains alongside Base UI.
 - [ ] Run the complete build/reproducibility checks and browser verification of migrated consumers.
@@ -910,11 +917,11 @@ interaction; compiling the sample alone does not verify them:
   function and not to the inherited `className: Any?` property it shadows. Nothing in `mui-kotlin`
   exercises that, since the helpers are only usable from outside.
 - **That the namespace object's keys exist at runtime.** `external object Menu { val Popup: … }` compiles
-  whatever the module actually exports; only mounting a part proves the mapping. The sample mounts all
-  20, so a key that stops existing takes the page down rather than failing at some user's call site.
-- **That hand-written stubs still match upstream.** `FloatingPortalProps.container` is spelled by hand;
-  passing it once from the sample is what would notice a rename. Same for the shape of the state types
-  the helpers close over.
+  whatever the module actually exports; only mounting a part proves the mapping. The Menu sample uses all
+  25 components, so a key that stops existing takes the page down rather than failing at some user's call site.
+- **That portal props work at runtime.** The Menu sample passes a container to `Menu.Portal`.
+  Its props now come from the upstream element-props parent. The unused `FloatingPortalProps`
+  stub has no runtime coverage.
 - **That a member reaches the right declaration when two are in scope.** `SliderValueProps` redeclares
   `children` over the one it inherits from the per-tag parent, with a different type; only assigning a
   lambda and watching Base UI call it proves the redeclaration is what a call site binds to.
@@ -976,19 +983,13 @@ desktop IDE's locked configuration directory and dies with "Only one instance of
 time", so a build could not be started from the IDE that has the project open. The isolation also keeps
 third-party plugins and personal settings out of the output.
 
-Because the formatter is a local application, **CI can no longer check that the committed tree is up to
-date** — no IntelliJ IDEA a Linux runner can install matches this one (newest Community is 2025.3 / build
-253, against 262 here). The workflow builds with `-Pdeclarations.skip=true`, which makes
-`generateDeclarations` and `formatDeclarations` no-ops, so it checks that the committed declarations
-compile and nothing more. The up-to-date check is now yours to run, and is the last step of a
-regeneration:
+CI builds with `-Pdeclarations.skip=true` and checks compilation of the committed declarations.
+Verify regeneration locally with the IDEA formatter and compare the output with the committed tree:
 
     ./gradlew :mui-kotlin:compileKotlinJs && git diff --exit-code -- mui-kotlin/src/jsMain/kotlin
 
-**Reproducibility is now keyed to the IDEA build, not to a pinned library version.** An IDE upgrade can
-legitimately change the tree with no change in this repository. The build number is logged on every run
-(`Formatting 653 Kotlin file(s) with IU-262.9437.185`) so that such churn is diagnosable; the committed
-tree was produced by IU-262.
+The build logs the formatter version so changes after an IDE upgrade can be traced. The
+2026-11-30 status check reproduced all 875 committed files with `IU-263.7307.353`.
 
 **The formatter cannot insert trailing commas.** It honours `ALLOW_TRAILING_COMMA` when deciding how to
 wrap — which is why chopped lists are one element per line — but inserting the comma is a post-format
