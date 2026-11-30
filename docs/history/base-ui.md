@@ -3,7 +3,7 @@
 ## Current handoff
 
 Group 1 was committed in `32dc8f4a` (2026-10-01); its human commit checkpoint has passed.
-Status refreshed on 2026-11-30.
+Status refreshed on 2026-12-01.
 The bounded prerequisites for Group 2 — **direct component exports (gap 21)**, **simple named aliases/unions (gap 5 follow-up and gap 8)**, and **concrete cross-module references (gap 6 bounded part)** — have been implemented and verified.
 The first five direct component export modules, `avatar` (BUI-010), `tabs` (BUI-011), `collapsible` (BUI-012), `input` (BUI-013), and `toolbar` (BUI-014) are integrated, browser-verified (185/185 checks in `#/all`), and accepted.
 `mui.system.Union` has been completely eliminated from `package baseui`.
@@ -11,9 +11,9 @@ Gap 17 is implemented, compiled, independently reviewed, and browser-verified. M
 are integrated, compiled, browser-verified, and independently reviewed with zero findings.
 [OTPField (BUI-018)](#bui-018--otpfield-2026-11-30) is committed in `d3c0fd41`.
 [Radio and RadioGroup (BUI-019)](#bui-019--radio-and-radiogroup-2026-11-30) are committed in `5af320f2`.
-[Toggle and ToggleGroup (BUI-020)](#bui-020--toggle-and-togglegroup-2026-11-30) are committed in `621ec2e9`,
-bringing the generator to 27 Base UI modules. Next in Group 2 are simple function exports (gap 21),
-`direction-provider` and `unstable-use-media-query`.
+[Toggle and ToggleGroup (BUI-020)](#bui-020--toggle-and-togglegroup-2026-11-30) are committed in `621ec2e9`.
+[BUI-021](#bui-021--directionprovider-and-usemediaquery-2026-12-01) brings the total to 29 modules.
+All Group 2 modules are integrated. Its type-quality and generated-constant tasks remain open.
 The dated acceptance records below retain their original pre-commit
 wording and test results.
 Append new work and verification records here.
@@ -742,3 +742,51 @@ as direct exports in `Toggle.kt` / `ToggleGroup.kt`.
 - Not verified: Toggle inside `Toolbar` or `Field`, form behaviour, and browsers other than Chrome.
   Next in Group 2 are simple function exports (gap 21), `direction-provider` and
   `unstable-use-media-query`.
+
+## BUI-021 — DirectionProvider and useMediaQuery (2026-12-01)
+
+Based on `1c35f7e2` with `@base-ui/react` 1.9.0. The two final Group 2 module integrations
+bring the allow-list to 29 of 43 public runtime modules.
+
+- In `direction-provider`, the public entry point renames `Provider` back to `DirectionProvider`
+  and forwards `useDirection` from the internal context file. Each value retains its own source
+  for runtime export resolution. Only the public `TextDirection` union is converted from that
+  context file. Its literals type both the optional provider prop and the hook's return.
+- In `unstable-use-media-query`, the entry point itself declares the hook and option types.
+  Its required `useMediaQuery.Options` parameter resolves to the Base UI `UseMediaQueryOptions`.
+  `matchMedia` returns `MediaQueryList`. The inline result of `ssrMatchMedia` becomes
+  `@JsPlainObject UseMediaQueryResult` with a required `matches: Boolean`. The generated hook
+  documents the upstream API's unstable status.
+- Flat function conversion accepts required parameters with simple named types. Unsupported
+  signatures, including overloads, generics, rest parameters and unknown types, stop generation.
+  Star re-exports, generic APIs and functions on namespace objects remain deferred.
+
+Verification on the final candidate:
+
+- `:buildSrc:test` passed all 45 tests. Fixtures cover public re-exports and their sources, entry
+  points without a parts file, required options, KDoc and rejected signatures. The 21 Node export
+  resolver tests passed. Runtime resolution verified 11,202 bindings, including all three new values.
+- `:mui-kotlin:clean build`, both `compileKotlinJs` tasks and the playground development bundle
+  succeeded. The installed IDEA formatter (`IU-263.7307.200`) first reproduced all 892 declarations
+  from the unchanged baseline. The final clean generation matched the candidate's 896 paths and
+  SHA-256 hashes. An isolated Git index containing that candidate also gave an empty generated-tree
+  diff after the clean build. The previous 892 declarations still matched Git byte-for-byte.
+- The [direction sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/DirectionProviderSample.kt)
+  passed 4/4 checks in Chrome. From Middle, ArrowRight focused Last in LTR and First in RTL.
+  ArrowLeft returned focus to Middle. The selected tab stayed unchanged until Enter. The toggle
+  swapped both contexts and preserved the two tab selections.
+- The [media-query sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/UseMediaQuerySample.kt)
+  passed 13/13. At viewport widths of 960, 600, 900 and 650 px, both hook results matched native
+  `matchMedia`; the change counter advanced on every crossing of 720 px. The custom matcher
+  received the normalized query. React DOM's browser server renderer returned the requested false
+  and true defaults, then the opposite values supplied by the SSR callbacks. With `noSsr=true`,
+  the false custom client match took precedence over both true alternatives. This exercised server
+  snapshots inside Chrome. Hydration and other browsers were outside this run.
+- Both sample consoles were clear on the final run. At `#/all`, the settled console and DOM summary
+  agreed on 54 samples and 249/249 checks. The existing Slider render-callback naming warning
+  appeared once. There were zero console errors and zero failing DOM checks.
+- Independent review identified two shared MUI mappings that could erase a foreign type to `Any`
+  in a new Base UI function. The converter now checks the input against Base UI's known types and
+  supported primitives before conversion, and rejects widened results. Both cases have regression
+  fixtures. The repeat review reported zero findings; the clean build and browser checks above
+  cover the corrected candidate.

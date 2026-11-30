@@ -33,7 +33,6 @@ private val DEFAULT_IMPORTS = listOf(
 
     "BoxProps" to "mui.system.BoxProps",
     "SystemProps" to "mui.system.SystemProps",
-    "UseMediaQueryOptions" to "mui.system.UseMediaQueryOptions",
     "Shadows" to "mui.system.Shadows",
 
     "JsVirtual" to "seskar.js.JsVirtual",
@@ -1468,6 +1467,8 @@ private val BASE_UI_MODULES = setOf(
     "radio-group",
     "toggle",
     "toggle-group",
+    "direction-provider",
+    "unstable-use-media-query",
 )
 
 /**
@@ -1697,6 +1698,10 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         .also { it.mkdirs() }
 
     val modules = baseUiModules(typesDir, BASE_UI_MODULES)
+    val functions = modules.flatMap { it.functions }
+    val entryNames = functions.filter { it.file.name == "index.d.ts" }
+        .groupBy { it.file }.mapValues { (_, exports) -> exports.first().alias }
+    val mediaQueryEntry = typesDir.resolve("unstable-use-media-query/index.d.ts")
 
     // Filtered for existence as a module's parts are: these paths are hand-written, so they are the
     // first thing an upstream move breaks, and `buildBaseUiAliases` reads every file before `generate`
@@ -1708,7 +1713,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                 .also { if (!it) println("Skipping Base UI extra file: ${file.path} not found") }
         }
 
-    val files = (modules.flatMap { it.parts }.map { it.file } + extraFiles)
+    val publicFunctionFiles = functions.map { it.file }.filterNot { it.startsWith(typesDir.resolve("internals")) }
+    val files = (modules.flatMap { it.parts }.map { it.file } + publicFunctionFiles + extraFiles)
         // A part file can be referenced more than once: `store/MenuHandle.d.ts` backs both `Handle` and
         // `createHandle`, and shared parts (`../separator/Separator.d.ts`) are re-exported by several
         // modules. An entry of `BASE_UI_EXTRA_FILES` whose module has since been added is a duplicate of
@@ -1719,7 +1725,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     // extends `MenuRoot.Props`), so a per-file map would leave those unresolved.
     val aliases = buildBaseUiAliases(files, modules)
     val harvestedTypes = harvestBaseUiExportedTypes(files)
-    val baseUiKnownTypes = BASE_UI_KNOWN_TYPES + harvestedTypes
+    val baseUiKnownTypes = BASE_UI_KNOWN_TYPES + harvestedTypes + ("TextDirection" to "TextDirection")
     val scrollAreaParts = modules.singleOrNull { it.id == "scroll-area" }?.parts.orEmpty()
     val scrollAreaFiles = scrollAreaParts.mapTo(mutableSetOf()) { it.file }
     val scrollAreaRoot = scrollAreaParts.singleOrNull { it.declaredName == "ScrollAreaRoot" }?.file
@@ -1739,12 +1745,19 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             targetDir = targetDir,
             pkg = Package.baseUi,
             typesOnly = true,
+            outputName = entryNames[file],
             knownTypes = baseUiKnownTypes + localTypes,
             jsPlainObject = { name ->
-                file in scrollAreaFiles && (name in scrollAreaStates || name in BASE_UI_SCROLL_AREA_PLAIN_OBJECT_TYPES)
+                (file in scrollAreaFiles && (name in scrollAreaStates || name in BASE_UI_SCROLL_AREA_PLAIN_OBJECT_TYPES)) ||
+                        (file == mediaQueryEntry && name in setOf("UseMediaQueryOptions", "UseMediaQueryResult", "UseMediaQueryState")) ||
+                        name == "DirectionProviderState"
             },
             preprocess = {
-                val content = if (file == scrollAreaRoot) adaptScrollAreaRoot(it) else it
+                val content = when (file) {
+                    scrollAreaRoot -> adaptScrollAreaRoot(it)
+                    mediaQueryEntry -> adaptBaseUiMediaQuery(it)
+                    else -> it
+                }
                 adaptBaseUiContent(
                     resolveBaseUiOtpFieldReasons(resolveBaseUiDirectionalReasons(content, reasonParts), reasonParts),
                     aliases,
@@ -1757,6 +1770,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     }
 
     val handWritten = listOf(
+        "TextDirection" to baseUiTextDirection(typesDir.resolve("internals/direction-context/DirectionContext.d.ts").readText()),
         "Orientation" to BASE_UI_ORIENTATION,
         "TransitionStatus" to BASE_UI_TRANSITION_STATUS,
         "Stubs" to BASE_UI_STUBS,
@@ -1784,6 +1798,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val declaredTypes = baseUiDeclaredTypes(
         bodies + handWritten.map { (_, body) -> body } + BASE_UI_ELEMENT_PROPS
     )
+    val functionTypes = declaredTypes.associateWith { it } + baseUiKnownTypes
 
     for (parent in unresolvedParents(bodies, declaredTypes))
         println("Base UI: '$parent' is named as a parent but not generated — add its file to BASE_UI_EXTRA_FILES?")
@@ -1810,35 +1825,35 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     )
                 )
         } else {
-            val directExports = baseUiDirectExports(module, declaredTypes)
+            val directExports = baseUiDirectExports(module, declaredTypes) + module.functions.map { function ->
+                BaseUiDirectExport(function, baseUiFunctionDeclaration(function, module.id, aliases, functionTypes))
+            }
             val exportsByFile = directExports.groupBy { it.part.file }
 
             exportsByFile.forEach { (file, exports) ->
                 val originalBody = bodiesByFile[file]
-                    ?: return@forEach
-
-                val declarations = exports.joinToString("\n\n") { it.declaration }
-                val baseAnnotations = listOf(
+                val baseAnnotations = listOfNotNull(
                     moduleDeclaration(
                         pkg = Package.baseUi,
                         subpackage = module.id,
                         componentName = null,
                     ),
-                    "@file:Suppress(\n\"VIRTUAL_MEMBER_HIDDEN\",\n\"VAR_TYPE_MISMATCH_ON_OVERRIDE\",\n)",
+                    "@file:Suppress(\n\"VIRTUAL_MEMBER_HIDDEN\",\n\"VAR_TYPE_MISMATCH_ON_OVERRIDE\",\n)"
+                        .takeIf { originalBody != null },
                 ).joinToString("\n\n")
 
-                val updatedBody = originalBody + "\n\n" + declarations
-                val targetFileName = file.name.removeSuffix(".d.ts") + ".kt"
+                val updatedBody = (listOfNotNull(originalBody) + exports.map { it.declaration }).joinToString("\n\n")
+                val outputName = when {
+                    originalBody == null -> exports.first().part.alias
+                    else -> entryNames[file] ?: file.name.removeSuffix(".d.ts")
+                }
+                val targetFile = targetDir.resolve("$outputName.kt")
+                check(originalBody != null || !targetFile.exists()) { "Base UI export would overwrite $targetFile" }
 
-                targetDir.resolve(targetFileName)
-                    .writeGenerated(
-                        fileContent(
-                            annotations = baseAnnotations,
-                            body = updatedBody,
-                            pkg = Package.baseUi,
-                        ),
-                        file,
-                    )
+                targetFile.writeGenerated(
+                    fileContent(annotations = baseAnnotations, body = updatedBody, pkg = Package.baseUi),
+                    file,
+                )
             }
         }
     }
@@ -1904,6 +1919,7 @@ private fun RuntimeBindings.generate(
     pkg: Package,
     fullPath: Boolean = false,
     typesOnly: Boolean = false,
+    outputName: String? = null,
     preprocess: ((String) -> String)? = null,
     // Whether this call also emits the component's `<Component>.classes.kt`. Off for pickers, which own
     // that emission in [generatePickersClasses] — the rule at the tail of this function cannot reach 16
@@ -1927,7 +1943,7 @@ private fun RuntimeBindings.generate(
         return null
     }
 
-    val componentName = when {
+    val componentName = outputName ?: when {
         actualFile.name == "shared.d.ts" -> "CalendarPickerView"
         actualFile.name == "index.d.ts" -> actualFile.parentFile.name
         else -> actualFile.name.removeSuffix(".d.ts")
@@ -2464,10 +2480,12 @@ private fun resolveImportedFqns(
 private fun systemImports(
     body: String,
     pkg: Package,
-): Sequence<String> =
+): Sequence<String> = sequence {
     if ("SxProps<Theme>" in body && pkg != Package.system) {
-        sequenceOf(
-            "mui.material.styles.Theme",
-            "mui.system.SxProps",
-        )
-    } else emptySequence()
+        yield("mui.material.styles.Theme")
+        yield("mui.system.SxProps")
+    }
+    // Material re-exports the System hook. Base UI defines its own options with this name.
+    if ("UseMediaQueryOptions" in body && pkg == Package.material)
+        yield("mui.system.UseMediaQueryOptions")
+}

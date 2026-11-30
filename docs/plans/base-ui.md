@@ -6,7 +6,7 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 
 ## Resume here
 
-Status refreshed from git history and generator code on **2026-11-30**.
+Status refreshed from git history and generator code on **2026-12-01**.
 
 - **Completed:** group 1 (Fieldset, Switch, Checkbox, diagnostics) is committed in `32dc8f4a`
   (2026-10-01). The human commit checkpoint has passed.
@@ -29,8 +29,12 @@ Status refreshed from git history and generator code on **2026-11-30**.
 - **Committed in `621ec2e9`:** `toggle` and `toggle-group` export `Toggle` and `ToggleGroup` directly.
   Both props keep `Value`, unbounded in Kotlin. The upstream `string` bound is recorded in the components'
   KDoc, and the group's arrays are `ReadonlyArray<Value>`. See the [Toggle record](../history/base-ui.md#bui-020--toggle-and-togglegroup-2026-11-30).
-- **Next task:** simple function exports and entry-point discovery (gap 21), then `direction-provider`
-  and `unstable-use-media-query`. See the [Group 2 backlog](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
+- **BUI-021:** simple function exports close gap 21. `direction-provider` and
+  `unstable-use-media-query` bring the allow-list to **29 of 43 runtime modules** and complete the
+  20 planned Group 2 module integrations. See the [acceptance record](../history/base-ui.md#bui-021--directionprovider-and-usemediaquery-2026-12-01).
+- **Next task:** after human review of BUI-021, take the bounded Group 2 type-quality work, starting
+  with required properties of type `T | undefined` (gap 3). The data-attribute/CSS-variable
+  constants also remain open. See the [Group 2 backlog](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
 - **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
   Check installed typings and exports before changing generation; module integration and full API/type
   coverage remain separate milestones.
@@ -45,18 +49,18 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** twenty-seven modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** twenty-nine modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
 `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
-`meter`, `progress`, `scroll-area`, `otp-field`, `radio`, `radio-group`, `toggle`, and `toggle-group`. All have generated declarations, runtime namespace objects or direct component exports, and samples under
+`meter`, `progress`, `scroll-area`, `otp-field`, `radio`, `radio-group`, `toggle`, `toggle-group`,
+`direction-provider`, and `unstable-use-media-query`. All have generated declarations, public runtime exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage; the open gaps below affect existing modules as well as future additions.
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Group 1 is committed. Group 2 continues with simple function exports (gap 21), `direction-provider`
-and `unstable-use-media-query`.
+Group 1 is committed. The remaining Group 2 work covers type fidelity and generated constants.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -92,6 +96,8 @@ enabled modules.
 | `radio-group` | Direct component `RadioGroup` | [RadioGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/RadioGroupSample.kt) | `#/baseui/radio-group` |
 | `toggle` | Direct component `Toggle` | [ToggleGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToggleGroupSample.kt) | `#/baseui/toggle-group` |
 | `toggle-group` | Direct component `ToggleGroup` | [ToggleGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToggleGroupSample.kt) | `#/baseui/toggle-group` |
+| `direction-provider` | Direct `DirectionProvider` and `useDirection()` | [DirectionProviderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DirectionProviderSample.kt) | `#/baseui/direction-provider` |
+| `unstable-use-media-query` | Direct `useMediaQuery(query, options)` | [UseMediaQuerySample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/UseMediaQuerySample.kt) | `#/baseui/use-media-query` |
 
 Browser observations in "Done" are records from the implementation work. The 2026-10-01 toolchain
 update also has a separate browser smoke-test record below, including NumberField and Toast.
@@ -714,16 +720,14 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    - The misleading "not exposed" messages for the two supported manager methods are fixed in
      group 1. Unsupported exports still produce diagnostics; the broader API gaps above remain open.
 
-21. **Direct component exports implemented. Function entry-point discovery remains open.**
-   The generator emits named component values at their public subpaths for `separator`, `button`,
-   `csp-provider`, `checkbox-group`, `menubar`, and `input`. When adding `direction-provider`,
-   verify its outer rename (`Provider as DirectionProvider`) and its `useDirection` function.
-
-   Function-only entry points need a related discovery step: `unstable-use-media-query/index.d.ts`
-   declares its function inline, while `merge-props` and `use-render` use `export *`. The current
-   named-re-export parser discovers no parts for these modules. Their discovery and simple function
-   signatures are bounded work; the generic APIs of `merge-props` / `use-render` belong to the last
-   design group below.
+21. **Closed for direct components and simple named functions.** Flat modules follow public named
+    re-exports through `index.parts.d.ts` and discover function declarations in `index.d.ts`.
+    `DirectionProvider` keeps its public name, and `useDirection` returns the upstream
+    `TextDirection` union. `useMediaQuery` requires `UseMediaQueryOptions`. Its `ssrMatchMedia`
+    callback returns a plain object with a required Boolean `matches` field.
+    [BUI-021](../history/base-ui.md#bui-021--directionprovider-and-usemediaquery-2026-12-01) records verification.
+    Star re-exports and generic functions in `merge-props` / `use-render` remain in Group 4.
+    Namespace methods still use the existing explicit mappings.
 
 ## Deliberately not generated
 
@@ -783,16 +787,15 @@ design work until last. This supersedes the earlier recommendation to start with
 `combobox` / `autocomplete` to discover generator defects.
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
-unfinished work in the nine then-enabled modules. Group 1 added three modules. Since then, 18 of the
-planned Group 2 modules have been integrated, leaving 16 of those runtime modules outside the current
-allow-list. Counts describe module integration, not effort or full API completion. Classification
+unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules have been integrated. The current allow-list covers 29 of the
+43 runtime modules, leaving 14 in Groups 3 and 4. Counts describe module integration, not effort or full API completion. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
 
 | Order | Mark                                  | Predictability                                            | Module additions        | Entry condition                                                    |
 |-------|---------------------------------------|-----------------------------------------------------------|-------------------------|--------------------------------------------------------------------|
 | 1     | **DONE — COMMITTED**                  | High; existing compound-component shapes                  | 3 integrated            | Human checkpoint passed in `32dc8f4a`                              |
-| 2     | **IN PROGRESS — AFTER PREREQUISITES** | Medium to high; known, bounded converter work             | 20 planned; 2 remaining | The specific shared fix listed with each batch                     |
+| 2     | **IN PROGRESS — AFTER PREREQUISITES** | Medium to high; known, bounded converter work             | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
 | 3     | **LATER**                             | Medium; composition and substantial browser verification  | 8                       | Portal/alias support and prerequisite components                   |
 | 4     | **LAST — DESIGN**                     | Low; Kotlin API or conversion strategy still needs design | 6                       | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT**                | Compatibility-dependent final step                        | No new modules          | Coverage, type fidelity, and consumer migration verified           |
@@ -863,9 +866,10 @@ dependencies are satisfied; this group does not require one large generator rewr
   exercises a standalone toggle, single-select and multiple groups, an `Orientation`-typed group, arrow
   keys on both axes, `loopFocus`, and disabled items and groups at `#/baseui/toggle-group`.
   [Acceptance record](../history/base-ui.md#bui-020--toggle-and-togglegroup-2026-11-30).
-- [ ] **Simple function exports and entry-point discovery** (gap 21), then `direction-provider`
-  and `unstable-use-media-query` — two modules. Resolve the provider's outer rename and
-  `TextDirection`; check the hook's inline declaration and custom `matchMedia`/SSR option shapes.
+- [x] **Simple function exports and entry-point discovery** (BUI-021, gap 21). `direction-provider`
+  and `unstable-use-media-query` expose both hooks at their public subpaths. The samples cover
+  nested direction, keyboard navigation, live media queries, custom matching and server snapshots.
+  [Acceptance record](../history/base-ui.md#bui-021--directionprovider-and-usemediaquery-2026-12-01).
 - [ ] **Known type-quality fixes:** nullable `undefined` in the Base UI path (gap 3), concrete
   indexed-access mappings (gap 10), and double-nullability cleanup with function/return types
   distinguished (gap 18). Prioritize gap 3 when touching affected state declarations.

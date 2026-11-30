@@ -40,6 +40,7 @@ internal data class BaseUiModule(
      */
     val namespace: String?,
     val parts: List<BaseUiPart>,
+    val functions: List<BaseUiPart> = emptyList(),
 )
 
 /**
@@ -52,11 +53,12 @@ internal data class BaseUiModule(
  */
 internal fun parseBaseUiParts(
     indexPartsFile: File,
+    includeInternals: Boolean = false,
 ): List<BaseUiPart> {
     val moduleDir = indexPartsFile.parentFile
 
     return EXPORT_CLAUSE.findAll(indexPartsFile.readText())
-        .filter { !it.groupValues[2].contains("/internals/") }
+        .filter { includeInternals || !it.groupValues[2].contains("/internals/") }
         .flatMap { match ->
             val (bindings, path) = match.destructured
 
@@ -154,33 +156,29 @@ internal fun baseUiModules(
             val dir = reactDir.resolve(id)
             val indexParts = dir.resolve("index.parts.d.ts")
 
-            val parts = when {
-                indexParts.exists() -> parseBaseUiParts(indexParts)
-
-                // FLAT module: no namespace object, the value is exported directly
-                // (`export { Button } from "./Button.js"` in `button/index.d.ts`).
-                dir.resolve("index.d.ts").exists() -> parseBaseUiParts(dir.resolve("index.d.ts"))
-
-                else -> {
-                    println("Skipping Base UI module '$id': no index.parts.d.ts / index.d.ts")
-                    return@mapNotNull null
-                }
+            val index = dir.resolve("index.d.ts")
+            if (!index.exists()) {
+                println("Skipping Base UI module '$id': no index.d.ts")
+                return@mapNotNull null
             }
 
-            val namespace = parseBaseUiNamespace(dir.resolve("index.d.ts"))
-            val resolvedParts = if (namespace == null && indexParts.exists()) {
-                resolveOuterExportRenames(parts, dir.resolve("index.d.ts"))
-            } else {
-                parts
-            }
+            val namespace = parseBaseUiNamespace(index)
+            if (namespace != null)
+                return@mapNotNull BaseUiModule(id, namespace, parseBaseUiParts(indexParts).filter { it.file.exists() })
 
-            BaseUiModule(
-                id = id,
-                namespace = namespace,
-                parts = resolvedParts.filter { it.file.exists() },
-            )
+            val bindings = if (indexParts.exists())
+                resolveOuterExportRenames(parseBaseUiParts(indexParts, includeInternals = true), index)
+            else
+                parseBaseUiParts(index, includeInternals = true)
+
+            val inlineFunctions = baseUiFunctionNames(index.readText()).map { BaseUiPart(it, it, index) }
+            val (functions, parts) = (bindings + inlineFunctions)
+                .filter { it.file.exists() }
+                .partition(::isBaseUiFunction)
+
+            BaseUiModule(id, null, parts.filterNot { it.file.startsWith(reactDir.resolve("internals")) }, functions)
         }
-        .filter { it.parts.isNotEmpty() }
+        .filter { it.parts.isNotEmpty() || it.functions.isNotEmpty() }
 
 /**
  * Resolves outer export renames from a module's `index.d.ts` when the module exports its values
@@ -192,29 +190,10 @@ internal fun resolveOuterExportRenames(
     parts: List<BaseUiPart>,
     indexFile: File,
 ): List<BaseUiPart> {
-    if (!indexFile.exists())
-        return parts
-
-    val outerRenames = EXPORT_CLAUSE.findAll(indexFile.readText())
-        .filter { it.groupValues[2].contains("index.parts") }
-        .flatMap { match ->
-            match.groupValues[1].split(",")
-                .map { it.trim() }
-                .filter { it.isNotEmpty() && !it.startsWith("type ") }
-                .map { binding ->
-                    val from = binding.substringBefore(" as ").trim()
-                    val to = binding.substringAfter(" as ", from).trim()
-                    from to to
-                }
-        }
-        .toMap()
-
-    if (outerRenames.isEmpty())
-        return parts
-
-    return parts.map { part ->
-        val newAlias = outerRenames[part.alias] ?: part.alias
-        if (newAlias != part.alias) part.copy(alias = newAlias) else part
+    val inner = parts.associateBy { it.alias }
+    val indexParts = indexFile.resolveSibling("index.parts.d.ts")
+    return parseBaseUiParts(indexFile, includeInternals = true).mapNotNull { outer ->
+        if (outer.file == indexParts) inner[outer.declaredName]?.copy(alias = outer.alias) else outer
     }
 }
 
@@ -230,8 +209,12 @@ internal fun extractComponentKDoc(
         return null
 
     val content = file.readText()
-    val pattern = Regex("""(/\*\*[\s\S]*?\*/)\s*export\s+declare\s+(?:const|function)\s+$declaredName\b""")
-    return pattern.find(content)?.groupValues?.get(1)?.trim()
+    val pattern = Regex("""(?m)^export\s+declare\s+(?:const|function)\s+$declaredName\b""")
+    val start = pattern.find(content)?.range?.first ?: return null
+    val prefix = content.take(start).trimEnd()
+    if (!prefix.endsWith("*/")) return null
+    val doc = prefix.substring(prefix.lastIndexOf("/*").coerceAtLeast(0))
+    return doc.takeIf { it.startsWith("/**") }
 }
 
 /**
