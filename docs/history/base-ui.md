@@ -14,8 +14,9 @@ are integrated, compiled, browser-verified, and independently reviewed with zero
 [Toggle and ToggleGroup (BUI-020)](#bui-020--toggle-and-togglegroup-2026-11-30) are committed in `621ec2e9`.
 [BUI-021](#bui-021--directionprovider-and-usemediaquery-2026-12-01) was committed in `bf836285`,
 bringing the total to 29 modules. All Group 2 modules are integrated.
-[BUI-022](#bui-022--required-properties-with-undefined-2026-12-01) resolves gap 3.
-Concrete indexed-access types (gap 10), double nullability (gap 18) and generated constants remain open.
+[BUI-022](#bui-022--required-properties-with-undefined-2026-12-01) resolved gap 3 in `e7449aed`.
+[BUI-023](#bui-023--menu-click-events-and-aria-value-text-2026-12-01) resolves the concrete
+indexed accesses in gap 10. Double nullability (gap 18) and generated constants remain open.
 The dated acceptance records below retain their original pre-commit
 wording and test results.
 Append new work and verification records here.
@@ -830,4 +831,45 @@ union when choosing Kotlin nullability. Literal unions still resolve to their na
 - In Chrome, `#/all` mounted 54 samples. Both the settled console report and the DOM showed
   249/249 checks passing. All four routes had zero console errors. Slider and `#/all` showed the
   previously recorded Slider render-callback naming warning.
+- Independent read-only review reported zero findings.
+
+## BUI-023 — Menu click events and ARIA value text (2026-12-01)
+
+Based on `e7449aed` with `@base-ui/react` 1.9.0. The Base UI type map resolves two indexed accesses.
+
+- `Menu.Item`, `Menu.CheckboxItem`, `Menu.RadioItem` and `Menu.SubmenuTrigger` redeclare the div's
+  `onClick`. Base UI augments the React mouse event before calling the consumer. The generated
+  `EventHandler<BaseUIMouseEvent<HTMLDivElement>>?` preserves the div target and exposes
+  `preventBaseUIHandler()` and the read-only flag `baseUIHandlerPrevented: Boolean?` on that event.
+- `SliderThumbProps.ariaValueText`, `MeterRootProps.ariaValueText` and `ProgressRootProps.ariaValueText`
+  all reference `React.AriaAttributes['aria-valuetext']`. They now expose `String?` and keep the
+  JavaScript name `aria-valuetext`.
+- Three generator tests exercise the four Menu props, the three ARIA props and the fallback for
+  other indexed accesses. They also check that the shared MUI conversion keeps its existing types.
+
+### Verification of BUI-023
+
+- Both Kotlin/JS compile tasks and `:mui-kotlin:clean build` succeeded. All 53 generator tests
+  and all 21 runtime-export tests passed. The generator verified 11,202 runtime bindings.
+- The generated diff against `e7449aed` consists of seven property corrections and the new
+  event interface. The other 889 files matched the commit byte-for-byte.
+  The IDEA formatter (`IU-263.7307.200`) produced the same 897 paths and SHA-256 hashes in
+  the clean build as in the saved candidate. With the candidate in a temporary Git index,
+  `git diff --exit-code -- mui-kotlin/src/jsMain/kotlin` returned zero.
+- In Chrome, clicks on a regular item, checkbox item, radio item and submenu trigger reached their
+  Kotlin handlers with `currentTarget.tagName` equal to `DIV`. The custom-rendered item reported
+  `SPAN`. Selecting Title updated the radio group, and Share opened the submenu so Copy link could
+  run. A click dispatched with `shiftKey=true` on Shuffle set `baseUIHandlerPrevented` and kept the
+  checkbox checked and the menu open. A normal click cleared the checkbox, and Enter checked it
+  again. [MenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt)
+- At `#/baseui/slider`, ArrowRight changed the volume input's `aria-valuetext` from `40 percent`
+  to `45 percent`. The range thumb used its formatter to produce `From 20`.
+  At `#/baseui/meter`, reaching 100 displayed `Storage full` and decreasing to 90 restored
+  `90 of 100` (7/7 checks). At `#/baseui/progress`, completion displayed `Backup complete`,
+  and switching back through indeterminate and 37.5 restored the respective formatter values
+  (11/11 checks).
+- The settled `#/all` DOM and console agreed on 54 mounted samples and 249/249 checks. All five
+  routes had zero failing checks and no application errors. The first Menu load requested the
+  playground's missing favicon (HTTP 404). The Menu console was clear on reload. Slider and `#/all`
+  each showed the previously recorded Slider render-callback naming warning.
 - Independent read-only review reported zero findings.

@@ -727,6 +727,14 @@ internal val BASE_UI_OTP_FIELD_KNOWN_TYPES = mapOf(
     "React.HTMLAttributes<HTMLInputElement>['inputMode']" to "web.html.InputMode",
 )
 
+// Exact indexed accesses whose parent member is known. BaseUiDivProps inherits the div's currentTarget
+// type; upstream WithBaseUIEvent additionally gives the event Base UI's prevention method and flag.
+internal val BASE_UI_INDEXED_ACCESS_TYPES = mapOf(
+    "BaseUiDivProps['onClick']" to
+            "react.dom.events.EventHandler<BaseUIMouseEvent<web.html.HTMLDivElement>>",
+    "React.AriaAttributes['aria-valuetext']" to "String",
+)
+
 /** Slot counts are integral; keep this adaptation local to OTP Field's root props and state. */
 internal fun adaptBaseUiOtpFieldLength(content: String): String =
     OTP_FIELD_ROOT_INTERFACE.replace(content) { match ->

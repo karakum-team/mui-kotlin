@@ -20,7 +20,6 @@ import react.CSSProperties
 import react.FC
 import react.Props
 import react.create
-import react.dom.events.MouseEvent
 import react.dom.html.ReactHTML.div
 import react.dom.html.ReactHTML.hr
 import react.dom.html.ReactHTML.span
@@ -41,6 +40,7 @@ import web.cssom.rem
 import web.cssom.rgb
 import web.dom.ElementId
 import web.dom.document
+import web.html.HTMLDivElement
 
 // Both arms of each value-or-callback prop appear at least once: the callback arm resolves to the extension
 // function, the value arm to the inherited `Any?` property, and the sample would not compile if either broke.
@@ -57,6 +57,8 @@ val MenuSample: Sample = Sample(
             "SubmenuRoot/SubmenuTrigger/Separator/FilterProvider/Input/List/Clear/Empty (25 parts)",
         "className/style/render state helpers",
         "value-or-callback props",
+        "inferred div onClick events on Item/CheckboxItem/RadioItem/SubmenuTrigger",
+        "preventBaseUIHandler/baseUIHandlerPrevented",
         "anchor positioning (side/align/offsets/collisionPadding)",
     ),
     fileName = "MenuSample.kt",
@@ -73,12 +75,20 @@ val MenuSample: Sample = Sample(
         "neither of which `:mui-kotlin:compileKotlinJs` can prove. Opening the menu flips the kept-mounted " +
         "popup's class and min-width, the positioner reports where it landed (`bui-positioner--bottom " +
         "bui-positioner--start`, `--inline-end` on the submenu), and closing by an outside click reports " +
-        "`reason=close:outside-press`.",
+        "`reason=close:outside-press`. Typed item callbacks report their actual rendered target tag. " +
+        "Shift-click Shuffle prevents Base UI's toggle handler; ordinary clicks and keyboard activation still toggle it.",
     content = FC<Props> {
         var shuffle by useState(true)
         var sortBy by useState("date")
         var lastAction by useState("-")
         var lastReason by useState("-")
+        var clickTarget by useState("-")
+        var shuffleClickPrevented by useState(false)
+
+        fun recordClick(action: String, target: HTMLDivElement) {
+            lastAction = action
+            clickTarget = target.tagName
+        }
 
         Global {
             styles {
@@ -155,6 +165,8 @@ val MenuSample: Sample = Sample(
                 "sortBy" to sortBy,
                 "action" to lastAction,
                 "reason" to lastReason,
+                "clickTarget" to clickTarget,
+                "shuffleClickPrevented" to shuffleClickPrevented,
             )
             className = ClassName("bui-status")
         }
@@ -266,10 +278,9 @@ val MenuSample: Sample = Sample(
                                             if (state.highlighted) ClassName("bui-item bui-item--highlighted")
                                             else ClassName("bui-item")
                                         }
-                                        // `MouseEvent`, not the declared `Any?`: the indexed-access type
-                                        // `BaseUiDivProps['onClick']` is not resolved yet (gap 10), and annotating the
-                                        // real type here keeps call sites honest until it is.
-                                        onClick = { _: MouseEvent<*, *> -> lastAction = "add-to-library" }
+                                        onClick = { event ->
+                                            recordClick("add-to-library", event.currentTarget)
+                                        }
                                         +"Add to Library"
                                     }
 
@@ -277,7 +288,7 @@ val MenuSample: Sample = Sample(
                             // carries them, which is what the helper's KDoc warns about.
                             Menu.Item {
                                 className { ClassName("bui-item") }
-                                onClick = { _: MouseEvent<*, *> -> lastAction = "rendered-item" }
+                                onClick = { event -> recordClick("rendered-item", event.currentTarget) }
                                 render { props, state ->
                                     span.create {
                                         +props
@@ -317,7 +328,7 @@ val MenuSample: Sample = Sample(
                                         if (state.highlighted) ClassName("bui-item bui-item--highlighted")
                                         else ClassName("bui-item")
                                     }
-                                    onClick = { _: MouseEvent<*, *> -> lastAction = "play-next" }
+                                    onClick = { event -> recordClick("play-next", event.currentTarget) }
                                     +"Play Next"
                                 }
                                 Menu.Item {
@@ -344,6 +355,15 @@ val MenuSample: Sample = Sample(
                                 }
                                 checked = shuffle
                                 onCheckedChange = { value, _ -> shuffle = value }
+                                onClick = { event ->
+                                    if (event.shiftKey) event.preventBaseUIHandler()
+                                    val prevented = event.baseUIHandlerPrevented ?: false
+                                    shuffleClickPrevented = prevented
+                                    recordClick(
+                                        if (prevented) "shuffle-prevented" else "shuffle-toggle",
+                                        event.currentTarget,
+                                    )
+                                }
 
                                 Menu.CheckboxItemIndicator {
                                     // Kept mounted so the unchecked state is observable; `.bui-indicator`
@@ -376,6 +396,9 @@ val MenuSample: Sample = Sample(
                                         else ClassName("bui-item")
                                     }
                                     value = "date"
+                                    onClick = { event ->
+                                        recordClick("sort-date", event.currentTarget)
+                                    }
                                     Menu.RadioItemIndicator {
                                         className { ClassName("bui-indicator bui-indicator--on") }
                                         +"o"
@@ -389,6 +412,9 @@ val MenuSample: Sample = Sample(
                                         else ClassName("bui-item")
                                     }
                                     value = "title"
+                                    onClick = { event ->
+                                        recordClick("sort-title", event.currentTarget)
+                                    }
                                     Menu.RadioItemIndicator {
                                         className { ClassName("bui-indicator bui-indicator--on") }
                                         +"o"
@@ -399,6 +425,9 @@ val MenuSample: Sample = Sample(
 
                             Menu.SubmenuRoot {
                                 Menu.SubmenuTrigger {
+                                    onClick = { event ->
+                                        recordClick("share", event.currentTarget)
+                                    }
                                     className { state ->
                                         when {
                                             state.open -> ClassName("bui-item bui-item--submenu-open")
@@ -439,12 +468,12 @@ val MenuSample: Sample = Sample(
 
                                             Menu.Item {
                                                 className { ClassName("bui-item") }
-                                                onClick = { _: MouseEvent<*, *> -> lastAction = "share-copy-link" }
+                                                onClick = { event -> recordClick("share-copy-link", event.currentTarget) }
                                                 +"Copy link"
                                             }
                                             Menu.Item {
                                                 className { ClassName("bui-item") }
-                                                onClick = { _: MouseEvent<*, *> -> lastAction = "share-email" }
+                                                onClick = { event -> recordClick("share-email", event.currentTarget) }
                                                 +"Email"
                                             }
                                         }

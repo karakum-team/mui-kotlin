@@ -7,12 +7,14 @@
 
 package baseui
 
+import react.dom.events.EventHandler
 import web.dom.ElementId
+import web.html.HTMLDivElement
 
 external interface MenuSubmenuTriggerProps :
     NonNativeButtonProps,
     BaseUiDivProps {
-    var onClick: Any? /* BaseUiDivProps['onClick'] */
+    var onClick: EventHandler<BaseUIMouseEvent<HTMLDivElement>>?
 
     /**
      * Overrides the text used for keyboard text navigation and filtering.

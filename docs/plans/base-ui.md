@@ -32,11 +32,14 @@ Status refreshed from git history and generator code on **2026-12-01**.
 - **Committed in `bf836285`:** simple function exports close gap 21. `direction-provider` and
   `unstable-use-media-query` bring the allow-list to **29 of 43 runtime modules** and complete the
   20 planned Group 2 module integrations. See the [acceptance record](../history/base-ui.md#bui-021--directionprovider-and-usemediaquery-2026-12-01).
-- **BUI-022:** required Base UI properties with an explicit `T | undefined` union now expose
+- **Committed in `e7449aed`:** required Base UI properties with an explicit `T | undefined` union now expose
   nullable Kotlin values (gap 3). See the [acceptance record](../history/base-ui.md#bui-022--required-properties-with-undefined-2026-12-01).
-- **Next task:** resolve concrete indexed-access types (gap 10), starting with
-  `BaseUiDivProps['onClick']` on Menu items. Gap 18 and the data-attribute/CSS-variable
-  constants remain in the [Group 2 backlog](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
+- **BUI-023:** Menu item click handlers and ARIA value text now retain their types (gap 10).
+  See the [acceptance record](../history/base-ui.md#bui-023--menu-click-events-and-aria-value-text-2026-12-01).
+- **Next task:** remove the extra nullable wrapper on `SliderThumbProps.getAriaLabel` and
+  `getAriaValueText` (gap 18), preserving the distinction between a nullable function and a
+  nullable return type. Data-attribute and CSS-variable constants also remain in the
+  [Group 2 backlog](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
 - **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
   Check installed typings and exports before changing generation; module integration and full API/type
   coverage remain separate milestones.
@@ -417,10 +420,10 @@ The implementation history below describes the original integration unless it ex
     rather than merely harmless — and it is gone.
   - **What it did *not* fix, as decided rather than missed.** `FieldValidityState extends
     Omit<FieldValidityData, 'state'>` — `findParentType` unwraps the `Omit` and the omitted member comes
-    back, see the new gap 19. `Form.ValidationMode` / `Form.Values` stay widened (gap 6). The two new
-    indexed-access shapes widen with a marker, which is gap 10 behaving as designed:
+    back, see gap 19. `Form.ValidationMode` / `Form.Values` stay widened (gap 6).
     `FieldError.match` (`boolean | keyof ValidityState`) and `FieldControl.defaultValue`
-    (`React.ComponentProps<'input'>['defaultValue']`).
+    (`React.ComponentProps<'input'>['defaultValue']`) retain their original TypeScript markers.
+    General type resolution remains in Group 4.
 - **Playground sample for `field`** — `FieldSample.kt`, all 7 namespace members: a validating email
   field and a `Field.Item` group. Driven in a browser:
   - Validation actually fails. The Kotlin `validate` lambda's return renders as the error text; the
@@ -463,8 +466,8 @@ The implementation history below describes the original integration unless it ex
 
 The numbers below are stable issue identifiers, not execution priorities. Scheduling is defined in
 [the ordered backlog](#execution-order-by-predictability). Gaps 1, 2 and 9
-are closed and their entries removed, so the list starts at 3 and skips 9. The entries for gaps 3, 5
-and 11 retain their resolutions. Gaps 14–17 came out of
+are closed and their entries removed, so the list starts at 3 and skips 9. The entries for gaps 3, 5,
+10 and 11 retain their resolutions. Gaps 14–17 came out of
 `slider`, 19 out of `field`, and 20 records the remaining Toast surface after its initial integration.
 Gap 21 records the direct-export prerequisite identified while ordering the remaining modules.
 
@@ -575,11 +578,13 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    to `UNION_PROPERTIES` and implemented `harvestBaseUiExportedTypes`, generating per-part sealed
    unions (`MenuPopupInstant`, `SliderRootThumbCollisionBehavior`, etc.) and completely eliminating
    `import mui.system.Union` from `package baseui`. The browser confirms all samples pass.
-10. **`BaseUiDivProps['onClick']` indexed-access types stay `Any?`.** In 1.9.0 this affects
-   `MenuItem`, `MenuCheckboxItem`, `MenuRadioItem` and `MenuSubmenuTrigger`. The parent member's
-   type is known. The sample currently annotates the callback parameter with `MouseEvent<*, *>`.
-   `SliderThumbProps.ariaValueText` also widens `React.AriaAttributes['aria-valuetext']` to `Any?`.
-   Upstream now declares `ThumbMetadata.inputId` directly as `string | undefined`, covered by gap 3.
+10. ~~**Concrete Menu and Slider indexed accesses widen to `Any?`.**~~ Resolved in
+   [BUI-023](../history/base-ui.md#bui-023--menu-click-events-and-aria-value-text-2026-12-01).
+   `Menu.Item`, `Menu.CheckboxItem`, `Menu.RadioItem` and `Menu.SubmenuTrigger` accept optional
+   handlers for `BaseUIMouseEvent<HTMLDivElement>`, including Base UI's event prevention API.
+   `Slider.Thumb`, `Meter.Root` and `Progress.Root` expose the shared React ARIA property
+   `ariaValueText: String?`. In 1.9.0, Slider's `ThumbMetadata.inputId` is a direct
+   `string | undefined` declaration, covered by gap 3.
 11. ~~**`className` / `style` / `render` are `Any?`**~~ — done. The props stay `Any?` (each is a
    value-or-callback union over the part's own state type, which the per-tag parent shared by 126 parts
    cannot name), and the callback arm now has a typed spelling in `<Part>.ext.kt`:
@@ -867,8 +872,9 @@ dependencies are satisfied; this group does not require one large generator rewr
   nested direction, keyboard navigation, live media queries, custom matching and server snapshots.
   [Acceptance record](../history/base-ui.md#bui-021--directionprovider-and-usemediaquery-2026-12-01).
 - [x] **Required properties with `undefined`** (gap 3). See [BUI-022](../history/base-ui.md#bui-022--required-properties-with-undefined-2026-12-01).
-- [ ] **Known type-quality fixes:** resolve concrete indexed accesses (gap 10), then clean up
-  double nullability while distinguishing nullable functions from nullable returns (gap 18).
+- [x] **Menu click handlers and ARIA value text** (gap 10). See [BUI-023](../history/base-ui.md#bui-023--menu-click-events-and-aria-value-text-2026-12-01).
+- [ ] **Double nullability** (gap 18). Preserve the distinction between nullable functions
+  and nullable returns.
 - [x] **Toast portal:** 1.8 exposes a direct element-props parent; `children` / `container` and state
   helpers are generated, the Portal cast is removed, and browser rendering is verified. Tooltip and
   PreviewCard now have the same upstream parent shape; verify them when integrating group 3.
@@ -917,8 +923,8 @@ examples before a reliable implementation estimate is possible.
   omitted/redeclared members. Close existing Field, Accordion, Collapsible, and Toast limitations
   as part of the shared solution.
 - [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent
-  conversion of callback parameters/return types (gap 14). This includes the remaining indexed
-  accesses from gap 10 that cannot be mapped from a known declaration.
+  conversion of callback parameters/return types (gap 14). This includes indexed accesses whose
+  parent member type also requires generic, union or utility-type resolution.
 - [ ] **General imperative exports:** `Handle` / `createHandle`, generic hooks/factories, and
   Toast update/promise/options typing. Their current explicit cases and unsafe casts do not
   constitute a complete general solution (gap 20).

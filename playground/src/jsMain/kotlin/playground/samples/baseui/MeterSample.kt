@@ -31,7 +31,7 @@ val MeterSample: Sample = Sample(
     kind = Kind.Check,
     covers = listOf(
         "Meter.Root/Track/Indicator/Value/Label (5 parts)",
-        "MeterRootProps.value/min/max/getAriaValueText",
+        "MeterRootProps.value/min/max/ariaValueText/getAriaValueText",
         "MeterValueProps.children formattedValue/value callback",
         "meter role, label association, aria-valuenow, and aria-valuetext",
     ),
@@ -45,6 +45,7 @@ val MeterSample: Sample = Sample(
             "label relationship, numeric ARIA range, and updated aria-valuetext in the browser.",
     content = FC<Props> {
         var meterValue by useState(METER_INITIAL_VALUE)
+        val fullStorageText = if (meterValue == METER_MAX) "Storage full" else null
 
         Global {
             styles {
@@ -120,7 +121,7 @@ val MeterSample: Sample = Sample(
                 fields = listOf(
                     "value" to meterValue.toString(),
                     "range" to "${METER_MIN.toInt()}..${METER_MAX.toInt()}",
-                    "ariaText" to "$meterValue of 100",
+                    "ariaText" to (fullStorageText ?: "$meterValue of 100"),
                 )
             }
 
@@ -132,7 +133,11 @@ val MeterSample: Sample = Sample(
                 value = meterValue
                 min = METER_MIN
                 max = METER_MAX
-                getAriaValueText = { _, currentValue -> "$currentValue of 100" }
+                if (fullStorageText != null) {
+                    ariaValueText = fullStorageText
+                } else {
+                    getAriaValueText = { _, currentValue -> "$currentValue of 100" }
+                }
 
                 Meter.Label {
                     id = ElementId("meter-label")

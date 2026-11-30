@@ -25,7 +25,7 @@ external interface SliderThumbProps :
      * Ignored when `getAriaValueText` is provided.
      */
     @JsName("aria-valuetext")
-    var ariaValueText: Any? /* React.AriaAttributes['aria-valuetext'] */
+    var ariaValueText: String?
 
     /**
      * A function which returns a string value for the [`aria-label`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label) attribute of the `input`.

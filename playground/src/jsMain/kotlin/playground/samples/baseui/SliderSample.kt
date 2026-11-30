@@ -39,6 +39,7 @@ val SliderSample: Sample = Sample(
         "className/style/render state helpers",
         "SliderRootChangeEventDetails (activeThumbIndex) / SliderRootCommitEventDetails",
         "Slider.Value typed children formatting callback (formattedValues, values)",
+        "Slider.Thumb ariaValueText and getAriaValueText",
         "FieldRootState inheritance (state.dirty)",
     ),
     fileName = "SliderSample.kt",
@@ -210,7 +211,7 @@ val SliderSample: Sample = Sample(
                             else ClassName("bui-slider-thumb")
                         }
                         getAriaLabel = { _ -> "Volume" }
-                        getAriaValueText = { formattedValue, _, _ -> "$formattedValue percent" }
+                        ariaValueText = "$volume percent"
                     }
                 }
             }
@@ -265,6 +266,7 @@ val SliderSample: Sample = Sample(
                         index = 0
                         className = ClassName("bui-slider-thumb")
                         getAriaLabel = { index -> "Range start ($index)" }
+                        getAriaValueText = { formattedValue, _, _ -> "From $formattedValue" }
                     }
                     Slider.Thumb {
                         index = 1

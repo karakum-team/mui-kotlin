@@ -13,7 +13,7 @@ external interface MeterRootProps :
      * A string value that provides a user-friendly name for `aria-valuenow`, the current value of the meter.
      */
     @JsName("aria-valuetext")
-    var ariaValueText: Any? /* React.AriaAttributes['aria-valuetext'] */
+    var ariaValueText: String?
 
     /**
      * Options to format the value.

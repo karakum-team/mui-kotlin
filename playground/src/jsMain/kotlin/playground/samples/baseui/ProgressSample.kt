@@ -48,7 +48,7 @@ val ProgressSample: Sample = Sample(
     covers = listOf(
         "Progress.Root/Track/Indicator/Value/Label (5 parts)",
         "ProgressStatus (indeterminate/progressing/complete)",
-        "ProgressRootProps.value: Double? and getAriaValueText value: Double?",
+        "ProgressRootProps.ariaValueText and getAriaValueText with a nullable value",
         "ProgressValueProps.children nullable formattedValue/value callback",
         "progressbar role, label association, and nullable aria-valuenow",
     ),
@@ -63,6 +63,7 @@ val ProgressSample: Sample = Sample(
     content = FC<Props> {
         var currentValue by useState<Double?>(PROGRESS_INITIAL_VALUE)
         val currentStatus = progressStatus(currentValue)
+        val completedText = if (currentStatus == ProgressStatus.complete) "Backup complete" else null
 
         Global {
             styles {
@@ -170,7 +171,7 @@ val ProgressSample: Sample = Sample(
                 fields = listOf(
                     "status" to progressStatusName(currentStatus),
                     "value" to (currentValue?.toString() ?: "null"),
-                    "ariaText" to progressAriaValueText(currentValue),
+                    "ariaText" to (completedText ?: progressAriaValueText(currentValue)),
                 )
             }
 
@@ -184,7 +185,11 @@ val ProgressSample: Sample = Sample(
                 min = PROGRESS_MIN
                 max = PROGRESS_MAX
                 value = currentValue
-                getAriaValueText = { _, value -> progressAriaValueText(value) }
+                if (completedText != null) {
+                    ariaValueText = completedText
+                } else {
+                    getAriaValueText = { _, value -> progressAriaValueText(value) }
+                }
 
                 Progress.Label {
                     id = ElementId("progress-label")

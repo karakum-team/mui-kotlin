@@ -1550,7 +1550,27 @@ private val BASE_UI_KNOWN_TYPES = mapOf(
     // with overloads mirroring React's StateSetter, instead of widening the whole function to Any.
     "<T extends Data = Data>(id: string, updates: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
     "<T extends Data = Data>(toastId: string, options: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
-) + BASE_UI_METER_ROOT_NUMERIC_TYPES + BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES
+) + BASE_UI_METER_ROOT_NUMERIC_TYPES + BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES +
+        BASE_UI_INDEXED_ACCESS_TYPES
+
+// Bounded representation of `BaseUIEvent<React.MouseEvent<T>>`, used by the known div onClick indexed
+// access. The general intersection/mapped-type conversion remains deferred.
+// language=kotlin
+private val BASE_UI_MOUSE_EVENT = """
+/**
+ * A React mouse event augmented by Base UI's `WithBaseUIEvent` mapped type.
+ * A plain React mouse handler can be assigned to a Base UI prop. A handler that requires these extra
+ * members must be called by Base UI, which adds them to the event at runtime.
+ */
+external interface BaseUIMouseEvent<out T : web.dom.Element> :
+    react.dom.events.MouseEvent<T, react.dom.events.NativeMouseEvent> {
+    /** Prevents Base UI's internal handler from running after the current handler. */
+    fun preventBaseUIHandler()
+
+    /** Whether [preventBaseUIHandler] has been called on this event. */
+    val baseUIHandlerPrevented: Boolean?
+}
+""".trimIndent()
 
 // Types shared by every Base UI part that cannot be translated from their `.d.ts` and so are written
 // by hand. Each one states why.
@@ -1773,6 +1793,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         "TextDirection" to baseUiTextDirection(typesDir.resolve("internals/direction-context/DirectionContext.d.ts").readText()),
         "Orientation" to BASE_UI_ORIENTATION,
         "TransitionStatus" to BASE_UI_TRANSITION_STATUS,
+        "BaseUIMouseEvent" to BASE_UI_MOUSE_EVENT,
         "Stubs" to BASE_UI_STUBS,
     ) + listOfNotNull(scrollAreaRoot?.let { "ScrollAreaOverflowEdgeThreshold" to BASE_UI_SCROLL_AREA_THRESHOLD })
 
@@ -2365,6 +2386,7 @@ private val IMPORTED_FQNS = listOf(
     "react.dom.events.KeyboardEventHandler",
     "react.dom.events.MouseEvent",
     "react.dom.events.MouseEventHandler",
+    "react.dom.events.NativeMouseEvent",
     "react.dom.events.ReactEventHandler",
     "react.dom.events.SyntheticEvent",
 

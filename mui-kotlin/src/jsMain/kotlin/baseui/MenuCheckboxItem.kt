@@ -7,7 +7,9 @@
 
 package baseui
 
+import react.dom.events.EventHandler
 import web.dom.ElementId
+import web.html.HTMLDivElement
 
 external interface MenuCheckboxItemProps :
     NonNativeButtonProps,
@@ -35,7 +37,7 @@ external interface MenuCheckboxItemProps :
     /**
      * The click handler for the menu item.
      */
-    var onClick: Any? /* BaseUiDivProps['onClick'] */
+    var onClick: EventHandler<BaseUIMouseEvent<HTMLDivElement>>?
 
     /**
      * Whether the component should ignore user interaction.

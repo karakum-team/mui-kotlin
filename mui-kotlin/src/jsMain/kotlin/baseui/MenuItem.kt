@@ -7,7 +7,9 @@
 
 package baseui
 
+import react.dom.events.EventHandler
 import web.dom.ElementId
+import web.html.HTMLDivElement
 
 external interface MenuItemProps :
     NonNativeButtonProps,
@@ -15,7 +17,7 @@ external interface MenuItemProps :
     /**
      * The click handler for the menu item.
      */
-    override var onClick: Any? /* BaseUiDivProps['onClick'] */
+    override var onClick: EventHandler<BaseUIMouseEvent<HTMLDivElement>>?
 
     /**
      * Whether the component should ignore user interaction.
