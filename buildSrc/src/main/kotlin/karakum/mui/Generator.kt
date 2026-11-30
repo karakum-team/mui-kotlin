@@ -1718,6 +1718,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         .also { it.mkdirs() }
 
     val modules = baseUiModules(typesDir, BASE_UI_MODULES)
+    val metadata = baseUiMetadata(typesDir, modules)
     val functions = modules.flatMap { it.functions }
     val entryNames = functions.filter { it.file.name == "index.d.ts" }
         .groupBy { it.file }.mapValues { (_, exports) -> exports.first().alias }
@@ -1877,6 +1878,18 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                 )
             }
         }
+    }
+
+    // Check the whole batch before writing: metadata must neither replace another generated file nor
+    // redeclare a type emitted within a component's file. Its plain Kotlin objects request no JS imports.
+    metadata.forEach { declaration ->
+        require(declaration.name !in declaredTypes && !targetDir.resolve("${declaration.name}.kt").exists()) {
+            "Base UI metadata would overwrite a generated declaration: ${declaration.name}"
+        }
+    }
+    metadata.forEach { declaration ->
+        targetDir.resolve("${declaration.name}.kt")
+            .writeGenerated(fileContent(body = declaration.body, pkg = Package.baseUi), declaration.file)
     }
 }
 

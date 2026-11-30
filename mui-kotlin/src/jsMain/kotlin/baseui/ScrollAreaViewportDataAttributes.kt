@@ -1,0 +1,40 @@
+// Automatically generated - do not modify!
+
+package baseui
+
+object ScrollAreaViewportDataAttributes {
+    /**
+     * Present when the user scrolls inside the scroll area.
+     */
+    const val scrolling = "data-scrolling"
+
+    /**
+     * Present when the scroll area content is wider than the viewport.
+     */
+    const val hasOverflowX = "data-has-overflow-x"
+
+    /**
+     * Present when the scroll area content is taller than the viewport.
+     */
+    const val hasOverflowY = "data-has-overflow-y"
+
+    /**
+     * Present when there is overflow on the horizontal start side.
+     */
+    const val overflowXStart = "data-overflow-x-start"
+
+    /**
+     * Present when there is overflow on the horizontal end side.
+     */
+    const val overflowXEnd = "data-overflow-x-end"
+
+    /**
+     * Present when there is overflow on the vertical start side.
+     */
+    const val overflowYStart = "data-overflow-y-start"
+
+    /**
+     * Present when there is overflow on the vertical end side.
+     */
+    const val overflowYEnd = "data-overflow-y-end"
+}

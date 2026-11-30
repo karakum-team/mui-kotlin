@@ -36,13 +36,13 @@ Status refreshed from git history and generator code on **2026-12-01**.
   nullable Kotlin values (gap 3). See the [acceptance record](../history/base-ui.md#bui-022--required-properties-with-undefined-2026-12-01).
 - **Committed in `8f6b9ba4`:** Menu item click handlers and ARIA value text retain their types (gap 10).
   See the [acceptance record](../history/base-ui.md#bui-023--menu-click-events-and-aria-value-text-2026-12-01).
-- **BUI-024:** the two Slider thumb ARIA callbacks and the Menu filter each have one nullable function
+- **Committed in `cf2c584d`:** the two Slider thumb ARIA callbacks and the Menu filter each have one nullable function
   wrapper (gap 18). See the [acceptance record](../history/base-ui.md#bui-024--slider-thumb-callback-nullability-2026-12-01).
-- **Next task:** generate Kotlin constants for data attributes and CSS variables from the upstream
-  string enums. This is the last open [Group 2 item](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
-- **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
-  Check installed typings and exports before changing generation; module integration and full API/type
-  coverage remain separate milestones.
+- **BUI-025 completes Group 2.** The enabled subpaths expose 103 Kotlin objects with 495 string
+  constants for data attributes and CSS variables. See the [acceptance record](../history/base-ui.md#bui-025--data-attribute-and-css-variable-constants-2026-12-01).
+- **Next decision:** agree the scope of [Group 3](#group-3--later-composition-and-interaction-verification).
+  Its first module is `dialog`, which supplies parts for `alert-dialog` and the handle used by `drawer`.
+  Groups 1 and 2 exhaust the approved cycle. The allow-list covers 29 of 43 runtime modules.
 - **Acceptance:** inspect new and existing output, compile library/playground, reproduce a clean
   generation, verify affected samples and `#/all` in a browser, and obtain independent review under
   the [execution protocol](#approved-execution-protocol). Append new evidence to the log.
@@ -65,7 +65,7 @@ API or type coverage; the open gaps below affect existing modules as well as fut
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Group 1 is committed. The remaining Group 2 work covers generated constants.
+Groups 1 and 2 are complete.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -737,9 +737,6 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
   Toast no longer needs a `FloatingPortalLite.Props` parent in 1.8. Note `store/` is *not* excluded: `menu/store/MenuHandle.d.ts` is
   listed in `index.parts.d.ts` and does reach `generate()`; it produces no file only because
   `declare class` converts to an empty body.
-- `*DataAttributes.d.ts` / `*CssVars.d.ts` — **these are `declare enum`s with string values**
-  (`open = "data-open"`, `availableWidth = "--available-width"`), i.e. a machine-readable source for the
-  data-attribute and CSS-variable constants. Not wired up yet.
 - Callable interfaces (`export interface MenuTrigger { <Payload>(props): JSX.Element }`) are dropped:
   they type the component value, which the namespace object expresses as `FC<…Props>` instead.
 - Non-component exports still need broader support: `Menu.Handle` / `Menu.createHandle`, and exports
@@ -770,10 +767,8 @@ Existing completed work in this backlog stays completed when the dependency vers
   hashes against the prepared candidate, not HEAD, which legitimately lacks the new declarations.
 - Track **integrated** and **API complete** separately. Previously listed shared limitations may
   remain open; new type losses or exceptions require explicit assessment and are not silently accepted.
-- **Group 1 checkpoint passed:** the user requested a combined review/commit after Fieldset,
-  Switch, Checkbox, and diagnostics. Recorded compilation and independent review passed, and the
-  combined batch was committed in `32dc8f4a`. Continue with group 2's prerequisites; no autonomous
-  staging or commits.
+- **Human checkpoints:** Group 1 was committed in `32dc8f4a`. BUI-025 completes the Group 2
+  checklist and is ready for human verification and commit. Staging and commits require human authorization.
 
 Task briefs, acceptance evidence, review results, and handoffs live in
 [Base UI acceptance log](../history/base-ui.md).
@@ -791,7 +786,7 @@ passed.
 | Order | Mark                                  | Predictability                                            | Module additions        | Entry condition                                                    |
 |-------|---------------------------------------|-----------------------------------------------------------|-------------------------|--------------------------------------------------------------------|
 | 1     | **DONE — COMMITTED**                  | High; existing compound-component shapes                  | 3 integrated            | Human checkpoint passed in `32dc8f4a`                              |
-| 2     | **IN PROGRESS — AFTER PREREQUISITES** | Medium to high; known, bounded converter work             | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
+| 2     | **DONE**                              | Medium to high; known, bounded converter work             | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
 | 3     | **LATER**                             | Medium; composition and substantial browser verification  | 8                       | Portal/alias support and prerequisite components                   |
 | 4     | **LAST — DESIGN**                     | Low; Kotlin API or conversion strategy still needs design | 6                       | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT**                | Compatibility-dependent final step                        | No new modules          | Coverage, type fidelity, and consumer migration verified           |
@@ -813,10 +808,9 @@ The expected module workflow is allow-list entry, inspection of generated declar
 and browser verification. Existing `Omit` limitations still apply to Switch/Checkbox (gap 19);
 their inclusion must not be reported as closure of that shared type-fidelity issue.
 
-### Group 2 — AFTER PREREQUISITES: bounded fixes and repeatable batches
+### Group 2 — DONE: bounded fixes and repeatable batches
 
-Do the named prerequisite before its dependent batch. Items can be taken independently when their
-dependencies are satisfied; this group does not require one large generator rewrite.
+All 20 planned module integrations and the bounded generator changes are complete.
 
 - [x] **Direct component exports** (gap 21 prerequisite implemented: direct value generation at module public subpaths, JSDoc extraction, outer export renames resolution, verified with unit tests and clean generation).
   - [x] `separator` — direct component export `external val Separator: FC<SeparatorProps>` with `@file:JsModule("@base-ui/react/separator")`, `SeparatorSample.kt` covering horizontal/vertical/dynamic orientations, className/style/render helpers, verified interactive and in `#/all` (149/149 checks pass).
@@ -872,9 +866,10 @@ dependencies are satisfied; this group does not require one large generator rewr
 - [x] **Toast portal:** 1.8 exposes a direct element-props parent; `children` / `container` and state
   helpers are generated, the Portal cast is removed, and browser rendering is verified. Tooltip and
   PreviewCard now have the same upstream parent shape; verify them when integrating group 3.
-- [ ] Generate data-attribute/CSS-variable constants from the upstream string enums, using a
-  consistent Kotlin naming scheme. This is a separate bounded API addition, not a prerequisite
-  for component rendering.
+- [x] Generate data-attribute and CSS-variable constants under their public names. In 1.9.0 each
+  `*DataAttributes.d.ts` or `*CssVars.d.ts` declares individual string constants. Kotlin retains the
+  upstream member names and literals, e.g. `TabsTabDataAttributes.active` and
+  `TabsIndicatorCssVariables.activeTabWidth`. [BUI-025](../history/base-ui.md#bui-025--data-attribute-and-css-variable-constants-2026-12-01).
 
 ### Group 3 — LATER: composition and interaction verification
 

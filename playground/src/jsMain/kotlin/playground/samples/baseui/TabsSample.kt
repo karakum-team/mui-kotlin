@@ -2,8 +2,11 @@ package playground.samples.baseui
 
 import baseui.Orientation
 import baseui.Tabs
+import baseui.TabsIndicatorCssVariables
+import baseui.TabsIndicatorDataAttributes
 import baseui.TabsRootChangeEventDetails
 import baseui.TabsTabActivationDirection
+import baseui.TabsTabDataAttributes
 import baseui.className
 import emotion.react.Global
 import emotion.react.styles
@@ -27,15 +30,18 @@ import web.cssom.BoxSizing
 import web.cssom.ClassName
 import web.cssom.Color
 import web.cssom.Cursor
+import web.cssom.CustomPropertyName
 import web.cssom.Display
 import web.cssom.FlexDirection
 import web.cssom.FontWeight
+import web.cssom.Length
 import web.cssom.LineStyle.Companion.solid
 import web.cssom.NamedColor
 import web.cssom.Outline
 import web.cssom.Position
 import web.cssom.number
 import web.cssom.px
+import web.cssom.`var`
 import web.dom.ElementId
 import web.html.ButtonType
 import web.html.button
@@ -50,6 +56,8 @@ val TabsSample: Sample = Sample(
         "TabsRootProps.orientation / onValueChange",
         "TabsTabActivationDirection (left/right/up/down/none)",
         "Tabs.Indicator moving indicator",
+        "TabsTabDataAttributes / TabsIndicatorDataAttributes",
+        "TabsIndicatorCssVariables (active tab position and size)",
         "className/style/render state helpers",
     ),
     fileName = "TabsSample.kt",
@@ -111,19 +119,29 @@ val TabsSample: Sample = Sample(
                     color = Color("#182230")
                     backgroundColor = Color("#f2f4f7")
                 }
-                ".bui-tabs-tab[data-selected]" {
+                ".bui-tabs-tab[${TabsTabDataAttributes.active}]" {
                     color = Color("#175cd3")
                     fontWeight = FontWeight.bold
                 }
-                ".bui-tabs-tab[data-disabled]" {
+                ".bui-tabs-tab[${TabsTabDataAttributes.disabled}]" {
                     color = Color("#98a2b3")
                     cursor = Cursor.notAllowed
                 }
                 ".bui-tabs-indicator" {
                     position = Position.absolute
-                    bottom = (-1).px
-                    height = 2.px
                     backgroundColor = Color("#175cd3")
+                }
+                ".bui-tabs-indicator[${TabsIndicatorDataAttributes.orientation}=horizontal]" {
+                    left = `var`(CustomPropertyName<Length>(TabsIndicatorCssVariables.activeTabLeft))
+                    bottom = (-1).px
+                    width = `var`(CustomPropertyName<Length>(TabsIndicatorCssVariables.activeTabWidth))
+                    height = 2.px
+                }
+                ".bui-tabs-indicator[${TabsIndicatorDataAttributes.orientation}=vertical]" {
+                    top = `var`(CustomPropertyName<Length>(TabsIndicatorCssVariables.activeTabTop))
+                    right = (-1).px
+                    width = 2.px
+                    height = `var`(CustomPropertyName<Length>(TabsIndicatorCssVariables.activeTabHeight))
                 }
                 ".bui-tabs-panel" {
                     padding = 12.px
@@ -221,6 +239,7 @@ val TabsSample: Sample = Sample(
                     }
 
                     Tabs.Indicator {
+                        id = ElementId("tabs-indicator")
                         className = ClassName("bui-tabs-indicator")
                     }
                 }

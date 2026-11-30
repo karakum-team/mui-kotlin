@@ -543,7 +543,7 @@ Based on `850cef30` with `@base-ui/react` 1.9.0. The `ScrollArea` namespace expo
 - `ScrollAreaRootProps.overflowEdgeThreshold` accepts an optional typed union. Its factories preserve
   the JS number or partial per-edge object. Coordinates, dimensions and pixel thresholds use `Double`.
   The scroll-area mappings apply only to its part files. CSS-variable and data-attribute exports
-  remain in the shared [Group 2 backlog](../plans/base-ui.md#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
+  remain in the shared [Group 2 backlog](../plans/base-ui.md#group-2--done-bounded-fixes-and-repeatable-batches).
 - All 26 generator tests passed, including fixtures for renamed or added fields, an unresolved
   constant and an incompatible edge type. A clean `:mui-kotlin:clean build` compiled the library
   and playground and passed runtime-export verification. All 875 generated files matched the
@@ -910,4 +910,42 @@ that returns a nullable function.
 - On `#/all`, the console and `#all-summary` agreed on 54 mounted samples and 249/249 passing checks.
   All three routes had zero failing checks and no console errors. Slider and `#/all` each emitted the
   known render-callback naming warning (gap 15). Gradle skipped its browser test tasks.
+- Independent read-only review reported zero findings.
+
+## BUI-025 — Data attribute and CSS variable constants (2026-12-01)
+
+Based on `cf2c584d` with `@base-ui/react` 1.9.0. The public module indexes re-export namespaces
+from `*DataAttributes.d.ts` and `*CssVars.d.ts`. In this version the files contain individual
+string literal declarations such as `export declare const active = "data-active";`.
+
+Kotlin groups the names in ordinary objects in `baseui`. Every member is a `const val` whose string
+can be used in an attribute selector or CSS custom property lookup. Object names follow the public
+export, so the source file `TabsIndicatorCssVars.d.ts` produces `TabsIndicatorCssVariables`.
+The separator's `data-orientation` is accessible as `SeparatorDataAttributes.orientation`,
+`MenuSeparatorDataAttributes.orientation` and `OTPFieldSeparatorDataAttributes.orientation`.
+
+Of the 29 enabled modules, 25 export this metadata. The 101 source files supply 92 public
+data-attribute groups (457 constants) and 11 CSS-variable groups (38 constants), counting
+the two separator aliases. This completes the Group 2 checklist. The next scope decision is
+[Group 3](../plans/base-ui.md#group-3--later-composition-and-interaction-verification).
+
+### Verification of BUI-025
+
+- All 495 generated name/value pairs matched both the installed TypeScript declarations and the
+  namespaces exported by the JS package. Seven new generator tests exercise string constants,
+  string enums, documentation, shared sources and aliases, and invalid or conflicting declarations.
+- The library and playground Kotlin/JS compiles, the development bundle and `:mui-kotlin:clean build`
+  succeeded. All 62 generator tests and 21 runtime-export tests passed. The runtime checker verified
+  11,202 bindings.
+- Clean generation with IDEA `IU-263.7307.200` reproduced the paths and hashes of all 1,000 files.
+  The candidate in a temporary Git index gave an empty generated diff after the clean build. All
+  897 files from `cf2c584d` matched byte-for-byte.
+- In Chrome at `#/baseui/tabs`, selecting Details moved the horizontal indicator to the active tab.
+  The indicator followed the tab's left edge and width and was 2 px high. In vertical orientation
+  it followed the tab's top edge and height and was 2 px wide. Disabling Settings applied the
+  disabled selector and clicking it kept Details selected. The sample passed 6/6 checks.
+  [TabsSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/TabsSample.kt)
+- On `#/all`, the console and `#all-summary` agreed on 54 mounted samples and 249/249 passing checks.
+  Neither route logged an application error. The aggregate route emitted the known Slider
+  render-callback naming warning (gap 15). Gradle skipped its browser test tasks.
 - Independent read-only review reported zero findings.

@@ -10,12 +10,12 @@ import java.io.File
 //   index.parts.d.ts   the authoritative part list: `export { MenuPopup as Popup } from "./popup/MenuPopup.js"`
 //   <kebab-part>/<PascalName>.d.ts        the part itself (props / state / event types)
 //   <kebab-part>/<PascalName>Context.d.ts internal React context — not public API
-//   <kebab-part>/<PascalName>DataAttributes.d.ts, …CssVars.d.ts   `declare enum` of data-* / --css-var names
+//   <kebab-part>/<PascalName>DataAttributes.d.ts, …CssVars.d.ts   data-* / --css-var string constants
 //   store/, utils/, use<Part>.d.ts        internal plumbing
 //
 // Driving generation off `index.parts.d.ts` rather than walking for `*.d.ts` is deliberate: a walk
-// would also pick up the Context / DataAttributes / CssVars / store / utils files (in `menu/` that is
-// 51 `.d.ts` files for 20 actual parts) plus a `.d.mts` twin of each.
+// would also pick up Context / store / utils files plus a `.d.mts` twin of each. Metadata is generated
+// separately from the DataAttributes / CssVariables namespace re-exports of the public index.d.ts.
 
 /**
  * One entry of a module's `index.parts.d.ts`.
