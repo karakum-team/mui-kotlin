@@ -1462,6 +1462,7 @@ private val BASE_UI_MODULES = setOf(
     "toolbar",
     "meter",
     "progress",
+    "scroll-area",
 )
 
 /**
@@ -1712,18 +1713,32 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val aliases = buildBaseUiAliases(files, modules)
     val harvestedTypes = harvestBaseUiExportedTypes(files)
     val baseUiKnownTypes = BASE_UI_KNOWN_TYPES + harvestedTypes
+    val scrollAreaParts = modules.singleOrNull { it.id == "scroll-area" }?.parts.orEmpty()
+    val scrollAreaFiles = scrollAreaParts.mapTo(mutableSetOf()) { it.file }
+    val scrollAreaRoot = scrollAreaParts.singleOrNull { it.declaredName == "ScrollAreaRoot" }?.file
+    val scrollAreaStates = scrollAreaParts.mapTo(mutableSetOf()) { "${it.declaredName}State" }
     val reasonParts = typesDir.resolve("internals/reason-parts.d.ts").readText()
 
     val bodiesByFile = mutableMapOf<File, String>()
     val bodies = files.mapNotNull { file ->
+        val localTypes = when (file) {
+            // These are pixel dimensions, coordinates and thresholds; fractional values are valid.
+            scrollAreaRoot -> BASE_UI_SCROLL_AREA_KNOWN_TYPES + ("number" to "Double")
+            in scrollAreaFiles -> BASE_UI_SCROLL_AREA_KNOWN_TYPES
+            else -> emptyMap()
+        }
         generate(
             definitionFile = file,
             targetDir = targetDir,
             pkg = Package.baseUi,
             typesOnly = true,
-            knownTypes = baseUiKnownTypes,
+            knownTypes = baseUiKnownTypes + localTypes,
+            jsPlainObject = { name ->
+                file in scrollAreaFiles && (name in scrollAreaStates || name in BASE_UI_SCROLL_AREA_PLAIN_OBJECT_TYPES)
+            },
             preprocess = {
-                adaptBaseUiContent(resolveBaseUiDirectionalReasons(it, reasonParts), aliases, baseUiKnownTypes)
+                val content = if (file == scrollAreaRoot) adaptScrollAreaRoot(it) else it
+                adaptBaseUiContent(resolveBaseUiDirectionalReasons(content, reasonParts), aliases, baseUiKnownTypes)
             },
         )?.also { body ->
             bodiesByFile[file] = body
@@ -1734,7 +1749,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         "Orientation" to BASE_UI_ORIENTATION,
         "TransitionStatus" to BASE_UI_TRANSITION_STATUS,
         "Stubs" to BASE_UI_STUBS,
-    )
+    ) + listOfNotNull(scrollAreaRoot?.let { "ScrollAreaOverflowEdgeThreshold" to BASE_UI_SCROLL_AREA_THRESHOLD })
 
     handWritten.forEach { (name, body) ->
         targetDir.resolve("$name.kt")
@@ -1884,6 +1899,7 @@ private fun RuntimeBindings.generate(
     // of their 27 class objects and gets `dayCalendarClasses`' module subpath wrong.
     emitClasses: Boolean = true,
     knownTypes: Map<String, String>? = null,
+    jsPlainObject: ((String) -> Boolean)? = null,
 ): String? {
     // MUI v6 sometimes ships only `<Component>/index.d.ts` (e.g. useMediaQuery, OverridableComponent).
     // Fall back to it when the standard `<Component>.d.ts` is missing.
@@ -1917,7 +1933,7 @@ private fun RuntimeBindings.generate(
         },
         collapseMemberValueObjects = pkg == Package.baseUi,
         // Annotate only closed families without `react.Props`, including every parent and child.
-        jsPlainObject = when (pkg) {
+        jsPlainObject = jsPlainObject ?: when (pkg) {
             // Both theme families and their marker hierarchies must include all their parents and children.
             Package.system -> { name -> name in setOf("Theme", "ThemeOptions", "Mixins", "Transitions", "ZIndex", "Shape", "Typography", "Palette", "PaletteOptions") }
             Package.materialStyles -> { name ->

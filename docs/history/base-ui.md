@@ -3,13 +3,14 @@
 ## Current handoff
 
 Group 1 was committed in `32dc8f4a` (2026-10-01); its human commit checkpoint has passed.
-Status checked against git history on 2026-11-29.
+Status refreshed on 2026-11-30.
 The bounded prerequisites for Group 2 — **direct component exports (gap 21)**, **simple named aliases/unions (gap 5 follow-up and gap 8)**, and **concrete cross-module references (gap 6 bounded part)** — have been implemented and verified.
 All five direct component export modules, `avatar` (BUI-010), `tabs` (BUI-011), `collapsible` (BUI-012), `input` (BUI-013), and `toolbar` (BUI-014) are integrated, browser-verified (185/185 checks in `#/all`), and accepted.
 `mui.system.Union` has been completely eliminated from `package baseui`.
 Gap 17 is implemented, compiled, independently reviewed, and browser-verified. Meter and Progress
-are integrated, compiled, browser-verified, and independently reviewed with zero findings. The next
-separate Group 2 integration is ScrollArea. The dated acceptance records below retain their original pre-commit
+are integrated, compiled, browser-verified, and independently reviewed with zero findings.
+With [ScrollArea (BUI-017)](#bui-017--scrollarea-2026-11-30), the generator now includes 22 Base UI modules.
+The next Group 2 integration is `otp-field`. The dated acceptance records below retain their original pre-commit
 wording and test results.
 Append new work and verification records here.
 
@@ -523,3 +524,46 @@ remain explicit backlog items. No group 2 implementation has started.
   The reviewer confirmed that the adapter is scoped to the upstream `ProgressRootProps` shape, keeps
   nullable values as `Double?`, preserves unrelated numeric types, and emits all 11 generated files
   with the expected namespace, five parts, props/state, and typed nullable formatter helper.
+
+## BUI-017 — ScrollArea (2026-11-30)
+
+Based on `850cef30` with `@base-ui/react` 1.9.0. The `ScrollArea` namespace exposes
+`Root`, `Viewport`, `Content`, `Scrollbar`, `Thumb`, and `Corner`.
+
+- The public entry point re-exports four types from `root/ScrollAreaRoot.d.ts`. The generator reads
+  the fields of each local `DEFAULT_*` declaration to emit `HiddenState`, `OverflowEdges`, `Size`,
+  and `Coords` as plain objects. The constants and React context remain internal to the JS module.
+- `ScrollAreaRootProps.overflowEdgeThreshold` accepts an optional typed union. Its factories preserve
+  the JS number or partial per-edge object. Coordinates, dimensions and pixel thresholds use `Double`.
+  The scroll-area mappings apply only to its part files. CSS-variable and data-attribute exports
+  remain in the shared [Group 2 backlog](../plans/base-ui.md#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
+- All 26 generator tests passed, including fixtures for renamed or added fields, an unresolved
+  constant and an incompatible edge type. A clean `:mui-kotlin:clean build` compiled the library
+  and playground and passed runtime-export verification. All 875 generated files matched the
+  pre-clean SHA-256 manifest. Of the 861 files at the baseline, 846 were identical and 15 changed
+  only the shared namespace KDoc. The module adds 14 files.
+- In Chrome, `#/baseui/scroll-area` mounted and passed 3/3 checks. A scalar threshold of 24 kept
+  edge attributes off at 23 and 24 px and turned them on at 25 px, from both ends of each axis.
+  Switching at (20, 20) to `xStart = 12`, `yStart = 40` turned on only the horizontal start edge.
+  Omitted end thresholds cleared at the end of the scroll range. The typed callback and visible
+  border colors matched the DOM attributes throughout. Arrow Down moved the focused viewport 40 px
+  and advanced the vertical thumb.
+- `#/all` mounted 49 samples. The settled console summary and DOM both reported 200/200 checks,
+  with zero failing checks. Chrome also reported the playground's missing favicon (HTTP 404)
+  and the existing Slider render-callback naming warning.
+- Independent read-only review of the generator, emitted types, sample and verification record
+  finished with zero findings. The next Group 2 module is `otp-field`.
+
+### Recovery on `20c2c489` (2026-11-30)
+
+Restored the generator, tests and sample from the pre-rebase shelf and registered the sample in
+the current playground. All 14 regenerated ScrollArea files matched the SHA-256 manifest from
+the original acceptance. The five files that differed from that manifest were the Meter and
+Progress root types and the Slider, Meter and Progress value helpers. Each matched `20c2c489`
+byte for byte.
+
+The clean build compiled the library and playground. All 30 generator tests and 21 runtime-export
+tests passed, and the two generations produced identical sets of 875 files. In Chrome, ScrollArea
+passed 3/3 checks and reproduced all 16 threshold observations with both scroll axes. The settled
+`#/all` summary and DOM reported 49 samples and 206/206 checks, including Meter (7/7) and Progress
+(11/11). Independent review found no regressions from the rebase.

@@ -6,7 +6,7 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 
 ## Resume here
 
-Status refreshed from git history and generator code on **2026-11-29**.
+Status refreshed from git history and generator code on **2026-11-30**.
 
 - **Completed:** group 1 (Fieldset, Switch, Checkbox, diagnostics) is committed in `32dc8f4a`
   (2026-10-01). The human commit checkpoint has passed.
@@ -19,7 +19,9 @@ Status refreshed from git history and generator code on **2026-11-29**.
 - **Completed since the previous handoff:** typed formatting callbacks (gap 17), `meter`, and
   `progress` are integrated, compiled, browser-verified, and independently reviewed with zero
   findings.
-- **Next task:** integrate `scroll-area` as a separate task, then `otp-field`. See
+- **Completed:** `scroll-area` exposes all six parts, the four `typeof DEFAULT_*` types, and both
+  forms of `overflowEdgeThreshold`. See the [BUI-017 record](../history/base-ui.md#bui-017--scrollarea-2026-11-30).
+- **Next task:** integrate `otp-field`. Check its local `utils/otp.d.ts`, indexed-access props, and invalid/complete event details. See
   [group 2](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
 - **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
   Check installed typings and exports before changing generation; module integration and full API/type
@@ -35,17 +37,17 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** twenty-one modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** twenty-two modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
 `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
-`meter`, and `progress`. All have generated declarations, runtime namespace objects or direct component exports, and samples under
+`meter`, `progress`, and `scroll-area`. All have generated declarations, runtime namespace objects or direct component exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage; the open gaps below affect existing modules as well as future additions.
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Group 1 is committed. Group 2 is active; resume with `scroll-area`, then `otp-field`.
+Group 1 is committed. Group 2 continues with `otp-field`.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -185,7 +187,7 @@ The implementation history below describes the original integration unless it ex
   `createHandle`.) `:mui-kotlin` and `:playground` both green.
 - **Namespace object** — `baseui/Menu.kt`: `external object Menu` under
   `@file:JsModule("@base-ui/react/menu")`, one `val <Alias>: FC<<Part>Props>` per part, synthesized from
-  `index.parts.d.ts`. This is the module's only value export, so it is the only way to reach a part at
+  `index.parts.d.ts`. The public module exposes these parts through its namespace at
   runtime. `Handle` / `createHandle` are not components and have no props type; they are logged and
   recorded in the object's KDoc rather than dropped silently. The namespace name is read from
   `export * as Menu` in `index.d.ts` rather than derived from the module id — `otp-field` exports
@@ -737,8 +739,8 @@ design work until last. This supersedes the earlier recommendation to start with
 `combobox` / `autocomplete` to discover generator defects.
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
-unfinished work in the nine then-enabled modules. Group 1 added three modules. Since then, 12 of the
-planned Group 2 modules have been integrated, leaving 22 of those runtime modules outside the current
+unfinished work in the nine then-enabled modules. Group 1 added three modules. Since then, 13 of the
+planned Group 2 modules have been integrated, leaving 21 of those runtime modules outside the current
 allow-list. Counts describe module integration, not effort or full API completion. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
@@ -746,7 +748,7 @@ passed.
 | Order | Mark                                  | Predictability                                            | Module additions        | Entry condition                                                    |
 |-------|---------------------------------------|-----------------------------------------------------------|-------------------------|--------------------------------------------------------------------|
 | 1     | **DONE — COMMITTED**                  | High; existing compound-component shapes                  | 3 integrated            | Human checkpoint passed in `32dc8f4a`                              |
-| 2     | **IN PROGRESS — AFTER PREREQUISITES** | Medium to high; known, bounded converter work             | 20 planned; 8 remaining | The specific shared fix listed with each batch                     |
+| 2     | **IN PROGRESS — AFTER PREREQUISITES** | Medium to high; known, bounded converter work             | 20 planned; 7 remaining | The specific shared fix listed with each batch                     |
 | 3     | **LATER**                             | Medium; composition and substantial browser verification  | 8                       | Portal/alias support and prerequisite components                   |
 | 4     | **LAST — DESIGN**                     | Low; Kotlin API or conversion strategy still needs design | 6                       | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT**                | Compatibility-dependent final step                        | No new modules          | Coverage, type fidelity, and consumer migration verified           |
@@ -798,9 +800,11 @@ dependencies are satisfied; this group does not require one large generator rewr
       `ProgressRootProps.value` and `getAriaValueText`; sample covers the three statuses and fractional
       progress. Browser checks: `#/baseui/progress` (11/11) and `#/all` (48 samples, 203/203 checks).
       Independent review found zero findings.
-- [ ] `scroll-area`, then `otp-field` — two modules with identifiable local dependencies. Check
-  ScrollArea's `typeof DEFAULT_*` aliases and threshold object, and OTPField's `utils/otp.d.ts`,
-  indexed-access props, and invalid/complete event details. Test scrolling/overflow and input/paste.
+- [x] `scroll-area` (BUI-017) — six parts, four exported `typeof DEFAULT_*` object shapes, and a typed
+  `overflowEdgeThreshold` accepting fractional pixels or a partial per-edge object.
+  [ScrollAreaSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ScrollAreaSample.kt) exercises two-axis scrolling and threshold changes at `#/baseui/scroll-area`.
+- [ ] `otp-field` — inspect `utils/otp.d.ts`, indexed-access props, and invalid/complete event details.
+  Verify input and paste in the playground.
 - [ ] `radio` + `radio-group`, then `toggle` + `toggle-group` — four modules after direct exports.
   Their default/bounded value parameters have precedents in Accordion, but full generic propagation
   remains group 4 work. Inspect callback/array types and keep that limitation explicit.

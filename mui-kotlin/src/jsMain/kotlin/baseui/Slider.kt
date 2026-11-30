@@ -7,7 +7,7 @@ package baseui
 import react.FC
 
 /**
- * `export * as Slider` from `@base-ui/react/slider` — the module's only value export.
+ * `export * as Slider` from `@base-ui/react/slider` — the module's component namespace.
  *
  * The package's `exports` map has no wildcard entry, so a part's own subpath is not importable: this
  * object is the only way to reach a part at runtime.

@@ -88,8 +88,8 @@ private val EXPORT_CLAUSE = Regex("""export\s*\{([^}]*)}\s*from\s*"([^"]*)";""")
  *
  *     export * as Menu from "./index.parts.js";
  *
- * This is the only *value* the module exports (everything else in `index.d.ts` is `export type *`), so
- * it is also the only way to reach a part at runtime — see [baseUiNamespaceObject].
+ * This namespace exports the component parts, even when `index.d.ts` also exposes metadata namespaces,
+ * and is the public way to reach those parts at runtime — see [baseUiNamespaceObject].
  *
  * Read rather than derived from [BaseUiModule.id]: kebab-to-Pascal would give `OtpField` for
  * `otp-field`, whose namespace is actually `OTPField`. `null` for the modules that export their values
@@ -305,7 +305,7 @@ internal fun baseUiNamespaceObject(
     // afterwards.
     return """
 /**
- * `export * as $namespace` from `@base-ui/react/${module.id}` — the module's only value export.
+ * `export * as $namespace` from `@base-ui/react/${module.id}` — the module's component namespace.
  *
  * The package's `exports` map has no wildcard entry, so a part's own subpath is not importable: this
  * object is the only way to reach a part at runtime.$unexposedNote
