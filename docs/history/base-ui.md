@@ -927,7 +927,7 @@ The separator's `data-orientation` is accessible as `SeparatorDataAttributes.ori
 Of the 29 enabled modules, 25 export this metadata. The 101 source files supply 92 public
 data-attribute groups (457 constants) and 11 CSS-variable groups (38 constants), counting
 the two separator aliases. This completes the Group 2 checklist. The next scope decision is
-[Group 3](../plans/base-ui.md#group-3--later-composition-and-interaction-verification).
+[Group 3](../plans/base-ui.md#group-3--composition-and-interaction-verification).
 
 ### Verification of BUI-025
 
@@ -949,3 +949,50 @@ the two separator aliases. This completes the Group 2 checklist. The next scope 
   Neither route logged an application error. The aggregate route emitted the known Slider
   render-callback naming warning (gap 15). Gradle skipped its browser test tasks.
 - Independent read-only review reported zero findings.
+
+## BUI-026 — Dialog (2026-12-01)
+
+Based on `38a671b8` with `@base-ui/react` 1.9.0. The public `@base-ui/react/dialog`
+namespace supplies nine components. Each part's state is a read-only `@JsPlainObject`.
+The eight element-rendering parts have typed state helpers.
+Five data-attribute objects and `DialogPopupCssVariables` expose 20 string constants.
+[Dialog.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/Dialog.kt)
+
+`DialogRootProps.actionsRef` accepts a `RefObject<DialogRootActions>`. Its nullable `current`
+provides `close()` and `unmount()`. The controlled playground form uses `close()` on Save and
+`Dialog.Close` on Cancel. Its status line reports the saved value, open state and close reason.
+[DialogSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DialogSample.kt)
+
+Group 4 retains the generic `Handle` and `createHandle` exports, typed trigger payloads and
+render-function children. The current root accepts ordinary React children. The `modal`,
+popup `initialFocus` and `finalFocus`, and portal `container` unions keep their TypeScript
+signatures as comments on `Any?`. The sample exercises upstream's default modal and focus
+behavior. Change-event details expose `preventUnmountOnClose` and the shared string `reason`.
+
+### Verification of BUI-026
+
+- The nine component bindings and all 20 metadata name/value pairs matched the installed JavaScript
+  exports. The generator verified 11,203 runtime bindings. All 63 generator tests and 21 runtime-export
+  tests passed. The new regression test exercises parent diagnostics when a bodyless props interface
+  precedes an annotated state. An unknown parent is still reported under its actual name.
+- The library, playground and development bundle compiled, and `:mui-kotlin:clean build` passed.
+  Gradle skipped its browser test tasks. Clean generation with IDEA
+  `IU-263.7307.200` reproduced all 1,024 paths and SHA-256 hashes. A diff against the candidate
+  in a temporary Git index was empty. All 1,000 files from `38a671b8` matched byte-for-byte. The
+  24 additions belong to Dialog.
+- In Chrome at `#/baseui/dialog`, Enter opened a portal with the accessible name “Edit display name”
+  and the description supplied by `Dialog.Description`. Focus moved to the name field. Tab cycled
+  through the field, Cancel and Save. Shift+Tab cycled in reverse. The background was hidden from
+  the accessibility tree while the popup was open.
+- Cancel (`close-press`), Escape (`escape-key`) and a pointer click on the backdrop (`outside-press`)
+  discarded edits. Reopening the dialog showed the saved name each time. Save used the typed root
+  action (`imperative-action`) and preserved the edit. All four paths unmounted the popup,
+  restored background accessibility and returned focus to the trigger.
+- The Dialog sample passed 1/1. On `#/all`, the DOM and settled console summary agreed on 56 mounted
+  samples and 257/257 passing checks. Neither route logged an application error. The aggregate
+  route emitted the known Slider render-callback warning (gap 15). A fresh browser profile requested
+  the playground's missing favicon (HTTP 404). Vite reoptimized dependencies on its first load
+  and the Dialog console was clear on reload.
+- Independent review identified mutable state declarations. After regeneration the reviewer
+  confirmed that all nine states use `@JsPlainObject` with read-only properties and reported
+  zero outstanding findings.

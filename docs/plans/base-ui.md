@@ -38,11 +38,13 @@ Status refreshed from git history and generator code on **2026-12-01**.
   See the [acceptance record](../history/base-ui.md#bui-023--menu-click-events-and-aria-value-text-2026-12-01).
 - **Committed in `cf2c584d`:** the two Slider thumb ARIA callbacks and the Menu filter each have one nullable function
   wrapper (gap 18). See the [acceptance record](../history/base-ui.md#bui-024--slider-thumb-callback-nullability-2026-12-01).
-- **BUI-025 completes Group 2.** The enabled subpaths expose 103 Kotlin objects with 495 string
+- **Committed in `ff66719e`:** BUI-025 completed Group 2. The 29 subpaths enabled at that point expose 103 Kotlin objects with 495 string
   constants for data attributes and CSS variables. See the [acceptance record](../history/base-ui.md#bui-025--data-attribute-and-css-variable-constants-2026-12-01).
-- **Next decision:** agree the scope of [Group 3](#group-3--later-composition-and-interaction-verification).
-  Its first module is `dialog`, which supplies parts for `alert-dialog` and the handle used by `drawer`.
-  Groups 1 and 2 exhaust the approved cycle. The allow-list covers 29 of 43 runtime modules.
+- **Group 3 started with `dialog` (BUI-026).** All nine component parts and the root actions ref are
+  available. The allow-list covers **30 of 43 runtime modules**.
+  [Dialog acceptance record](../history/base-ui.md#bui-026--dialog-2026-12-01).
+- **Next module:** `alert-dialog` reuses Dialog parts. Check its transitive props, focus return and
+  dismissal policy. Follow with `drawer` and its gestures. [Group 3](#group-3--composition-and-interaction-verification).
 - **Acceptance:** inspect new and existing output, compile library/playground, reproduce a clean
   generation, verify affected samples and `#/all` in a browser, and obtain independent review under
   the [execution protocol](#approved-execution-protocol). Append new evidence to the log.
@@ -54,11 +56,11 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** twenty-nine modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** thirty modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
 `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
 `meter`, `progress`, `scroll-area`, `otp-field`, `radio`, `radio-group`, `toggle`, `toggle-group`,
-`direction-provider`, and `unstable-use-media-query`. All have generated declarations, public runtime exports, and samples under
+`direction-provider`, `unstable-use-media-query`, and `dialog`. All have generated declarations, public runtime exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage; the open gaps below affect existing modules as well as future additions.
@@ -103,6 +105,7 @@ enabled modules.
 | `toggle-group` | Direct component `ToggleGroup` | [ToggleGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToggleGroupSample.kt) | `#/baseui/toggle-group` |
 | `direction-provider` | Direct `DirectionProvider` and `useDirection()` | [DirectionProviderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DirectionProviderSample.kt) | `#/baseui/direction-provider` |
 | `unstable-use-media-query` | Direct `useMediaQuery(query, options)` | [UseMediaQuerySample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/UseMediaQuerySample.kt) | `#/baseui/use-media-query` |
+| `dialog` | 9 components and typed root actions | [DialogSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DialogSample.kt) | `#/baseui/dialog` |
 
 Browser observations in "Done" are records from the implementation work. The 2026-10-01 toolchain
 update also has a separate browser smoke-test record below, including NumberField and Toast.
@@ -739,10 +742,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
   `declare class` converts to an empty body.
 - Callable interfaces (`export interface MenuTrigger { <Payload>(props): JSX.Element }`) are dropped:
   they type the component value, which the namespace object expresses as `FC<…Props>` instead.
-- Non-component exports still need broader support: `Menu.Handle` / `Menu.createHandle`, and exports
-  in modules still to come, such as `Dialog.Handle`, `Combobox.useFilter` / `useFilteredItems`, and
-  `useDirection`. These are classes or hook/factory functions rather than component values.
-  Toast's two manager functions are now explicit supported exceptions. `baseUiNamespaceObject`
+- Menu and Dialog omit `Handle` and `createHandle`. The future Combobox module also exports
+  namespace hooks such as `useFilter` and `useFilteredItems`. Group 4 covers these classes and
+  functions. Direct hooks such as `useDirection` are supported, as are Toast's two manager functions. `baseUiNamespaceObject`
   detects unsupported bindings, logs them, and records omissions in KDoc; supported Toast methods
   are now classified before logging (group 1).
 
@@ -750,8 +752,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 
 ### Approved execution protocol
 
-The current implementation cycle is limited to **groups 1 and 2**. Groups 3–5 require a separate
-scope decision; do not pull their design work forward without discussing the concrete dependency.
+Groups 1 and 2 are complete. The first approved Group 3 task is `dialog`. Scope subsequent
+integrations one module at a time. Groups 4 and 5 require a separate scope decision.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
@@ -767,8 +769,8 @@ Existing completed work in this backlog stays completed when the dependency vers
   hashes against the prepared candidate, not HEAD, which legitimately lacks the new declarations.
 - Track **integrated** and **API complete** separately. Previously listed shared limitations may
   remain open; new type losses or exceptions require explicit assessment and are not silently accepted.
-- **Human checkpoints:** Group 1 was committed in `32dc8f4a`. BUI-025 completes the Group 2
-  checklist and is ready for human verification and commit. Staging and commits require human authorization.
+- **Human checkpoints:** Group 1 was committed in `32dc8f4a` and Group 2 was completed in
+  `ff66719e`. Staging and commits require human authorization.
 
 Task briefs, acceptance evidence, review results, and handoffs live in
 [Base UI acceptance log](../history/base-ui.md).
@@ -778,8 +780,8 @@ design work until last. This supersedes the earlier recommendation to start with
 `combobox` / `autocomplete` to discover generator defects.
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
-unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules have been integrated. The current allow-list covers 29 of the
-43 runtime modules, leaving 14 in Groups 3 and 4. Counts describe module integration, not effort or full API completion. Classification
+unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules and the first Group 3 module have been integrated. The current allow-list covers 30 of the
+43 runtime modules, leaving 13 in Groups 3 and 4. Counts describe module integration, not effort or full API completion. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
 
@@ -787,7 +789,7 @@ passed.
 |-------|---------------------------------------|-----------------------------------------------------------|-------------------------|--------------------------------------------------------------------|
 | 1     | **DONE — COMMITTED**                  | High; existing compound-component shapes                  | 3 integrated            | Human checkpoint passed in `32dc8f4a`                              |
 | 2     | **DONE**                              | Medium to high; known, bounded converter work             | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
-| 3     | **LATER**                             | Medium; composition and substantial browser verification  | 8                       | Portal/alias support and prerequisite components                   |
+| 3     | **IN PROGRESS**                       | Medium; composition and substantial browser verification  | 1 integrated; 7 remaining | Portal/alias support and prerequisite components                   |
 | 4     | **LAST — DESIGN**                     | Low; Kotlin API or conversion strategy still needs design | 6                       | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT**                | Compatibility-dependent final step                        | No new modules          | Coverage, type fidelity, and consumer migration verified           |
 
@@ -871,14 +873,17 @@ All 20 planned module integrations and the bounded generator changes are complet
   upstream member names and literals, e.g. `TabsTabDataAttributes.active` and
   `TabsIndicatorCssVariables.activeTabWidth`. [BUI-025](../history/base-ui.md#bui-025--data-attribute-and-css-variable-constants-2026-12-01).
 
-### Group 3 — LATER: composition and interaction verification
+### Group 3 — Composition and interaction verification
 
 These eight module integrations mostly reuse existing component shapes, but their parts, focus,
 portals, and event flows have to work together. A successful compilation is only one check.
 
-- [ ] `dialog`, then `alert-dialog` and `drawer` — three modules. AlertDialog inherits/re-exports
-  Dialog parts; Drawer also reuses Dialog's handle. Verify focus return, dismissal, modal behavior,
-  and Drawer gestures. Generic payloads and full handles remain group 4 work.
+- [x] `dialog` exposes all nine component parts. The controlled sample exercises modal focus and dismissal.
+  The mixed unions for `modal`, `initialFocus`, `finalFocus`, and the portal container retain their
+  TypeScript in `Any?` comments. Generic payloads, render-function children and handles remain Group 4
+  work. [BUI-026](../history/base-ui.md#bui-026--dialog-2026-12-01).
+- [ ] `alert-dialog`, then `drawer`. AlertDialog inherits and re-exports Dialog parts. Drawer also
+  reuses Dialog's handle. Verify modal focus and dismissal for both modules, and gestures for Drawer.
 - [ ] `popover`, `tooltip`, and `preview-card` — three modules after the portal work in group 2.
   Verify anchoring, collisions, focus/hover behavior, and transitions. Inspect Popover's heading-tag
   union and Tooltip's `Omit` positioning parent. Their handle APIs remain in group 4.

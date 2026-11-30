@@ -147,6 +147,7 @@ val samples: List<Sample> = listOf(
     ToggleGroupSample,
     DirectionProviderSample,
     UseMediaQuerySample,
+    DialogSample,
 
     // pickers
     PickersClassesSample,

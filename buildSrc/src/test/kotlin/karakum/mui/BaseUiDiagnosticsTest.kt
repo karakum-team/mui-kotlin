@@ -9,6 +9,23 @@ import kotlin.test.assertTrue
 
 class BaseUiDiagnosticsTest {
     @Test
+    fun bodylessPropsParentsEndBeforeTheNextStateAnnotation() {
+        val body = """
+            external interface DialogCloseProps:
+            NativeButtonProps,
+            BaseUiButtonProps
+
+            @JsPlainObject
+            external interface DialogCloseState {
+                val disabled: Boolean
+            }
+        """.trimIndent()
+
+        assertEquals(emptyList(), unresolvedParents(listOf(body), setOf("NativeButtonProps", "BaseUiButtonProps")))
+        assertEquals(listOf("BaseUiButtonProps"), unresolvedParents(listOf(body), setOf("NativeButtonProps")))
+    }
+
+    @Test
     fun ignoresCommentsLiteralsAndDeclarationNames() {
         val stubs = """
             /** [Unused] and [Generic] are only documentation links. */

@@ -1129,6 +1129,7 @@ internal fun unresolvedParents(
             .mapNotNull { declaration ->
                 declaration
                     .substringBefore("{")
+                    .substringBefore("\n@") // A bodyless interface may be followed by an annotated state.
                     .substringAfter(':', "")
                     .takeIf { it.isNotBlank() }
             }

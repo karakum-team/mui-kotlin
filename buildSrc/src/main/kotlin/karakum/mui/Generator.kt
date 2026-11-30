@@ -1582,6 +1582,7 @@ private val BASE_UI_MODULES = setOf(
     "toggle-group",
     "direction-provider",
     "unstable-use-media-query",
+    "dialog",
 )
 
 /**
@@ -1658,6 +1659,7 @@ private val BASE_UI_KNOWN_TYPES = mapOf(
     "UseAnchorPositioningSharedParameters['side']" to "Side",
     "UseAnchorPositioningSharedParameters['align']" to "Align",
     "React.HTMLAttributes<Element>['id']" to "String?",
+    "React.RefObject<DialogRootActions | null>" to "react.RefObject<DialogRootActions>",
     "React.Dispatch<React.SetStateAction<string | null | undefined>>" to "react.StateSetter<String?>",
     // Both manager variants now accept either an options object or an updater. Keep them callable,
     // with overloads mirroring React's StateSetter, instead of widening the whole function to Any.
@@ -1863,7 +1865,9 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val scrollAreaParts = modules.singleOrNull { it.id == "scroll-area" }?.parts.orEmpty()
     val scrollAreaFiles = scrollAreaParts.mapTo(mutableSetOf()) { it.file }
     val scrollAreaRoot = scrollAreaParts.singleOrNull { it.declaredName == "ScrollAreaRoot" }?.file
-    val scrollAreaStates = scrollAreaParts.mapTo(mutableSetOf()) { "${it.declaredName}State" }
+    val plainPartStates = modules.filter { it.id == "scroll-area" || it.id == "dialog" }
+        .flatMap { it.parts }
+        .mapTo(mutableSetOf()) { "${it.declaredName}State" }
     val reasonParts = typesDir.resolve("internals/reason-parts.d.ts").readText()
 
     val bodiesByFile = mutableMapOf<File, String>()
@@ -1882,7 +1886,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             outputName = entryNames[file],
             knownTypes = baseUiKnownTypes + localTypes,
             jsPlainObject = { name ->
-                (file in scrollAreaFiles && (name in scrollAreaStates || name in BASE_UI_SCROLL_AREA_PLAIN_OBJECT_TYPES)) ||
+                name in plainPartStates ||
+                        (file in scrollAreaFiles && name in BASE_UI_SCROLL_AREA_PLAIN_OBJECT_TYPES) ||
                         (file == mediaQueryEntry && name in setOf("UseMediaQueryOptions", "UseMediaQueryResult", "UseMediaQueryState")) ||
                         name == "DirectionProviderState"
             },
