@@ -27,6 +27,7 @@ Before starting work, read and apply every rule whose condition matches the task
 | Preparing a commit message or a ready-to-use commit summary | [Commit messages](.agents/rules/commit-messages.md) |
 | Changing generator code, generated declarations or playground code, or running browser verification | [Generator verification](.agents/rules/generator-verification.md) |
 | Transferring generated declarations to a fork or preparing upstream PRs | [kotlin-wrappers transfer](.agents/rules/kotlin-wrappers-transfer.md) |
+| Running in the Air environment (`AIR_*` environment variables or an `air/<session>` branch) | [Air environment](.agents/rules/air-environment.md) |
 
 ---
 
@@ -66,6 +67,8 @@ following git workflow:
   project successfully, and request the human to verify and perform the commit (s). This allows human supervision over
   all generated and modified files before they are finalized.
 * For `kotlin-wrappers` transfers: **never push**; the human pushes and opens the PRs.
+* In the Air environment, the environment itself commits and pushes the working tree after every turn; this is not a
+  human commit. Follow the [Air environment](.agents/rules/air-environment.md) rule.
 
 ---
 
