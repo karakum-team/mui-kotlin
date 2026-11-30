@@ -311,6 +311,7 @@ internal fun convertDefinitions(
         definitionFile.name.substringBefore("."))
         .removeSuffix("Props")
 
+    val slotExtensions = mutableListOf<String>()
     val (content, defaultUnions) = definitionFile.readText()
         .replace("\r\n", "\n")
         // Ensure a trailing newline. Body extractors cut the last member at the `;\n}\n` boundary;
@@ -355,6 +356,11 @@ internal fun convertDefinitions(
         // MUI v6 wraps StandardProps in Omit for some components (Dialog, etc.) — unwrap.
         // `(?<!\w)` so we don't accidentally chew inside `DistributiveOmit<…>`.
         .replace(Regex("""(?<!\w)Omit<\s*(StandardProps<\w+>)\s*,[^<>]*>"""), "$1")
+        // Both owner states omit the slots from their component's props but retain its required open flag.
+        .replace(
+            Regex("""export interface (Menu|Popover)OwnerState extends Omit<\1Props, 'slots' \| 'slotProps'> \{\}"""),
+            "export interface $1OwnerState {\n  open: boolean;\n}",
+        )
         // Generic Omit<SimpleType, 'a' | 'b'> → SimpleType (used in StepIcon's extends list).
         .replace(Regex("""(?<!\w)Omit<\s*(\w+)\s*,\s*'[^']+(?:'\s*\|\s*'[^']+)*'\s*>"""), "$1")
         // MUI v6 uses DistributiveOmit (from @mui/types) for some `extends` clauses.
@@ -375,7 +381,7 @@ internal fun convertDefinitions(
         // and then `extends ..., XxxSlotsAndSlotProps`. Convert the type alias to a real
         // interface so the generator emits `slots?: XxxSlots` and `slotProps?: ...` fields.
         // Inner SlotProps typing is collapsed to `any` for now (see docs/plans/generator.md).
-        .convertSlotsAndSlotPropsAliases()
+        .convertSlotsAndSlotPropsAliases(slotExtensions)
         // AutocompleteOwnerState is a type alias `= AutocompleteProps<...>;` in the version
         // the generator processes (intersection body is absent). Convert it to an interface
         // so findAdditionalProps picks it up with the correct parent type.
@@ -498,7 +504,7 @@ internal fun convertDefinitions(
 
     return ConversionResult(
         main = mainContent,
-        extensions = enums + functionInterfaces,
+        extensions = enums + functionInterfaces + slotExtensions,
     )
 }
 
@@ -567,7 +573,7 @@ private fun String.removeInlineClasses(): String =
  * so the generator's findAdditionalProps emits `slots`/`slotProps` fields on every component that
  * extends this interface. Inner SlotProps typing is collapsed to `any` for now.
  */
-private fun String.convertSlotsAndSlotPropsAliases(): String {
+private fun String.convertSlotsAndSlotPropsAliases(slotExtensions: MutableList<String>): String {
     // v9 parameterizes many `XxxSlotsAndSlotProps<…>` aliases (e.g. ListItemText, CardHeader). Strip the
     // generic param block from the alias name and from `extends` references so the marker-based converter
     // below still recognizes `XxxSlotsAndSlotProps = CreateSlotsAndSlotProps<…>` and emits the named
@@ -579,7 +585,7 @@ private fun String.convertSlotsAndSlotPropsAliases(): String {
         Regex("""(\A|\n)type (\w+SlotsAndSlotProps\s*=\s*CreateSlotsAndSlotProps)"""),
         "$1export type $2"
     )
-    return normalized.convertExportSlotsAndSlotPropsAliases()
+    return normalized.convertExportSlotsAndSlotPropsAliases(slotExtensions)
 }
 
 // Remove the generic type-param block that v9 added after `XxxSlotsAndSlotProps` (both the alias
@@ -650,7 +656,7 @@ private fun topLevelCommaSplit(s: String): List<String> {
     return parts
 }
 
-private fun String.convertExportSlotsAndSlotPropsAliases(): String {
+private fun String.convertExportSlotsAndSlotPropsAliases(slotExtensions: MutableList<String>): String {
     val prefix = "export type "
     val marker = "SlotsAndSlotProps = CreateSlotsAndSlotProps<"
 
@@ -763,6 +769,24 @@ private fun String.convertExportSlotsAndSlotPropsAliases(): String {
                     result.append("  /** TS: ").append(safe).append(" */\n")
                 }
                 val mapped = mapSlotPropsToKotlin(tsType)
+                if (memberName == "transition" && mapped == "TransitionProps" &&
+                    componentName in setOf("Menu", "Popover") && tsType.startsWith("SlotComponentProps<") &&
+                    tsType.substringAfterLast(',').removeSuffix(">").trim() == "${componentName}OwnerState"
+                ) {
+                    // Keep direct assignment of both upstream forms source-compatible. The overloads
+                    // also let Kotlin infer the component-specific owner state and check the result.
+                    result.append("  transition?: any;\n")
+                    slotExtensions += """
+                        fun $slotPropsInterfaceName.transition(props: $TRANSITION_PROPS) {
+                            transition = props
+                        }
+
+                        fun $slotPropsInterfaceName.transition(resolve: (${componentName}OwnerState) -> $TRANSITION_PROPS) {
+                            transition = resolve
+                        }
+                    """.trimIndent()
+                    continue
+                }
                 result.append("  ").append(memberName).append("?: ").append(mapped ?: "any").append(";\n")
             }
             result.append("}\n")
@@ -972,7 +996,12 @@ private fun String.convertIntersectionAliases(): String {
  */
 private fun mapSlotPropsToKotlin(tsType: String): String? {
     if (tsType.isEmpty()) return null
-    val normalized = tsType.lineSequence().joinToString(" ") { it.trim() }
+
+    // Menu and Popover put a standalone line comment before the first SlotComponentProps argument.
+    val normalized = tsType.lineSequence()
+        .map { it.trim() }
+        .filterNot { it.startsWith("//") }
+        .joinToString(" ")
 
     Regex("""^Slot(?:Component)?Props<\s*'(\w+)'\s*,""").find(normalized)?.let { m ->
         return TAG_TO_HTML_ATTRS_TS[m.groupValues[1]]
@@ -1193,7 +1222,10 @@ private fun findProps(
     val body = if (source.startsWith("}"))
         ""
     else
-        convertMembers(membersContent, knownTypes, nullableUndefined = nullableUndefined)
+        fixTransitionOverrides(
+            parentType,
+            convertMembers(membersContent, knownTypes, nullableUndefined = nullableUndefined),
+        )
 
     val declaration = props(
         propsName = propsDeclaration,
@@ -1600,6 +1632,8 @@ private fun findAdditionalProps(
             "RichTreeViewPropsBase",
                 -> propsBody = propsBody.replace("override var sx:", "var sx:")
         }
+
+        propsBody = fixTransitionOverrides(parentType, propsBody)
 
         if (parentType != null && ("mui.system.Theme" in parentType || "BaseTheme" in parentType)) {
             propsBody = sequenceOf(

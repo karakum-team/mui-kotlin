@@ -967,3 +967,30 @@ before merging PR #2927) until a cross-wrapper union mechanism exists in `kotlin
 - **Verification:** two clean runs of `./gradlew :mui-kotlin:clean build :playground:compileKotlinJs` passed with 0
   errors and 21/21 `testRuntimeExports` tests, producing byte-for-byte identical output across all **778** generated
   files (`shasum -a 256` matched with empty `diff -u`).
+
+## Material transition props — kotlin-wrappers #1412 (2026-12-01)
+
+Reapplied [kotlin-wrappers#1412](https://github.com/JetBrains/kotlin-wrappers/issues/1412) on `8f6b9ba4`
+with `@mui/material` 9.6.0. The generator template fills in `TransitionProps` from `transitions/types.d.ts`,
+including all six lifecycle callbacks, mount flags, and a typed `addEndListener`. Collapse, Fade, Grow, Slide,
+and Zoom override the members they redeclare. `SlideProps.in` is `Boolean?`.
+
+Menu and Popover declare their transition slot as an object or a function of the component's owner state.
+The generator retains `transition: Any?` for direct assignment of either form. It also emits typed
+`transition(props)` and `transition { state -> … }` overloads. The resolver receives `MenuOwnerState`
+or `PopoverOwnerState` and can read the required `open` flag.
+
+`timeout` and `easing` retain their scalar-or-object `Any?` signatures. The object forms have named
+`@JsPlainObject` types, with `Double` durations to accept fractional milliseconds. `transitionDuration` keeps
+its existing fallback. DOM attributes inherited through `React.HTMLAttributes<HTMLElement>` and the distinct
+Material `TransitionStatus` union used by `CollapseOwnerState.state` remain outside this fix.
+
+The [`#/material/transition-props` sample](../../playground/src/jsMain/kotlin/playground/samples/material/TransitionPropsSample.kt)
+exercises enter and exit callbacks, deferred mounting, custom completion, Tooltip and Accordion transition slots,
+and item removal after `onExited`. For Menu and Popover it renders both slot forms and checks the value the
+transition component receives. Each resolver reads `ownerState.open` on its closed component.
+
+The clean library and playground build passed with 53 generator tests and 21 runtime-export tests. A second
+generation reproduced all 897 Kotlin files byte-for-byte. In Chrome, the sample passed its seven mounting
+and slot checks and the interactive exit, timing, and callback checks. The `#/all` route passed 256/256 checks
+across 55 samples. The browser also reported a missing favicon and the existing Base UI Slider render warning.

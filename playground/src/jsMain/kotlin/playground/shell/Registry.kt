@@ -99,6 +99,7 @@ val samples: List<Sample> = listOf(
     ThemeFocusVisibleSample,
     ThemeTypingSample,
     TooltipPlacementSample,
+    TransitionPropsSample,
     MaterialV9Sample,
     RuntimeImportsSample,
 

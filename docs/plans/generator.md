@@ -53,6 +53,12 @@ Base UI module work has its own [canonical plan](base-ui.md).
   unchanged; no fork compilation, builds or tests were run.
   [Fork handoff](../history/mui-v6.md#spacing-fork-handoff--pr-2922-2026-11-09).
   Next step: human review, commit and push of that one-file diff to update PR #2922.
+- **Material transitions ([#1412](https://github.com/JetBrains/kotlin-wrappers/issues/1412), 2026-12-01):**
+  `TransitionProps` exposes lifecycle callbacks, mount flags, and timing options on Material transitions and their
+  slots. Menu and Popover accept direct assignment of a transition props object or an owner-state function.
+  Their `transition(...)` overloads check both forms and infer the component's owner state. The
+  [MUI v9 record](../history/mui-v9.md#material-transition-props--kotlin-wrappers-1412-2026-12-01) lists the
+  remaining typing gaps.
 - **Next step:** select the item requested by the user and recheck it against the current generator and installed
   upstream `.d.ts` / runtime exports. If continuing this backlog without a selected item, first assess the bounded
   `createColorScheme` binding described below, then implement it as a separate task if still missing.

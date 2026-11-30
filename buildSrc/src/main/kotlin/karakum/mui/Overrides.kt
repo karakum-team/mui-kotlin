@@ -30,7 +30,8 @@ private fun String.overrideOwnSlots(
         "Dialog" -> setOf("ariaDescribedBy", "ariaLabelledBy", "ariaModal", "classes", "role")
         "Drawer" -> setOf("classes", "open")
         "Menu" -> setOf("anchorEl", "autoFocus", "classes", "onClose", "open", "transitionDuration")
-        "OutlinedInput", "Popover" -> setOf("classes")
+        "OutlinedInput" -> setOf("classes")
+        "Popover" -> setOf("classes", "open")
         "Radio" -> setOf("checkedIcon", "classes", "disabled", "icon")
         "SwipeableDrawer" -> setOf("onClose")
         "Switch" -> setOf("checkedIcon", "classes", "disabled", "icon", "value")
@@ -156,7 +157,6 @@ private fun fixComponentOverrides(
             -> content
             .override("container")
             .override("onClose")
-            .override("open")
 
         "ToggleButton",
             -> content
@@ -315,6 +315,40 @@ private fun String.extendSystemThemeMarker(
     marker: String = name,
 ): String =
     replace("external interface $name {", "external interface $name : mui.system.$marker {")
+
+// CollapseProps inherits TransitionProps alongside StandardProps and other parents.
+internal fun fixTransitionOverrides(
+    parentType: String?,
+    body: String,
+): String {
+    if (parentType == null || TRANSITION_PROPS !in parentType)
+        return body
+
+    return TRANSITION_MEMBERS.fold(body) { acc, propName ->
+        acc.override(propName)
+    }
+}
+
+internal const val TRANSITION_PROPS = "mui.material.transitions.TransitionProps"
+
+private val TRANSITION_MEMBERS = listOf(
+    "addEndListener",
+    "appear",
+    "disablePrefersReducedMotion",
+    "easing",
+    "enter",
+    "exit",
+    "`in`",
+    "mountOnEnter",
+    "onEnter",
+    "onEntered",
+    "onEntering",
+    "onExit",
+    "onExited",
+    "onExiting",
+    "timeout",
+    "unmountOnExit",
+)
 
 private fun String.override(
     name: String,
