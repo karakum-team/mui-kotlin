@@ -873,3 +873,41 @@ Based on `e7449aed` with `@base-ui/react` 1.9.0. The Base UI type map resolves t
   playground's missing favicon (HTTP 404). The Menu console was clear on reload. Slider and `#/all`
   each showed the previously recorded Slider render-callback naming warning.
 - Independent read-only review reported zero findings.
+
+## BUI-024 — Slider thumb callback nullability (2026-12-01)
+
+Based on `8f6b9ba4` with `@base-ui/react` 1.9.0. Each of the two optional callbacks in
+`slider/thumb/SliderThumb.d.ts` can be `null` or `undefined`. A supplied callback returns a string.
+The generated [SliderThumbProps](../../mui-kotlin/src/jsMain/kotlin/baseui/SliderThumb.kt) now declares
+
+```kotlin
+var getAriaLabel: ((index: Number) -> String)?
+var getAriaValueText: ((formattedValue: String, value: Number, index: Number) -> String)?
+```
+
+`MemberConverter` checks whether the parentheses before a trailing `?` enclose the whole function.
+This also handles optional callbacks with nullable returns, such as `((index: Number) -> String?)?`.
+The same correction applies to the `filter` callback declared in `menu/filter-provider/MenuFilterProviderOptions.d.ts`.
+Its generated type is `((text: String, query: String) -> Boolean)?`.
+The [regression tests](../../buildSrc/src/test/kotlin/karakum/mui/BaseUiUndefinedPropertiesTest.kt)
+cover all three upstream signatures, optional and required callbacks, and an alias for a callback
+that returns a nullable function.
+
+### Verification of BUI-024
+
+- Both Kotlin/JS compile tasks, the playground development bundle and `:mui-kotlin:clean build`
+  succeeded. All 55 generator tests and 21 runtime-export tests passed. The generator verified
+  11,202 runtime bindings.
+- Clean generation with IDEA `IU-263.7307.200` reproduced all 897 file paths and SHA-256 hashes.
+  Comparing the clean tree with the candidate in a temporary Git index returned an empty diff.
+  Against `8f6b9ba4`, only the three callback signatures above changed. The other 895 files
+  matched byte-for-byte.
+- In Chrome at `#/baseui/slider`, the range inputs had the labels `Range start (0)` and
+  `Range end (1)`. ArrowUp on the first thumb changed its value from 20 to 21 and its
+  `aria-valuetext` from `From 20` to `From 21`. The second thumb used the default `70 end range`.
+- At `#/baseui/menu`, the existing sample exercised the default filter. Typing `Shuffle` left one
+  item, an unmatched query displayed `No items found`, and the Clear button restored all nine items.
+- On `#/all`, the console and `#all-summary` agreed on 54 mounted samples and 249/249 passing checks.
+  All three routes had zero failing checks and no console errors. Slider and `#/all` each emitted the
+  known render-callback naming warning (gap 15). Gradle skipped its browser test tasks.
+- Independent read-only review reported zero findings.

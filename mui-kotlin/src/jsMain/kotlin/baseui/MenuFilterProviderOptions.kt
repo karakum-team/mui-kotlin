@@ -14,7 +14,7 @@ external interface MenuFilterProviderOptions {
      * By default, items match when they contain the query, ignoring case, accents, and punctuation.
      * Pass `null` when rendering filtered items yourself.
      */
-    var filter: (((text: String, query: String) -> Boolean)?)?
+    var filter: ((text: String, query: String) -> Boolean)?
 
     /**
      * Whether filtering highlights the first matching item automatically.

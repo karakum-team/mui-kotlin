@@ -64,6 +64,71 @@ class BaseUiUndefinedPropertiesTest {
     }
 
     @Test
+    fun keepsSliderThumbCallbacksNullableOnlyOnce() {
+        val result = convert(
+            "SliderThumb",
+            """
+            export interface SliderThumbProps {
+              getAriaLabel?: ((index: number) => string) | null | undefined;
+              getAriaValueText?: ((formattedValue: string, value: number, index: number) => string) | null | undefined;
+            }
+            """,
+        )
+
+        assertEquals(
+            listOf(
+                "var getAriaLabel: ((index: Number)->String)?",
+                "var getAriaValueText: ((formattedValue: String, value: Number, index: Number)->String)?",
+            ),
+            result.main.lines().map(String::trim).filter { it.startsWith("var ") },
+        )
+    }
+
+    @Test
+    fun distinguishesNullableCallbacksFromNullableResultsForOptionalAndRequiredMembers() {
+        val result = convert(
+            "Callbacks",
+            """
+            export interface CallbacksProps {
+              filter?: ((text: string, query: string) => boolean) | null | undefined;
+              optionalResult?: (index: number) => string | null;
+              optionalBoth?: ((index: number) => string | null) | null | undefined;
+              requiredCallback: ((index: number) => string) | null | undefined;
+              requiredResult: (index: number) => string | null;
+              requiredBoth: ((index: number) => string | null) | null | undefined;
+              optionalCallbackAlias?: NullableCallback | undefined;
+              optionalResultAlias?: NullableResult | undefined;
+              optionalFunctionResultAlias?: NullableFunctionResult | undefined;
+              requiredCallbackAlias: NullableCallback | undefined;
+              requiredResultAlias: NullableResult | undefined;
+            }
+            """,
+            knownTypes = mapOf(
+                "NullableCallback" to "((index: Number) -> String)?",
+                "NullableResult" to "(index: Number) -> String?",
+                "NullableFunctionResult" to "(index: Number) -> (() -> String)?",
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                "var filter: ((text: String, query: String)->Boolean)?",
+                "var optionalResult: ((index: Number)->String?)?",
+                "var optionalBoth: ((index: Number)->String?)?",
+                "var requiredCallback: ((index: Number)->String)?",
+                "var requiredResult: (index: Number)->String?",
+                "var requiredBoth: ((index: Number)->String?)?",
+                "var optionalCallbackAlias: ((index: Number) -> String)?",
+                "var optionalResultAlias: ((index: Number) -> String?)?",
+                "var optionalFunctionResultAlias: ((index: Number) -> (() -> String)?)?",
+                "var requiredCallbackAlias: ((index: Number) -> String)?",
+                "var requiredResultAlias: ((index: Number) -> String?)?",
+            ),
+            result.main.lines().map(String::trim).filter { it.startsWith("var ") },
+        )
+    }
+
+    @Test
     fun handlesParsedMembersWithInlineSemicolonsAndMultilineFormatting() {
         val result = convert(
             "Formatting",

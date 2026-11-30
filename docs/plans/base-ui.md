@@ -34,12 +34,12 @@ Status refreshed from git history and generator code on **2026-12-01**.
   20 planned Group 2 module integrations. See the [acceptance record](../history/base-ui.md#bui-021--directionprovider-and-usemediaquery-2026-12-01).
 - **Committed in `e7449aed`:** required Base UI properties with an explicit `T | undefined` union now expose
   nullable Kotlin values (gap 3). See the [acceptance record](../history/base-ui.md#bui-022--required-properties-with-undefined-2026-12-01).
-- **BUI-023:** Menu item click handlers and ARIA value text now retain their types (gap 10).
+- **Committed in `8f6b9ba4`:** Menu item click handlers and ARIA value text retain their types (gap 10).
   See the [acceptance record](../history/base-ui.md#bui-023--menu-click-events-and-aria-value-text-2026-12-01).
-- **Next task:** remove the extra nullable wrapper on `SliderThumbProps.getAriaLabel` and
-  `getAriaValueText` (gap 18), preserving the distinction between a nullable function and a
-  nullable return type. Data-attribute and CSS-variable constants also remain in the
-  [Group 2 backlog](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
+- **BUI-024:** the two Slider thumb ARIA callbacks and the Menu filter each have one nullable function
+  wrapper (gap 18). See the [acceptance record](../history/base-ui.md#bui-024--slider-thumb-callback-nullability-2026-12-01).
+- **Next task:** generate Kotlin constants for data attributes and CSS variables from the upstream
+  string enums. This is the last open [Group 2 item](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
 - **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
   Check installed typings and exports before changing generation; module integration and full API/type
   coverage remain separate milestones.
@@ -65,7 +65,7 @@ API or type coverage; the open gaps below affect existing modules as well as fut
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Group 1 is committed. The remaining Group 2 work covers type fidelity and generated constants.
+Group 1 is committed. The remaining Group 2 work covers generated constants.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -676,16 +676,11 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
     callback status. `#/all` mounted 46 samples at the time of the Slider integration with `185/185 PASS`.
     Meter and Progress integrations are recorded in Group 2 below. This closes the mapped helper
     coverage for those modules, while the general function-type parser remains group 4 work.
-18. **`T | null | undefined` on a function type yields a doubly-nullable type.**
-   `SliderThumbProps.getAriaLabel` and `.getAriaValueText` come out
-   `(((index: Number) -> String)?)?` — the `| null` branch in `KotlinType` makes it nullable and
-   `MemberConverter`'s optional-member handling wraps it again. Cosmetic (`(A?)?` is `A?`) and the only
-   two occurrences in the tree, but it will be ported downstream as written.
-
-   The obvious fix is not right: moving `type.endsWith("?")` above the `type.startsWith("(")` branch in
-   `MemberConverter.convertProperty` would also stop wrapping a function type whose *return* is nullable
-   (`(a: X) -> Y?`), turning a nullable property into a non-null one. Telling the two apart needs the
-   paren structure, not the last character.
+18. **Resolved in BUI-024.** Optional callbacks retain a single nullable function wrapper.
+   `SliderThumbProps.getAriaLabel` and `getAriaValueText` both return `String`, and
+   `MenuFilterProviderOptions.filter` returns `Boolean`. An optional callback returning a nullable
+   value keeps both levels of nullability, e.g. `((a: X) -> Y?)?`.
+   [Acceptance record](../history/base-ui.md#bui-024--slider-thumb-callback-nullability-2026-12-01).
 19. **An `Omit<…>` parent gives back the members upstream removed.** `findParentType` unwraps
    `Omit<X, 'k'>` to `X` and drops the omit list, which is merely lossy everywhere it has fired so far
    and is wrong for the first time in `field`. `FieldValidityState extends Omit<FieldValidityData,
@@ -873,8 +868,7 @@ dependencies are satisfied; this group does not require one large generator rewr
   [Acceptance record](../history/base-ui.md#bui-021--directionprovider-and-usemediaquery-2026-12-01).
 - [x] **Required properties with `undefined`** (gap 3). See [BUI-022](../history/base-ui.md#bui-022--required-properties-with-undefined-2026-12-01).
 - [x] **Menu click handlers and ARIA value text** (gap 10). See [BUI-023](../history/base-ui.md#bui-023--menu-click-events-and-aria-value-text-2026-12-01).
-- [ ] **Double nullability** (gap 18). Preserve the distinction between nullable functions
-  and nullable returns.
+- [x] **Double nullability** (gap 18). See [BUI-024](../history/base-ui.md#bui-024--slider-thumb-callback-nullability-2026-12-01).
 - [x] **Toast portal:** 1.8 exposes a direct element-props parent; `children` / `container` and state
   helpers are generated, the Portal cast is removed, and browser rendering is verified. Tooltip and
   PreviewCard now have the same upstream parent shape; verify them when integrating group 3.

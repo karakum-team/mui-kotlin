@@ -30,13 +30,13 @@ external interface SliderThumbProps :
     /**
      * A function which returns a string value for the [`aria-label`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label) attribute of the `input`.
      */
-    var getAriaLabel: (((index: Number) -> String)?)?
+    var getAriaLabel: ((index: Number) -> String)?
 
     /**
      * A function which returns a string value for the [`aria-valuetext`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-valuetext) attribute of the `input`.
      * This is important for screen reader users.
      */
-    var getAriaValueText: (((formattedValue: String, value: Number, index: Number) -> String)?)?
+    var getAriaValueText: ((formattedValue: String, value: Number, index: Number) -> String)?
 
     /**
      * The index of the thumb which corresponds to the index of its value in the

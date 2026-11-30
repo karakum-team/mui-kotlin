@@ -153,12 +153,10 @@ private fun convertProperty(
     if (name == "sx")
         return SX
 
-    // A mapped alias can already be nullable, including a grouped function type. A function's
-    // trailing `?` alone is not enough: `(value: T)->String?` has a nullable result, not a nullable
-    // function. Reuse whole-type paren detection and keep optional-property behavior intact.
+    // A nullable function's parens enclose the whole type; a nullable result's do not.
     val typeWithoutNullable = type.removeSuffix("?")
-    val alreadyNullable = undefinedType != null && type.endsWith("?") &&
-            (!type.startsWith("(") || unwrapRedundantParens(typeWithoutNullable) != typeWithoutNullable)
+    val nullableFunction = type.startsWith("(") && type.endsWith("?") &&
+            unwrapRedundantParens(typeWithoutNullable) != typeWithoutNullable
 
     val fullType = when {
         !optional && undefinedType == null -> type
@@ -168,7 +166,7 @@ private fun convertProperty(
         type.startsWith("ComponentsProps\n") -> type.replaceFirst("ComponentsProps\n", "ComponentsProps?\n")
         type.startsWith("Slots\n") -> type.replaceFirst("Slots\n", "Slots?\n")
         type.startsWith("SlotProps\n") -> type.replaceFirst("SlotProps\n", "SlotProps?\n")
-        alreadyNullable -> type
+        nullableFunction -> type
         type.startsWith("(") -> "($type)?"
         "? /*" in type -> type
         type.endsWith("*/") -> type.replace(" /*", "? /*")
