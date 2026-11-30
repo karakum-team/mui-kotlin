@@ -11,8 +11,8 @@ Gap 17 is implemented, compiled, independently reviewed, and browser-verified. M
 are integrated, compiled, browser-verified, and independently reviewed with zero findings.
 [OTPField (BUI-018)](#bui-018--otpfield-2026-11-30) is committed in `d3c0fd41`.
 [Radio and RadioGroup (BUI-019)](#bui-019--radio-and-radiogroup-2026-11-30) are committed in `5af320f2`.
-[Toggle and ToggleGroup (BUI-020)](#bui-020--toggle-and-togglegroup-2026-11-30) bring the generator to 27 Base UI
-modules and await human review and commit. Next in Group 2 are simple function exports (gap 21),
+[Toggle and ToggleGroup (BUI-020)](#bui-020--toggle-and-togglegroup-2026-11-30) are committed in `621ec2e9`,
+bringing the generator to 27 Base UI modules. Next in Group 2 are simple function exports (gap 21),
 `direction-provider` and `unstable-use-media-query`.
 The dated acceptance records below retain their original pre-commit
 wording and test results.

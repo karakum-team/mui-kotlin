@@ -26,10 +26,9 @@ Status refreshed from git history and generator code on **2026-11-30**.
 - **Committed in `5af320f2`:** `radio` exposes `Radio.Root` and `Radio.Indicator`, and `radio-group`
   exposes the direct `RadioGroup`. Both props keep their `Value` parameter through `value` and
   `onValueChange`. See the [Radio record](../history/base-ui.md#bui-019--radio-and-radiogroup-2026-11-30).
-- **Toggle (BUI-020):** `toggle` and `toggle-group` export `Toggle` and `ToggleGroup` directly. Both
-  props keep `Value`, unbounded in Kotlin. The upstream `string` bound is recorded in the components'
-  KDoc, and the group's arrays are `ReadonlyArray<Value>`. The work awaits human review and commit.
-  See the [Toggle record](../history/base-ui.md#bui-020--toggle-and-togglegroup-2026-11-30).
+- **Committed in `621ec2e9`:** `toggle` and `toggle-group` export `Toggle` and `ToggleGroup` directly.
+  Both props keep `Value`, unbounded in Kotlin. The upstream `string` bound is recorded in the components'
+  KDoc, and the group's arrays are `ReadonlyArray<Value>`. See the [Toggle record](../history/base-ui.md#bui-020--toggle-and-togglegroup-2026-11-30).
 - **Next task:** simple function exports and entry-point discovery (gap 21), then `direction-provider`
   and `unstable-use-media-query`. See the [Group 2 backlog](#group-2--after-prerequisites-bounded-fixes-and-repeatable-batches).
 - **Scope and prerequisites:** the approved cycle covers groups 1 and 2. Groups 3–5 remain deferred.
