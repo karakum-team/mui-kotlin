@@ -61,7 +61,9 @@ Base UI module work has its own [canonical plan](base-ui.md).
   remaining typing gaps.
 - **Material responsive typography ([#1829](https://github.com/JetBrains/kotlin-wrappers/issues/1829), 2026-12-01):**
   `responsiveFontSizes` is available from `mui.material.styles` with typed breakpoints and typography variants.
-  [Binding and verification](../history/mui-v9.md#material-responsive-font-sizes--kotlin-wrappers-1829-2026-12-01).
+  The three generated files from `8ad8f485` are ready for review and commit on the fork's local
+  `mui-responsive-font-sizes` branch.
+  [Binding, verification and fork handoff](../history/mui-v9.md#material-responsive-font-sizes--kotlin-wrappers-1829-2026-12-01).
 - **Next step:** select the item requested by the user and recheck it against the current generator and installed
   upstream `.d.ts` / runtime exports. If continuing this backlog without a selected item, first assess the bounded
   `createColorScheme` binding described below, then implement it as a separate task if still missing.

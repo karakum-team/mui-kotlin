@@ -1017,3 +1017,8 @@ The library and playground built successfully. All 62 generator tests and 21 run
 Two clean generations produced identical SHA-256 hashes for all 1,001 Kotlin files. Chrome reported
 60/60 checks on `#/material/theme-typing` and 264/264 across all 55 samples on `#/all`. The console
 also reported the previously recorded favicon 404 and Base UI Slider render warning.
+
+On 2026-12-01 the three generated Material styles files from `8ad8f485` were transferred to the fork's
+local `mui-responsive-font-sizes` branch at `upstream/master` (`e04880b491`). The new `responsiveFontSizes.kt`
+and both updated theme files match the generator commit byte-for-byte. The working-tree diff is unstaged
+(+38/−2); `git diff --check` passed. Fork verification was limited to file content and Git state.
