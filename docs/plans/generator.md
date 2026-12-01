@@ -53,12 +53,14 @@ Base UI module work has its own [canonical plan](base-ui.md).
   unchanged; no fork compilation, builds or tests were run.
   [Fork handoff](../history/mui-v6.md#spacing-fork-handoff--pr-2922-2026-11-09).
   Next step: human review, commit and push of that one-file diff to update PR #2922.
-- **Material transitions ([#1412](https://github.com/JetBrains/kotlin-wrappers/issues/1412), 2026-12-01):**
-  `TransitionProps` exposes lifecycle callbacks, mount flags, and timing options on Material transitions and their
-  slots. Menu and Popover accept direct assignment of a transition props object or an owner-state function.
-  Their `transition(...)` overloads check both forms and infer the component's owner state. The
-  [MUI v9 record](../history/mui-v9.md#material-transition-props--kotlin-wrappers-1412-2026-12-01) lists the
-  remaining typing gaps.
+- **Material transitions ([#1412](https://github.com/JetBrains/kotlin-wrappers/issues/1412), 2026-12-01)**
+  `TransitionProps` exposes lifecycle callbacks, mount flags, and timing options. The follow-up for
+  [PR #2943](https://github.com/JetBrains/kotlin-wrappers/pull/2943) types `MenuSlotProps.transition` and
+  `PopoverSlotProps.transition` with `mui.system.SlotComponentProps<TransitionProps, OwnerState>`.
+  Its factories accept a props object or a function of the corresponding component's owner state.
+  The [review follow-up](../history/mui-v9.md#strict-material-transition-slots--kotlin-wrappers-2943-2026-12-01)
+  records verification. The [original record](../history/mui-v9.md#material-transition-props--kotlin-wrappers-1412-2026-12-01)
+  lists the remaining `TransitionProps` gaps. Next step is human review of the generator diff before any fork handoff.
 - **Material responsive typography ([#1829](https://github.com/JetBrains/kotlin-wrappers/issues/1829), 2026-12-01):**
   `responsiveFontSizes` is available from `mui.material.styles` with typed breakpoints and typography variants.
   The three generated files from `8ad8f485` are ready for review and commit on the fork's local

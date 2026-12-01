@@ -311,7 +311,6 @@ internal fun convertDefinitions(
         definitionFile.name.substringBefore("."))
         .removeSuffix("Props")
 
-    val slotExtensions = mutableListOf<String>()
     val (content, defaultUnions) = definitionFile.readText()
         .replace("\r\n", "\n")
         // Ensure a trailing newline. Body extractors cut the last member at the `;\n}\n` boundary;
@@ -380,8 +379,7 @@ internal fun convertDefinitions(
         //   `export type XxxSlotsAndSlotProps = CreateSlotsAndSlotProps<XxxSlots, { ...inline... }>;`
         // and then `extends ..., XxxSlotsAndSlotProps`. Convert the type alias to a real
         // interface so the generator emits `slots?: XxxSlots` and `slotProps?: ...` fields.
-        // Inner SlotProps typing is collapsed to `any` for now (see docs/plans/generator.md).
-        .convertSlotsAndSlotPropsAliases(slotExtensions)
+        .convertSlotsAndSlotPropsAliases(knownTypes)
         // AutocompleteOwnerState is a type alias `= AutocompleteProps<...>;` in the version
         // the generator processes (intersection body is absent). Convert it to an interface
         // so findAdditionalProps picks it up with the correct parent type.
@@ -504,7 +502,7 @@ internal fun convertDefinitions(
 
     return ConversionResult(
         main = mainContent,
-        extensions = enums + functionInterfaces + slotExtensions,
+        extensions = enums + functionInterfaces,
     )
 }
 
@@ -571,9 +569,9 @@ private fun String.removeInlineClasses(): String =
  * export interface XxxSlotsAndSlotProps { slots?: XxxSlots; slotProps?: any; }
  * ```
  * so the generator's findAdditionalProps emits `slots`/`slotProps` fields on every component that
- * extends this interface. Inner SlotProps typing is collapsed to `any` for now.
+ * extends this interface.
  */
-private fun String.convertSlotsAndSlotPropsAliases(slotExtensions: MutableList<String>): String {
+private fun String.convertSlotsAndSlotPropsAliases(knownTypes: Map<String, String>): String {
     // v9 parameterizes many `XxxSlotsAndSlotProps<…>` aliases (e.g. ListItemText, CardHeader). Strip the
     // generic param block from the alias name and from `extends` references so the marker-based converter
     // below still recognizes `XxxSlotsAndSlotProps = CreateSlotsAndSlotProps<…>` and emits the named
@@ -585,7 +583,7 @@ private fun String.convertSlotsAndSlotPropsAliases(slotExtensions: MutableList<S
         Regex("""(\A|\n)type (\w+SlotsAndSlotProps\s*=\s*CreateSlotsAndSlotProps)"""),
         "$1export type $2"
     )
-    return normalized.convertExportSlotsAndSlotPropsAliases(slotExtensions)
+    return normalized.convertExportSlotsAndSlotPropsAliases(knownTypes)
 }
 
 // Remove the generic type-param block that v9 added after `XxxSlotsAndSlotProps` (both the alias
@@ -656,7 +654,7 @@ private fun topLevelCommaSplit(s: String): List<String> {
     return parts
 }
 
-private fun String.convertExportSlotsAndSlotPropsAliases(slotExtensions: MutableList<String>): String {
+private fun String.convertExportSlotsAndSlotPropsAliases(knownTypes: Map<String, String>): String {
     val prefix = "export type "
     val marker = "SlotsAndSlotProps = CreateSlotsAndSlotProps<"
 
@@ -768,25 +766,7 @@ private fun String.convertExportSlotsAndSlotPropsAliases(slotExtensions: Mutable
                     val safe = tsType.replace("*/", "*\\/").lineSequence().joinToString(" ") { it.trim() }
                     result.append("  /** TS: ").append(safe).append(" */\n")
                 }
-                val mapped = mapSlotPropsToKotlin(tsType)
-                if (memberName == "transition" && mapped == "TransitionProps" &&
-                    componentName in setOf("Menu", "Popover") && tsType.startsWith("SlotComponentProps<") &&
-                    tsType.substringAfterLast(',').removeSuffix(">").trim() == "${componentName}OwnerState"
-                ) {
-                    // Keep direct assignment of both upstream forms source-compatible. The overloads
-                    // also let Kotlin infer the component-specific owner state and check the result.
-                    result.append("  transition?: any;\n")
-                    slotExtensions += """
-                        fun $slotPropsInterfaceName.transition(props: $TRANSITION_PROPS) {
-                            transition = props
-                        }
-
-                        fun $slotPropsInterfaceName.transition(resolve: (${componentName}OwnerState) -> $TRANSITION_PROPS) {
-                            transition = resolve
-                        }
-                    """.trimIndent()
-                    continue
-                }
+                val mapped = mapSlotPropsToKotlin(tsType, knownTypes)
                 result.append("  ").append(memberName).append("?: ").append(mapped ?: "any").append(";\n")
             }
             result.append("}\n")
@@ -994,14 +974,18 @@ private fun String.convertIntersectionAliases(): String {
  *   - `typeof X`:         `SlotProps<typeof Modal, …>` → `ModalProps`
  *   - `React.ElementType<X>`: `SlotProps<React.ElementType<SwitchBaseProps>, …>` → `SwitchBaseProps`
  */
-private fun mapSlotPropsToKotlin(tsType: String): String? {
+private fun mapSlotPropsToKotlin(tsType: String, knownTypes: Map<String, String>): String? {
     if (tsType.isEmpty()) return null
 
     // Menu and Popover put a standalone line comment before the first SlotComponentProps argument.
     val normalized = tsType.lineSequence()
         .map { it.trim() }
-        .filterNot { it.startsWith("//") }
+        .filter { it.isNotEmpty() && !it.startsWith("//") }
         .joinToString(" ")
+        .replace("< ", "<")
+
+    // Preserve the TS key for the member converter when the target maps the full slot type.
+    if (normalized in knownTypes) return normalized
 
     Regex("""^Slot(?:Component)?Props<\s*'(\w+)'\s*,""").find(normalized)?.let { m ->
         return TAG_TO_HTML_ATTRS_TS[m.groupValues[1]]

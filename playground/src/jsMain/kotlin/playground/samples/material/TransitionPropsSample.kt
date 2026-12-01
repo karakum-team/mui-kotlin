@@ -15,7 +15,6 @@ import mui.material.MenuSlots
 import mui.material.Orientation
 import mui.material.Paper
 import mui.material.Popover
-import mui.material.PopoverOwnerState
 import mui.material.PopoverSlotProps
 import mui.material.PopoverSlots
 import mui.material.Slide
@@ -23,10 +22,10 @@ import mui.material.SlideDirection
 import mui.material.Tooltip
 import mui.material.TooltipSlotProps
 import mui.material.Zoom
-import mui.material.transition
 import mui.material.transitions.TransitionEasing
 import mui.material.transitions.TransitionProps
 import mui.material.transitions.TransitionTimeout
+import mui.system.SlotComponentProps
 import playground.shell.Check
 import playground.shell.CheckList
 import playground.shell.Kind
@@ -256,8 +255,11 @@ private val TransitionPropsContent = FC<Props> {
             disablePortal = true
             slots = unsafeJso<MenuSlots> { transition = TransitionSlotProbe }
             slotProps = unsafeJso<MenuSlotProps> {
-                if (form == "object") transition = transitionObject
-                else transition { state -> unsafeJso { enter = state.open } }
+                transition = if (form == "object") {
+                    SlotComponentProps(transitionObject)
+                } else {
+                    SlotComponentProps { state -> unsafeJso { enter = state.open } }
+                }
             }
         }
 
@@ -269,8 +271,11 @@ private val TransitionPropsContent = FC<Props> {
             disablePortal = true
             slots = unsafeJso<PopoverSlots> { transition = TransitionSlotProbe }
             slotProps = unsafeJso<PopoverSlotProps> {
-                if (form == "object") transition(transitionObject)
-                else transition = { state: PopoverOwnerState -> unsafeJso<TransitionProps> { enter = state.open } }
+                transition = if (form == "object") {
+                    SlotComponentProps(transitionObject)
+                } else {
+                    SlotComponentProps { state -> unsafeJso { enter = state.open } }
+                }
             }
         }
     }
@@ -294,7 +299,7 @@ val TransitionPropsSample: Sample = Sample(
         "Collapse, Fade, Grow, Slide, Zoom transition props",
         "TransitionProps enter and exit callbacks, mount options, timeout and easing",
         "TooltipSlotProps.transition, AccordionSlotProps.transition",
-        "MenuSlotProps.transition and PopoverSlotProps.transition as props or an owner-state resolver",
+        "MenuSlotProps.transition and PopoverSlotProps.transition via both SlotComponentProps factories",
     ),
     fileName = "TransitionPropsSample.kt",
     refs = listOf(Ref("kotlin-wrappers#1412", "https://github.com/JetBrains/kotlin-wrappers/issues/1412")),

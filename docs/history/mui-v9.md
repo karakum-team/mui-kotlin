@@ -1022,3 +1022,18 @@ On 2026-12-01 the three generated Material styles files from `8ad8f485` were tra
 local `mui-responsive-font-sizes` branch at `upstream/master` (`e04880b491`). The new `responsiveFontSizes.kt`
 and both updated theme files match the generator commit byte-for-byte. The working-tree diff is unstaged
 (+38/−2); `git diff --check` passed. Fork verification was limited to file content and Git state.
+
+## Strict Material transition slots — kotlin-wrappers #2943 (2026-12-01)
+
+The [PR #2943](https://github.com/JetBrains/kotlin-wrappers/pull/2943) follow-up on `dbaca9f7` maps
+the MUI 9.6.0 Menu and Popover transition slots to `mui.system.SlotComponentProps<TransitionProps, OwnerState>`
+with the corresponding owner state. `SlotComponentProps(props)` and `SlotComponentProps { state -> … }`
+pass the object or function directly to MUI. The four component-specific setters were removed.
+System and Tree View emit the union from the same template. Tree View output matches `dbaca9f7` byte for byte.
+
+The clean library and playground build and the development bundle build succeeded. All 68 generator tests
+and 21 runtime-export tests passed. Two clean generations produced identical SHA-256 hashes for all 1,036
+Kotlin files. The [transition sample](../../playground/src/jsMain/kotlin/playground/samples/material/TransitionPropsSample.kt)
+passed 7/7 checks in Chrome, including `enter=true` from the object and `enter=false` from the owner-state function
+for both components. The `#/all` summary and console agreed on 273/273 checks across 57 samples. Chrome
+reported the existing favicon 404 and Base UI Slider render warning. The code review found no issues.

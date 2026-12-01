@@ -349,13 +349,9 @@ sealed /* union */
 external interface TreeViewSelectionValue
 """.trimIndent()
 
-// SlotComponentProps:
-//  `SlotComponentProps<Component, Overrides, OwnerState>` (`@mui/utils/types`) is what MUI accepts for a slot's
-//  props: a props object, or a function of the slot's owner state that returns one. Slot props with a non-empty
-//  owner state keep both forms through this carrier — `P` is the resolved props type, `S` the owner state.
-//  Package-local for now; promote to `mui.system` if the material target adopts it.
+// Share the template across System and the published Tree View package.
 // language=kotlin
-private val TREE_VIEW_SLOT_COMPONENT_PROPS = """
+private val SLOT_COMPONENT_PROPS = """
 /**
  * The props of a slot: a props object, or a function of the slot's owner state that returns one
  * (`SlotComponentProps<Component, Overrides, OwnerState>` from `@mui/utils/types`).
@@ -373,6 +369,13 @@ inline fun <P : react.Props, S> SlotComponentProps(
 ): SlotComponentProps<P, S> =
     unsafeCast(resolve)
 """.trimIndent()
+
+private val MATERIAL_KNOWN_TYPES = listOf("Menu", "Popover").associate { component ->
+    val ownerState = "${component}OwnerState"
+    val overrides = "${component}TransitionSlotPropsOverrides"
+    "SlotComponentProps<React.ElementType<TransitionProps>, TransitionProps & $overrides, $ownerState>" to
+            "mui.system.SlotComponentProps<$TRANSITION_PROPS, $ownerState>"
+}
 
 // RichTreeViewItems / RichTreeViewLoading:
 //  `internals/components/RichTreeViewItems.d.ts` and `internals/components/RichTreeViewLoading.d.ts` declare the
@@ -639,7 +642,7 @@ private val TREE_VIEW_KNOWN_TYPES = mapOf(
     // The new loading-row component exposes this state through its public ownerState prop.
     "TreeItemLoaderOwnerState" to "TreeItemLoaderOwnerState",
     // Slot props with a non-empty owner state keep both of MUI's forms (object or resolver) through the
-    // `SlotComponentProps` carrier of TREE_VIEW_SLOT_COMPONENT_PROPS; the `'div'` / `'li'` element props are its `P`.
+    // `SlotComponentProps` handles both forms; the `'div'` / `'li'` element props are its `P`.
     "SlotComponentProps<'div', RichTreeViewLoadingSlotOwnProps, RichTreeViewLoadingSlotOwnerState>" to
             "SlotComponentProps<RichTreeViewLoadingSlotOwnProps, RichTreeViewLoadingSlotOwnerState>",
     "SlotComponentProps<'li', {}, TreeItemLoaderOwnerState>" to
@@ -943,6 +946,7 @@ private fun RuntimeBindings.generateSystemDeclarations(
         "sx" to SYSTEM_SX,
 
         "ResponsiveStyleValue" to SYSTEM_RESPONSIVE_STYLE_VALUE,
+        "SlotComponentProps" to SLOT_COMPONENT_PROPS,
         "StandardProps" to SYSTEM_STANDARD_PROPS,
         "SystemProps" to SYSTEM_SYSTEM_PROPS_STUB,
     ).forEach { (name, body) ->
@@ -1348,7 +1352,7 @@ private fun RuntimeBindings.generateTreeViewDeclarations(
         TreeViewHandWrittenFile("Stubs", TREE_VIEW_STUBS),
         TreeViewHandWrittenFile("TreeViewExpansionTrigger", TREE_VIEW_EXPANSION_TRIGGER),
         TreeViewHandWrittenFile("TreeViewSelectionValue", TREE_VIEW_SELECTION_VALUE),
-        TreeViewHandWrittenFile("SlotComponentProps", TREE_VIEW_SLOT_COMPONENT_PROPS),
+        TreeViewHandWrittenFile("SlotComponentProps", SLOT_COMPONENT_PROPS),
         TreeViewHandWrittenFile("RichTreeViewItems", TREE_VIEW_RICH_TREE_VIEW_ITEMS),
         TreeViewHandWrittenFile("RichTreeViewLoading", TREE_VIEW_RICH_TREE_VIEW_LOADING),
         TreeViewHandWrittenFile("TreeViewCancellableEvent", TREE_VIEW_CANCELLABLE_EVENT),
@@ -2119,6 +2123,7 @@ private fun RuntimeBindings.generate(
         keepEmptyBodyParents = pkg == Package.baseUi,
         knownTypes = knownTypes ?: when (pkg) {
             Package.baseUi -> BASE_UI_KNOWN_TYPES
+            Package.material -> MATERIAL_KNOWN_TYPES
             Package.treeView -> TREE_VIEW_KNOWN_TYPES
             else -> emptyMap()
         },
@@ -2494,6 +2499,7 @@ private val IMPORTED_FQNS = listOf(
     "mui.system.ContainerClasses",
     "mui.system.PropsWithSx",
     "mui.system.ResponsiveStyleValue",
+    "mui.system.SlotComponentProps",
     "mui.system.StackClasses",
     "mui.system.StandardProps",
     "mui.system.Union",
