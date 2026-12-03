@@ -1037,3 +1037,15 @@ Kotlin files. The [transition sample](../../playground/src/jsMain/kotlin/playgro
 passed 7/7 checks in Chrome, including `enter=true` from the object and `enter=false` from the owner-state function
 for both components. The `#/all` summary and console agreed on 273/273 checks across 57 samples. Chrome
 reported the existing favicon 404 and Base UI Slider render warning. The code review found no issues.
+
+## Material transition slots fork handoff — PR #2943 (2026-12-03)
+
+Applied the five-file generated diff from `f702210b` (+29/−24) in a dedicated fork worktree for
+`mui-transition-props` at the [PR head](https://github.com/JetBrains/kotlin-wrappers/pull/2943) `1e4d1357e7`.
+The four Menu and Popover files and the new System `SlotComponentProps.kt` match the generator byte for byte.
+`git diff --check` passed. The diff is unstaged and the branch HEAD and index match their pre-transfer values.
+The fork's `master` checkout remains clean at `e0a48a3a50` with its original index.
+
+The clean library build and playground compilation passed in the generator repository, together with all 21
+runtime-export tests. The 1,036 regenerated Kotlin files match `f702210b` and the previous SHA-256 manifest.
+Fork verification covered file content and Git state.

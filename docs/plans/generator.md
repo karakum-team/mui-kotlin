@@ -60,7 +60,10 @@ Base UI module work has its own [canonical plan](base-ui.md).
   Its factories accept a props object or a function of the corresponding component's owner state.
   The [review follow-up](../history/mui-v9.md#strict-material-transition-slots--kotlin-wrappers-2943-2026-12-01)
   records verification. The [original record](../history/mui-v9.md#material-transition-props--kotlin-wrappers-1412-2026-12-01)
-  lists the remaining `TransitionProps` gaps. Next step is human review of the generator diff before any fork handoff.
+  lists the remaining `TransitionProps` gaps. The five files from `f702210b` are in the fork's local
+  `mui-transition-props` worktree at `1e4d1357e7` as an unstaged diff.
+  [Fork handoff](../history/mui-v9.md#material-transition-slots-fork-handoff--pr-2943-2026-12-03).
+  Next step is human review, commit, and push to update PR #2943.
 - **Material responsive typography ([#1829](https://github.com/JetBrains/kotlin-wrappers/issues/1829), 2026-12-01):**
   `responsiveFontSizes` is available from `mui.material.styles` with typed breakpoints and typography variants.
   The three generated files from `8ad8f485` are ready for review and commit on the fork's local
