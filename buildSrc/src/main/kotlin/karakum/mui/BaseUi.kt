@@ -722,6 +722,41 @@ internal val BASE_UI_METER_ROOT_NUMERIC_TYPES = mapOf(BASE_UI_METER_ROOT_NUMBER 
 internal const val BASE_UI_PROGRESS_ROOT_NUMBER = "ProgressRootNumber"
 internal val BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES = mapOf(BASE_UI_PROGRESS_ROOT_NUMBER to "Double?")
 internal const val BASE_UI_OTP_FIELD_LENGTH = "OTPFieldLength"
+
+/**
+ * Drawer exposes the internal `SwipeDirection` alias through the public types of its parts. Keep the
+ * Kotlin union under Drawer’s public type name, but read its literal values from the pinned upstream
+ * declarations so a changed direction set is reflected during generation.
+ */
+internal fun baseUiDrawerSwipeDirection(
+    drawerRootContext: String,
+    useSwipeDismiss: String,
+): String {
+    val drawerAlias = Regex("""export type DrawerSwipeDirection = (\w+);""")
+        .find(drawerRootContext)
+        ?.groupValues
+        ?.get(1)
+    require(drawerAlias == "SwipeDirection") {
+        "Expected DrawerSwipeDirection to alias SwipeDirection, got $drawerAlias"
+    }
+
+    val values = Regex("""export type SwipeDirection = ([^;]+);""")
+        .find(useSwipeDismiss)
+        ?.groupValues
+        ?.get(1)
+        ?: error("Could not find SwipeDirection in useSwipeDismiss.d.ts")
+    return convertUnion("DrawerSwipeDirection = $values")
+        ?: error("Unsupported Drawer SwipeDirection declaration: $values")
+}
+
+internal val BASE_UI_DRAWER_KNOWN_TYPES = mapOf(
+    "SwipeDirection" to "DrawerSwipeDirection",
+    "DrawerSwipeDirection" to "DrawerSwipeDirection",
+    // The pinned declaration permits both viewport fractions/pixels and CSS lengths.
+    "DrawerSnapPoint" to "Any /* number | string */",
+    "React.RefObject<DrawerRootActions | null>" to "react.RefObject<DrawerRootActions>",
+)
+
 internal val BASE_UI_OTP_FIELD_KNOWN_TYPES = mapOf(
     BASE_UI_OTP_FIELD_LENGTH to "Int",
     "React.HTMLAttributes<HTMLInputElement>['inputMode']" to "web.html.InputMode",

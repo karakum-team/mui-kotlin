@@ -2,24 +2,24 @@
 
 ## Current handoff
 
-Group 1 was committed in `32dc8f4a` (2026-10-01); its human commit checkpoint has passed.
-Status refreshed on 2026-12-01.
-The bounded prerequisites for Group 2 — **direct component exports (gap 21)**, **simple named aliases/unions (gap 5 follow-up and gap 8)**, and **concrete cross-module references (gap 6 bounded part)** — have been implemented and verified.
-The first five direct component export modules, `avatar` (BUI-010), `tabs` (BUI-011), `collapsible` (BUI-012), `input` (BUI-013), and `toolbar` (BUI-014) are integrated, browser-verified (185/185 checks in `#/all`), and accepted.
-`mui.system.Union` has been completely eliminated from `package baseui`.
-Gap 17 is implemented, compiled, independently reviewed, and browser-verified. Meter and Progress
-are integrated, compiled, browser-verified, and independently reviewed with zero findings.
-[OTPField (BUI-018)](#bui-018--otpfield-2026-11-30) is committed in `d3c0fd41`.
-[Radio and RadioGroup (BUI-019)](#bui-019--radio-and-radiogroup-2026-11-30) are committed in `5af320f2`.
-[Toggle and ToggleGroup (BUI-020)](#bui-020--toggle-and-togglegroup-2026-11-30) are committed in `621ec2e9`.
-[BUI-021](#bui-021--directionprovider-and-usemediaquery-2026-12-01) was committed in `bf836285`,
-bringing the total to 29 modules. All Group 2 modules are integrated.
-[BUI-022](#bui-022--required-properties-with-undefined-2026-12-01) resolved gap 3 in `e7449aed`.
-[BUI-023](#bui-023--menu-click-events-and-aria-value-text-2026-12-01) resolves the concrete
-indexed accesses in gap 10. Double nullability (gap 18) and generated constants remain open.
-The dated acceptance records below retain their original pre-commit
-wording and test results.
-Append new work and verification records here.
+The status refresh on **2026-12-12** audited repository revision `e2a89ece`; BUI-027, committed in
+`dbaca9f7`, was the latest integration at that point. The working tree was clean at the time of the audit.
+
+BUI-028 is integrated, verified, and independently reviewed in the uncommitted working tree, bringing
+the allow-list to 32 of 43 public runtime modules. Groups 1 and 2 are complete. Group 3 has Dialog,
+AlertDialog, and Drawer integrated (3 of 8 modules); Popover is next. Group 4 has six modules remaining.
+These counts describe module integration, not full API/type fidelity.
+
+The bounded Group 2 prerequisites — direct component exports (gap 21), simple named aliases/unions (gap 5 follow-up and gap 8), concrete cross-module references (bounded gap 6), typed formatting
+callbacks (gap 17), nullable properties/callbacks (gaps 3 and 18), and generated data/CSS constants —
+are implemented. The remaining cross-cutting work is recorded in the plan, including end-to-end
+generics (gap 4), broader namespace/type resolution (gaps 6 and 7), override diagnostics (gap 12),
+general callback conversion (gap 14), the Kotlin `render` warning (gap 15), utility-type fidelity (gap 19), and Toast API coverage (gap 20).
+
+This status audit checked the Git revision/history, `BASE_UI_MODULES`, and the installed package
+version/export list. It did not run Gradle, clean generation, browser verification, or independent
+review. Acceptance records below remain tied to their recorded revisions and checks.
+Append new implementation and verification records here.
 
 ## Group 1 acceptance record (2026-10-01)
 
@@ -1052,3 +1052,56 @@ this module's `Omit` declaration. General utility-type support remains gap 19.
   emitted the known Slider render-callback naming warning (gap 15).
 - Independent read-only review confirmed the shared exports, metadata and inherited trigger
   helpers and reported zero findings.
+
+## Migration status check on `e2a89ece` (2026-12-12)
+
+- Confirmed `@base-ui/react` is pinned and installed at 1.9.0. Its public export map has 43 runtime
+  modules plus the type-only `types` subpath.
+- Confirmed `BASE_UI_MODULES` contains 31 modules, ending with `dialog` and `alert-dialog`. Git history
+  contains BUI-027 (`dbaca9f7`) as the latest Base UI integration; no later Base UI integration is
+  recorded through this audit revision.
+- Confirmed the next unfinished module in the ordered plan is `drawer`. The remaining six Group 3
+  modules are `drawer`, `popover`, `tooltip`, `preview-card`, `context-menu`, and `navigation-menu`;
+  the six Group 4 modules are `select`, `combobox`, `autocomplete`, `form`, `use-render`, and
+  `merge-props`.
+- No build, clean-generation, browser, or independent-review checks were run for this documentation
+  status refresh. The existing per-task acceptance evidence remains historical.
+
+## BUI-028 — Drawer (2026-12-12)
+
+- **Status:** implemented, verified, and independently reviewed; ready for human review. Changes remain
+  uncommitted.
+- **Baseline:** `e2a89ece`; latest accepted integration before this task was BUI-027 (`dbaca9f7`).
+- **Upstream:** pinned and installed `@base-ui/react@1.9.0`.
+- **Scope:** add Drawer to the generated module allow-list; expose all 15 runtime component parts, generated
+  props/state helpers and part metadata; type root actions and the public swipe direction; register a
+  playground sample covering controlled state, root actions, accessible content, and swipe dismissal.
+- **Upstream comparison:** `index.parts.d.ts` exposes `Backdrop`, `Close`, `Content`, `Description`,
+  `Indent`, `IndentBackground`, `Popup`, `Portal`, `Provider`, `Root`, `SwipeArea`, `Title`, `Trigger`,
+  `Viewport`, and `VirtualKeyboardProvider`. The sample checks every component binding and all four
+  direction constants. `DrawerSwipeDirection` aliases the internal `SwipeDirection`; its four literals
+  are read from the pinned `utils/useSwipeDismiss.d.ts` and checked against the public alias during
+  generation. `DrawerRootActions.close` is exposed through a typed actions ref.
+- **Type limits:** upstream does export `Drawer.Handle` and `createHandle` from `index.parts.d.ts` and
+  `handle.js`; these generic imperative APIs remain ungenerated as part of the shared Group 4 gap.
+  Accordingly, `DrawerRootProps.handle` is currently `Any? /* DrawerHandle<Payload> */`. `DrawerSnapPoint`
+  maps to `Any /* number | string */` because it accepts numeric and CSS-length arms. Generic payloads,
+  render-function children, and the general polymorphic ref remain shared backlog items.
+- **Generated output:** 38 new Kotlin files under `mui-kotlin/src/jsMain/kotlin/baseui/Drawer*.kt`.
+  New generator handling is limited to extracting the public swipe-direction union, mapping Drawer root
+  actions/ref and snap-point types, and including the module's plain part states in the read-only state
+  family.
+- **Build and generation:** `:buildSrc:test :mui-kotlin:clean build :mui-kotlin:compileKotlinJs :playground:compileKotlinJs`
+  passed. The buildSrc suite passed 71/71 tests; runtime-export checks passed 21/21. Both Gradle
+  browser-test tasks are skipped because they have no sources. The production Vite bundle completed
+  with the existing large-chunk and upstream `use client` warnings. Clean generation preserved all
+  1,074 generated file paths and contents; the path/content aggregate SHA-256 was
+  `49981150b537896c681ce6ced90eed93fe76ddcdf82d08ec885bf6adae9d3b77` both before and after.
+- **Playground:** `#/baseui/drawer` mounts every part; the two sample checks passed. Chrome verified
+  opening from the trigger and upward drag from `SwipeArea`; modal focus starts inside the popup,
+  Tab cycles through the field and both buttons, and Shift+Tab cycles in reverse. Escape (`escape-key`), Close (`close-press`), `DrawerRootActions.close` (`imperative-action`), backdrop
+  click (`outside-press`), and downward drag from the handle (`swipe`) all closed the drawer and
+  returned focus to the trigger. On `#/all`, 58 samples reported 275/275 passing checks. Browser
+  console had no errors.
+- **Independent review:** the first read-only review found two minor documentation inaccuracies (the omitted Handle API was described as absent upstream, and this section had temporary verification
+  placeholders). Both were corrected; follow-up read-only review found zero remaining issues.

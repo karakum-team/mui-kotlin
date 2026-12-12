@@ -1589,6 +1589,7 @@ private val BASE_UI_MODULES = setOf(
     "unstable-use-media-query",
     "dialog",
     "alert-dialog",
+    "drawer",
 )
 
 /**
@@ -1672,7 +1673,7 @@ private val BASE_UI_KNOWN_TYPES = mapOf(
     // with overloads mirroring React's StateSetter, instead of widening the whole function to Any.
     "<T extends Data = Data>(id: string, updates: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
     "<T extends Data = Data>(toastId: string, options: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
-) + BASE_UI_METER_ROOT_NUMERIC_TYPES + BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES +
+) + BASE_UI_DRAWER_KNOWN_TYPES + BASE_UI_METER_ROOT_NUMERIC_TYPES + BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES +
         BASE_UI_INDEXED_ACCESS_TYPES
 
 // Bounded representation of `BaseUIEvent<React.MouseEvent<T>>`, used by the known div onClick indexed
@@ -1872,7 +1873,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val scrollAreaParts = modules.singleOrNull { it.id == "scroll-area" }?.parts.orEmpty()
     val scrollAreaFiles = scrollAreaParts.mapTo(mutableSetOf()) { it.file }
     val scrollAreaRoot = scrollAreaParts.singleOrNull { it.declaredName == "ScrollAreaRoot" }?.file
-    val plainPartStates = modules.filter { it.id in setOf("scroll-area", "dialog", "alert-dialog") }
+    val plainPartStates = modules.filter { it.id in setOf("scroll-area", "dialog", "alert-dialog", "drawer") }
         .flatMap { it.parts }
         .mapTo(mutableSetOf()) { "${it.declaredName}State" }
     val reasonParts = typesDir.resolve("internals/reason-parts.d.ts").readText()
@@ -1924,7 +1925,15 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         "TransitionStatus" to BASE_UI_TRANSITION_STATUS,
         "BaseUIMouseEvent" to BASE_UI_MOUSE_EVENT,
         "Stubs" to BASE_UI_STUBS,
-    ) + listOfNotNull(scrollAreaRoot?.let { "ScrollAreaOverflowEdgeThreshold" to BASE_UI_SCROLL_AREA_THRESHOLD })
+    ) + listOfNotNull(
+        scrollAreaRoot?.let { "ScrollAreaOverflowEdgeThreshold" to BASE_UI_SCROLL_AREA_THRESHOLD },
+        modules.singleOrNull { it.id == "drawer" }?.let {
+            "DrawerSwipeDirection" to baseUiDrawerSwipeDirection(
+                typesDir.resolve("drawer/root/DrawerRootContext.d.ts").readText(),
+                typesDir.resolve("utils/useSwipeDismiss.d.ts").readText(),
+            )
+        },
+    )
 
     handWritten.forEach { (name, body) ->
         targetDir.resolve("$name.kt")
