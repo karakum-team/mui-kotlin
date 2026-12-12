@@ -99,6 +99,7 @@ private val BASE_UI_VALUE_PARAMETERS = mapOf(
     "RadioGroup" to setOf("Value", "Value = any", "Value = unknown"),
     "Toggle" to setOf("Value extends string", "Value extends string = string"),
     "ToggleGroup" to setOf("Value extends string", "Value extends string = string"),
+    "NavigationMenuRoot" to setOf("Value = any"),
 )
 
 private val BASE_UI_PAYLOAD_PARAMETERS = mapOf(

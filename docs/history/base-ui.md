@@ -2,12 +2,9 @@
 
 ## Current handoff
 
-The status refresh on **2026-12-12** audited repository revision `e2a89ece`; the user subsequently
-committed BUI-028 (Drawer) as `d5eba036`.
-
-BUI-029 (Popover) is implemented and verified in the current working tree, bringing the allow-list
-to 33 of 43 public runtime modules. Groups 1 and 2 are complete. Group 3 has Dialog, AlertDialog,
-Drawer, and Popover integrated (4 of 8 modules); Tooltip is next. Group 4 has six modules remaining.
+As of **2026-12-12**, BUI-028 (Drawer), BUI-029 (Popover), and BUI-030 (four component commits) are committed.
+The allow-list covers **37 of 43 public runtime modules**: Groups 1
+and 2 are complete, and Group 3 has all eight module integrations. Group 4 has six modules remaining.
 These counts describe module integration, not full API/type fidelity. The BUI-029 independent
 follow-up review is complete with zero findings.
 
@@ -17,10 +14,10 @@ are implemented. The remaining cross-cutting work is recorded in the plan, inclu
 generics (gap 4), broader namespace/type resolution (gaps 6 and 7), override diagnostics (gap 12),
 general callback conversion (gap 14), the Kotlin `render` warning (gap 15), utility-type fidelity (gap 19), and Toast API coverage (gap 20).
 
-This status audit checked the Git revision/history, `BASE_UI_MODULES`, and the installed package
-version/export list. It did not run Gradle, clean generation, browser verification, or independent
-review. Acceptance records below remain tied to their recorded revisions and checks.
-Append new implementation and verification records here.
+The preceding status audit checked Git history, `BASE_UI_MODULES`, and the installed package
+version/export list. Its no-build/no-browser note applies to that audit; BUI-030's separate acceptance
+record below captures the current build, generation and browser evidence. Append new implementation
+and verification records here.
 
 ## Group 1 acceptance record (2026-10-01)
 
@@ -1108,7 +1105,7 @@ this module's `Omit` declaration. General utility-type support remains gap 19.
 
 ## BUI-029 — Popover (2026-12-12)
 
-- **Status:** implemented, verified, and independently reviewed; ready for human review. Changes are uncommitted.
+- **Status:** committed by the user as `e84f4708` (`feat(base-ui): add Popover declarations and playground sample`).
 - **Baseline:** `d5eba036` (BUI-028, Drawer); pinned upstream `@base-ui/react@1.9.0`.
 - **Scope:** add Popover to the generated module allow-list; expose all 11 public parts, part metadata,
   typed root actions and the exact `PopoverRootChangeEventReason` union; register a controlled sample.
@@ -1140,3 +1137,18 @@ this module's `Omit` declaration. General utility-type support remains gap 19.
   `String`, generic payload fidelity needed explicit deferral, and the plan/handoff were stale. The reason
   union and typed event details were fixed, known limits and current status are recorded above, and a
   read-only follow-up review found zero remaining issues.
+
+## BUI-030 — Tooltip, Preview Card, Context Menu, Navigation Menu (2026-12-12)
+
+- **Status:** committed in four component-specific commits. Final independent read-only review found zero remaining issues.
+- **Baseline:** `e84f4708` (BUI-029, Popover); pinned upstream `@base-ui/react@1.9.0`.
+- **Implementation:** four parallel `gpt-6-luna` / `xhigh` implementation agents, one per module; coordinator integrated shared generation and acceptance.
+- **Scope:** add all four remaining Group 3 modules, generated declarations, typed helper adapters, and registered playground samples. Group 3 now has 8/8 module integrations; the allow-list covers 37/43 public runtime modules.
+- **Upstream comparison:** Tooltip and Preview Card each expose all eight public component parts; Context Menu exposes 19 and Navigation Menu 13. Tooltip and Preview Card preserve `Payload` on their root/trigger props and type the trigger's `payload`; their root action refs are typed. Context Menu and Navigation Menu root action refs are also typed. Navigation Menu retains its `Value` parameter in props, callbacks and helpers, plus sealed unions for activation direction; Tooltip's cursor axis is also a sealed union. Context Menu's `Menu.Root.Props` alias and public `ContextMenuRootActions` alias resolve across modules, and its aliased Menu reason union resolves to the 13 upstream literals. Each module has a reason-specific change-event base instead of the shared `String` reason stub.
+- **Known type limits:** Tooltip and Preview Card `Handle` values and render-function children still retain upstream shapes only in type comments or widen in Kotlin; end-to-end typed handle/render-child support remains gap 4. Context Menu applies its upstream `Omit<Menu.Root.Props, ...>` remainder locally: inherited `handle`, `triggerId`, `defaultTriggerId`, `modal`, `onOpenChange`, and `children` are removed, while `onOpenChange` and `children` are re-added with ContextMenu types. `closeParentOnEsc` is explicitly re-added as `Boolean?` with the upstream deprecated no-effect note. `openOnHover`, `delay`, and `closeDelay` appear in the upstream Omit list but are not members of `MenuRootProps`, so they are not generated. Context Menu's inherited `onItemHighlighted` callback remains widened to `Any?` under the shared callback-conversion gap 14. Navigation Menu's generic default is preserved as an unbounded Kotlin `Value`; the TypeScript default remains `any`.
+- **Shared conversion:** added `delay` and `closeDelay` to the integer-millisecond property mappings. This also corrects the already-generated Base UI `AvatarFallback`, `MenuTrigger`, `MenuSubmenuTrigger`, `PopoverTrigger`, and MUI `SpeedDialAction` declarations; the SpeedDial delay is likewise documented in milliseconds.
+- **Generated output:** 112 new Kotlin declaration files, including three support declarations for the two sealed unions and Context Menu action alias; 1,219 files total after generation. Five existing generated files change for the millisecond `delay`/`closeDelay` mapping described above. All generated files remain generator-owned.
+- **Build and generation:** `:buildSrc:test` passed 93/93 tests. `:mui-kotlin:clean build` passed, compiling both `mui-kotlin` and Playground and completing the production Vite bundle. Runtime-export checks passed 21/21 and resolved 11,211 bindings. A second clean build also passed. The sorted path/content SHA-256 reproduced across clean generations: `5fa030b5870b9800a80a160e24316d9d7ce09c5f2811c648ac1a3825dbbe4692` for 1,219 Kotlin files. The production bundle reports the existing large-chunk and upstream `use client` warnings; the build succeeds.
+- **Playground:** Chrome reports Tooltip 4/4, Preview Card 6/6, Context Menu 5/5, and Navigation Menu 7/7 checks passing. Tooltip hover opens with `trigger-hover` and its action ref closes with `imperative-action`; Preview Card hover opens and its action ref closes; Context Menu opens on right-click, toggles the checkbox item, opens a submenu, and Escape closes the submenu then the parent with `escape-key`; Navigation Menu opens Products with `trigger-press` and its action ref closes with `imperative-action`. Preview Card's viewport collision flip was also verified at a temporary 1280×500 viewport earlier in this task. `#/all` mounts **63 samples** and reports **303/303** checks. Browser console error list is empty.
+- **Independent review:** the first read-only review found erased Tooltip/Preview Card `Payload`, widened string unions, a Context Menu `Omit` mismatch, and a missing actions alias; these were corrected. A follow-up found that Context Menu and Navigation Menu root `actionsRef` still widened to `Any?`; both mappings and focused tests are now in place, and the generated root declarations expose `RefObject<ContextMenuRootActions>` and `RefObject<NavigationMenuRootActions>`. The final review also verified the tests exercise the same file-scoped mapping helper used by generation. Independent read-only review found zero remaining issues.
+- **Next small follow-ups:** extend Toast's sample with Action, Arrow, manager close, and anchored positioning (gap 20), then independently verify `alignOffset` versus collision shifting (gap 11); six Group 4 module integrations remain afterward.

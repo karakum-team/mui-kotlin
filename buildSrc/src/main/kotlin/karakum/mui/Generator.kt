@@ -1594,6 +1594,7 @@ private val BASE_UI_MODULES = setOf(
     "tooltip",
     "preview-card",
     "context-menu",
+    "navigation-menu",
 )
 
 /**

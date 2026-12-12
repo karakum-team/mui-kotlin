@@ -6,8 +6,7 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 
 ## Resume here
 
-Status refreshed from git history, generator code, the pinned package exports, and the working tree on **2026-12-12**. Drawer (BUI-028) is committed in `d5eba036`; Popover is the current BUI-029
-candidate. See the acceptance records below.
+Status refreshed from git history, generator code, and the pinned package exports on **2026-12-12**. Drawer (BUI-028), Popover (BUI-029), and the four component commits for BUI-030 are committed. See the acceptance records below.
 
 - **Completed:** group 1 (Fieldset, Switch, Checkbox, diagnostics) is committed in `32dc8f4a`
   (2026-10-01). The human commit checkpoint has passed.
@@ -50,20 +49,25 @@ candidate. See the acceptance records below.
 - **Committed in `d5eba036`:** BUI-028 adds `drawer` with all 15 public parts and a controlled,
   browser-verified sample; independent review is complete. Group 3 then had three of eight integrations complete.
   [Drawer acceptance record](../history/base-ui.md#bui-028--drawer-2026-12-12).
-- **Current uncommitted integration:** BUI-029 adds `popover` with all 11 public parts, typed root actions and a
+- **Committed in `e84f4708`:** BUI-029 adds `popover` with all 11 public parts, typed root actions and a
   controlled, browser-verified sample; independent review is complete. Group 3 now has four of eight integrations complete.
   [Popover acceptance record](../history/base-ui.md#bui-029--popover-2026-12-12).
-- **Coverage:** the allow-list contains **33 of 43 runtime modules** at `@base-ui/react` 1.9.0. The
-  remaining 10 are four Group 3 modules (`tooltip`, `preview-card`, `context-menu`,
-  `navigation-menu`) and six Group 4 modules (`select`, `combobox`, `autocomplete`, `form`, `use-render`,
-  `merge-props`). Module integration is not full API or type coverage; see the open gaps below.
-- **Next module:** `tooltip`, then `preview-card`. [Group 3](#group-3--composition-and-interaction-verification).
+- **Committed:** BUI-030 integrates the remaining four Group 3 modules in separate component commits.
+  The work is compiled, clean-generated, browser-verified, and independently reviewed. See the
+  [BUI-030 acceptance record](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12).
+- **Coverage:** the allow-list contains **37 of 43 runtime modules** at `@base-ui/react` 1.9.0. All
+  eight Group 3 module integrations are complete. The six remaining modules are Group 4:
+  `select`, `combobox`, `autocomplete`, `form`, `use-render`, and `merge-props`. Module integration is
+  not full API or type coverage; see the open gaps below.
+- **Next small follow-ups:** extend Toast's sample (gap 20), then verify `alignOffset` independently of
+  collision shifting (gap 11). After those, start the six Group 4 modules.
 - **Acceptance:** inspect new and existing output, compile library/playground, reproduce a clean
   generation, verify affected samples and `#/all` in a browser, and obtain independent review under
   the [execution protocol](#approved-execution-protocol). Append new evidence to the log.
 
-The BUI-029 candidate's build, clean-generation, browser and independent-review evidence is recorded
-below; earlier acceptance records remain tied to their own revisions.
+The BUI-030 committed work's build, clean-generation, browser and independent-review evidence is recorded
+in the [acceptance log](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12);
+earlier records remain tied to their own revisions.
 
 See [the acceptance record](../history/base-ui.md).
 
@@ -72,18 +76,20 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** thirty-three modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** thirty-seven modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
 `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
 `meter`, `progress`, `scroll-area`, `otp-field`, `radio`, `radio-group`, `toggle`, `toggle-group`,
-`direction-provider`, `unstable-use-media-query`, `dialog`, `alert-dialog`, `drawer`, and `popover`. All have generated declarations, public runtime exports, and samples under
+`direction-provider`, `unstable-use-media-query`, `dialog`, `alert-dialog`, `drawer`, `popover`, `tooltip`,
+`preview-card`, `context-menu`, and `navigation-menu`. All have generated declarations, public runtime exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage; the open gaps below affect existing modules as well as future additions.
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Groups 1 and 2 are complete.
+Groups 1 and 2 are complete; all eight Group 3 module integrations are in place. The Toast sample and
+`alignOffset` follow-ups remain open.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -125,6 +131,10 @@ enabled modules.
 | `alert-dialog`             | Root, Trigger and 7 shared Dialog parts                                        | [AlertDialogSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/AlertDialogSample.kt)             | `#/baseui/alert-dialog`       |
 | `drawer`                   | 15 components, typed root actions and swipe direction                          | [DrawerSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DrawerSample.kt)                       | `#/baseui/drawer`             |
 | `popover`                  | 11 components, typed root actions and change reason                            | [PopoverSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/PopoverSample.kt)                     | `#/baseui/popover`            |
+| `tooltip`                  | 8 components, typed root actions and change reason                             | [TooltipSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/TooltipSample.kt)                     | `#/baseui/tooltip`            |
+| `preview-card`             | 8 components, typed root actions and change reason                             | [PreviewCardSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/PreviewCardSample.kt)             | `#/baseui/preview-card`       |
+| `context-menu`             | 19 components and typed change reason; shares Menu root props                  | [ContextMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ContextMenuSample.kt)             | `#/baseui/context-menu`       |
+| `navigation-menu`          | 13 components, generic root value and typed change reason                     | [NavigationMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/NavigationMenuSample.kt)       | `#/baseui/navigation-menu`    |
 
 Browser observations in "Done" are records from the implementation work. The 2026-10-01 toolchain
 update also has a separate browser smoke-test record below, including NumberField and Toast.
@@ -769,8 +779,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 
 ### Approved execution protocol
 
-Groups 1 and 2 are complete. The first four Group 3 tasks are `dialog`, `alert-dialog`, `drawer`, and `popover`. Scope subsequent
-integrations one module at a time. Groups 4 and 5 require a separate scope decision.
+Groups 1 and 2 and all eight Group 3 module integrations are complete. The remaining small Group 3
+follow-ups are Toast sample coverage (gap 20) and `alignOffset` verification (gap 11); then continue
+with the six Group 4 modules. Groups 4 and 5 require a separate scope decision.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
@@ -797,8 +808,10 @@ design work until last. This supersedes the earlier recommendation to start with
 `combobox` / `autocomplete` to discover generator defects.
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
-unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules and the first four Group 3 module integrations are complete. The current allow-list covers 33 of the
-43 runtime modules, leaving 10 in Groups 3 and 4. Counts describe module integration, not effort or full API completion. Classification
+unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules and all eight Group 3
+module integrations are complete. The current allow-list covers 37 of the 43 runtime modules, leaving
+six in Group 4. The Toast sample and `alignOffset` follow-ups remain. Counts describe module integration,
+not effort or full API completion. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
 
@@ -806,7 +819,7 @@ passed.
 |-------|------------------------|-----------------------------------------------------------|----------------------------|--------------------------------------------------------------------|
 | 1     | **DONE — COMMITTED**   | High; existing compound-component shapes                  | 3 integrated               | Human checkpoint passed in `32dc8f4a`                              |
 | 2     | **DONE**               | Medium to high; known, bounded converter work             | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
-| 3     | **IN PROGRESS**        | Medium; composition and substantial browser verification  | 3 integrated; 5 remaining  | Portal/alias support and prerequisite components                   |
+| 3     | **FOLLOW-UPS**         | Medium; composition and substantial browser verification  | 8 integrated; 0 remaining | Toast sample and `alignOffset` tasks below                          |
 | 4     | **LAST — DESIGN**      | Low; Kotlin API or conversion strategy still needs design | 6                          | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT** | Compatibility-dependent final step                        | No new modules             | Coverage, type fidelity, and consumer migration verified           |
 
@@ -909,11 +922,19 @@ portals, and event flows have to work together. A successful compilation is only
   `PopoverRootProps.handle` and trigger `payload` retain generic upstream types only in KDoc; see the Group 4
   generic-payload/handle gap. The heading tag union maps to its first declaration marker (`h1`), while Base UI's
   runtime default is `h2`. [BUI-029](../history/base-ui.md#bui-029--popover-2026-12-12).
-- [ ] `tooltip` and `preview-card` — two modules after the portal work in group 2. Verify anchoring, collisions,
-  focus/hover behavior, and transitions. Inspect Tooltip's `Omit` positioning parent; handle APIs remain in group 4.
-- [ ] `context-menu` and `navigation-menu` — two modules. ContextMenu needs `Menu.Root.Props`
-  resolution; NavigationMenu adds navigation elements and coordinated viewport behavior. Exercise
-  keyboard navigation and nested menus; retain the generic/member-selection backlog.
+- [x] `tooltip` and `preview-card` — expose all eight parts each, root actions and exact change-reason unions.
+  Samples verify hover/imperative close and viewport positioning; Preview Card also checks collision-driven
+  flipping. `Payload` is preserved on root/trigger props and trigger payloads; typed `Handle` values and
+  render-function children remain gap 4. Tooltip's positioning-parent `Omit` fidelity remains gap 19.
+  [BUI-030](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12).
+- [x] `context-menu` and `navigation-menu` — expose all 19 and 13 parts, respectively. ContextMenu's
+  `Menu.Root.Props` cross-module alias resolves, upstream `Omit` exclusions are applied, the deprecated
+  `closeParentOnEsc` prop is retained with its no-effect note, its shared Menu reason union stays typed,
+  and its root actions ref is typed. NavigationMenu retains its `Value` parameter and typed change event,
+  with sealed activation direction and a typed root actions ref. Samples check checkbox state, submenu
+  nesting, Escape and open/close behavior. Shared handle/render-payload fidelity (gap 4) remains open;
+  ContextMenu's inherited `onItemHighlighted` callback is widened under gap 14.
+  [BUI-030](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12).
 - [ ] Extend the existing Toast sample with `Action`, `Arrow`, explicit manager `close`, and anchored
   positioning (gap 20). Full update-options typing and promise/custom-data coverage follow group 4;
   both update call forms are already browser-verified by the 1.8 sample.
