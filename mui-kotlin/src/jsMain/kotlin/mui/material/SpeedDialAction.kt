@@ -36,7 +36,7 @@ external interface SpeedDialActionProps :
      * Adds a transition delay, to allow a series of SpeedDialActions to be animated.
      * @default 0
      */
-    var delay: Number?
+    var delay: Int?
 
     /**
      * The icon to display in the SpeedDial Fab.

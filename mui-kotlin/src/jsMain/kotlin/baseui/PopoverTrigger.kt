@@ -49,7 +49,7 @@ external interface PopoverTriggerProps :
      * Requires the `openOnHover` prop.
      * @default 300
      */
-    var delay: Number?
+    var delay: Int?
 
     /**
      * How long to wait before closing the popover that was opened on hover.
@@ -58,7 +58,7 @@ external interface PopoverTriggerProps :
      * Requires the `openOnHover` prop.
      * @default 0
      */
-    var closeDelay: Number?
+    var closeDelay: Int?
 }
 
 @JsPlainObject

@@ -1179,6 +1179,13 @@ private fun findProps(
         propsContent.startsWith("Value = unknown>")
             -> "$propsName<Value>"
 
+        // Base UI's Tooltip / PreviewCard roots and triggers share their payload parameter between
+        // the trigger payload and popup render function. Keep that type parameter on their props.
+        propsName in BASE_UI_PAYLOAD_PROPS &&
+                propsContent.startsWith("Payload = unknown>") &&
+                knownTypes["Payload"] == "Payload"
+            -> "$propsName<Payload>"
+
         propsName == "AutocompleteProps"
             -> "$propsName<Value>"
 
@@ -1220,6 +1227,13 @@ private fun findProps(
     )
     return if (body.isBlank()) declaration else "$declaration {\n$body\n}"
 }
+
+private val BASE_UI_PAYLOAD_PROPS = setOf(
+    "TooltipRootProps",
+    "TooltipTriggerProps",
+    "PreviewCardRootProps",
+    "PreviewCardTriggerProps",
+)
 
 private fun findMapProps(
     name: String,

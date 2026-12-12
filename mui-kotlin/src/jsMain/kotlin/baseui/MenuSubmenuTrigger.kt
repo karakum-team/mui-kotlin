@@ -39,7 +39,7 @@ external interface MenuSubmenuTriggerProps :
      * Requires the `openOnHover` prop.
      * @default 100
      */
-    var delay: Number?
+    var delay: Int?
 
     /**
      * How long to wait before closing the menu that was opened on hover.
@@ -48,7 +48,7 @@ external interface MenuSubmenuTriggerProps :
      * Requires the `openOnHover` prop.
      * @default 0
      */
-    var closeDelay: Number?
+    var closeDelay: Int?
 
     /**
      * Whether the menu should also open when the trigger is hovered.

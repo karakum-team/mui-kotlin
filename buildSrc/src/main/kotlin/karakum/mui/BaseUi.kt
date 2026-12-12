@@ -101,7 +101,20 @@ private val BASE_UI_VALUE_PARAMETERS = mapOf(
     "ToggleGroup" to setOf("Value extends string", "Value extends string = string"),
 )
 
+private val BASE_UI_PAYLOAD_PARAMETERS = mapOf(
+    "TooltipRoot" to setOf("Payload = unknown"),
+    "TooltipTrigger" to setOf("Payload = unknown"),
+    "PreviewCardRoot" to setOf("Payload = unknown"),
+    "PreviewCardTrigger" to setOf("Payload = unknown"),
+)
+
+private val BASE_UI_GENERIC_PARAMETERS = BASE_UI_VALUE_PARAMETERS + BASE_UI_PAYLOAD_PARAMETERS
+private val BASE_UI_GENERIC_PARAMETER_NAMES =
+    BASE_UI_VALUE_PARAMETERS.keys.associateWith { "Value" } +
+            BASE_UI_PAYLOAD_PARAMETERS.keys.associateWith { "Payload" }
+
 internal val BASE_UI_VALUE_COMPONENTS: Set<String> = BASE_UI_VALUE_PARAMETERS.keys
+private val BASE_UI_GENERIC_COMPONENTS: Set<String> = BASE_UI_GENERIC_PARAMETERS.keys
 
 private fun requireBaseUiValueParameters(
     componentName: String,
@@ -112,8 +125,17 @@ private fun requireBaseUiValueParameters(
     }
 }
 
+private fun requireBaseUiGenericParameters(
+    componentName: String,
+    parameters: String,
+) {
+    require(parameters in BASE_UI_GENERIC_PARAMETERS.getValue(componentName)) {
+        "Unexpected Base UI type parameters on ${componentName}Props: $parameters"
+    }
+}
+
 private fun baseUiComponentPropsType(componentName: String): String =
-    componentName + "Props" + if (componentName in BASE_UI_VALUE_COMPONENTS) "<*>" else ""
+    componentName + "Props" + if (componentName in BASE_UI_GENERIC_COMPONENTS) "<*>" else ""
 
 /**
  * Reads the name of the module's namespace object from its `index.d.ts`:
@@ -439,14 +461,14 @@ internal fun baseUiStateHelpers(
     body: String,
 ): String {
     val propsName = "${componentName}Props"
-    val generic = componentName in BASE_UI_VALUE_COMPONENTS
-    val props = propsName + if (generic) "<Value>" else ""
-    val typeParameters = if (generic) "<Value> " else ""
+    val genericParameter = BASE_UI_GENERIC_PARAMETER_NAMES[componentName]
+    val props = propsName + (genericParameter?.let { "<$it>" } ?: "")
+    val typeParameters = genericParameter?.let { "<$it> " } ?: ""
     val state = "${componentName}State"
 
     // No props declaration at all: the file holds no part props (`MenuHandle.d.ts`). Not worth a line of
     // log — unlike the two cases below, where a part that looks like it should get helpers does not.
-    val parents = declarationParents(propsName, body, generic)
+    val parents = declarationParents(propsName, body, genericParameter)
         ?: return ""
 
     // The concrete marker, so that the documentation can point at the interface the prop is declared on.
@@ -555,16 +577,16 @@ private val BASE_UI_FORMATTING_CHILD_PARAMETERS = mapOf(
  * space before it (`MenuPopupProps: `), and each parent sits on its own line, so the list has to be read
  * across newlines up to the opening brace.
  *
- * Matches a type parameter only for the explicitly supported value-generic props
- * ([BASE_UI_VALUE_COMPONENTS]); their helper receivers preserve that same parameter. Other generic
+ * Matches a type parameter only for the explicitly supported generic props
+ * ([BASE_UI_GENERIC_COMPONENTS]); their helper receivers preserve that same parameter. Other generic
  * declarations still require their own support.
  */
 private fun declarationParents(
     name: String,
     body: String,
-    valueGeneric: Boolean = false,
+    genericParameter: String? = null,
 ): String? =
-    Regex("""^(?:sealed )?external interface ${Regex.escape(name)}${if (valueGeneric) "<Value>" else ""}\s*:([\s\S]*?)(?=\s*\{|\s+(?:sealed )?external |\z)""", RegexOption.MULTILINE)
+    Regex("""^(?:sealed )?external interface ${Regex.escape(name)}${genericParameter?.let { "<${Regex.escape(it)}>" } ?: ""}\s*:([\s\S]*?)(?=\s*\{|\s+(?:sealed )?external |\z)""", RegexOption.MULTILINE)
         .find(body)
         ?.groupValues?.get(1)
         // A parentless declaration is emitted with no body at all (`external interface MenuPortalState`),
@@ -970,14 +992,15 @@ private val FOREIGN_ALIASES = mapOf(
  * (`Value = any`). Either is what the parameter meant at that position anyway, and says more than its
  * name would have: `value: Any?` with `number | readonly number[]` recorded beside it.
  *
- * Props of [BASE_UI_VALUE_COMPONENTS] are the exception: their single `Value` is kept, not substituted.
- * The header is normalized to `<Value = unknown>`, the generic shape the converter already preserves, so
- * `RadioGroupProps<Value>` keeps `value: Value?` and the callback's `(value: Value, …)`. A `string`
+ * Explicitly supported value- and payload-generic props are the exception: their parameter is kept,
+ * not substituted. The header is normalized to `<T = unknown>`, the generic shape the converter already
+ * preserves, so `RadioGroupProps<Value>` keeps `value: Value?` and Tooltip/PreviewCard keep their
+ * trigger `payload: Payload?`. A `string`
  * bound (`ToggleProps<Value extends string>`) is dropped from the header the same way and recorded in
  * the component's documentation instead ([baseUiValueBound]). `readonly Value[]` as a whole member type
  * (`ToggleGroupProps.value`) is rewritten to `Value[]`, which the shared conversion already emits as
  * `ReadonlyArray<Value>`; the callback's `Value[]` needs nothing. A parameter list outside the
- * component's entry in [BASE_UI_VALUE_PARAMETERS] fails generation instead of being erased silently.
+ * component's entry in [BASE_UI_GENERIC_PARAMETERS] fails generation instead of being erased silently.
  *
  * Deliberately limited to the whole-member-type position. A parameter also appears inside larger
  * expressions — in `slider`, `(value: Value extends number ? number : Value, …) => void` — and those
@@ -991,15 +1014,20 @@ private fun String.substituteTypeParameterBounds(
     GENERIC_INTERFACE.replace(this) { match ->
         val (header, parameters, body) = match.destructured
 
-        // Props of BASE_UI_VALUE_COMPONENTS preserve their Value parameter, including inside RadioGroup's
-        // and ToggleGroup's callbacks. Callers specialize their FC<Props<*>> through the standard React DSL.
+        // Supported generic props keep their declared parameter instead of substituting it with the
+        // shared converter's unrelated package types. Callers specialize FC<Props<*>> through React DSL.
         val interfaceName = header.substringAfterLast(' ')
         val componentName = interfaceName.removeSuffix("Props")
-        if (componentName in BASE_UI_VALUE_COMPONENTS) {
-            requireBaseUiValueParameters(componentName, parameters)
-            // Every accepted list describes an unbounded Kotlin parameter. Normalize locally to the
-            // generic shape already supported by findProps, leaving the shared converter alone.
-            return@replace "$header<Value = unknown>${body.replace(READONLY_VALUE_ARRAY_MEMBER, "Value[]")}"
+        if (componentName in BASE_UI_GENERIC_COMPONENTS) {
+            requireBaseUiGenericParameters(componentName, parameters)
+            val parameterName = BASE_UI_GENERIC_PARAMETER_NAMES.getValue(componentName)
+            // Normalize to the generic shape already supported by findProps, leaving the shared
+            // converter alone. Value bounds remain documented separately for Toggle.
+            val normalizedBody = if (componentName in BASE_UI_VALUE_COMPONENTS)
+                body.replace(READONLY_VALUE_ARRAY_MEMBER, "Value[]")
+            else
+                body
+            return@replace "$header<$parameterName = unknown>$normalizedBody"
         }
 
         val substitutions = parameters.depthAwareSplitOnComma()

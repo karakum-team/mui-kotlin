@@ -141,8 +141,8 @@ private val KNOWN_TYPE_PREFIX_MAP = mapOf(
 )
 
 private val NUMBER_AS_INT_PROPERTIES = setOf(
-    // Animation delays (ms)
-    "enterDelay", "enterNextDelay", "enterTouchDelay",
+    // Animation and interaction delays (ms)
+    "delay", "closeDelay", "enterDelay", "enterNextDelay", "enterTouchDelay",
     "leaveDelay", "leaveTouchDelay",
     // Auto-hide timings (ms)
     "autoHideDuration", "resumeHideDuration",

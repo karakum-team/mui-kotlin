@@ -14,7 +14,7 @@ external interface AvatarFallbackProps :
      *
      * @default 0
      */
-    var delay: Number?
+    var delay: Int?
 }
 
 external interface AvatarFallbackState : AvatarRootState

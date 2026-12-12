@@ -1591,6 +1591,7 @@ private val BASE_UI_MODULES = setOf(
     "alert-dialog",
     "drawer",
     "popover",
+    "tooltip",
 )
 
 /**
@@ -1674,8 +1675,8 @@ private val BASE_UI_KNOWN_TYPES = mapOf(
     // with overloads mirroring React's StateSetter, instead of widening the whole function to Any.
     "<T extends Data = Data>(id: string, updates: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
     "<T extends Data = Data>(toastId: string, options: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
-) + BASE_UI_DRAWER_KNOWN_TYPES + BASE_UI_POPOVER_KNOWN_TYPES + BASE_UI_METER_ROOT_NUMERIC_TYPES + BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES +
-        BASE_UI_INDEXED_ACCESS_TYPES
+) + BASE_UI_DRAWER_KNOWN_TYPES + BASE_UI_POPOVER_KNOWN_TYPES + BASE_UI_METER_ROOT_NUMERIC_TYPES +
+    BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES + BASE_UI_INDEXED_ACCESS_TYPES
 
 // Bounded representation of `BaseUIEvent<React.MouseEvent<T>>`, used by the known div onClick indexed
 // access. The general intersection/mapped-type conversion remains deferred.
@@ -1826,6 +1827,16 @@ private val BASE_UI_ELEMENT_PROPS = sequenceOf(
     """.trimIndent()
 }
 
+internal fun baseUiRootActionsRefKnownTypes(
+    file: File,
+    contextMenuRoot: File?,
+    navigationMenuRoot: File?,
+): Map<String, String> = when (file) {
+    contextMenuRoot -> BASE_UI_CONTEXT_MENU_KNOWN_TYPES
+    navigationMenuRoot -> BASE_UI_NAVIGATION_MENU_ACTIONS_REF_KNOWN_TYPES
+    else -> emptyMap()
+}
+
 private fun RuntimeBindings.generateBaseUiDeclarations(
     typesDir: File,
     sourceDir: File,
@@ -1876,8 +1887,33 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val scrollAreaRoot = scrollAreaParts.singleOrNull { it.declaredName == "ScrollAreaRoot" }?.file
     val popoverRoot = modules.singleOrNull { it.id == "popover" }
         ?.parts?.singleOrNull { it.declaredName == "PopoverRoot" }?.file
-    val plainPartStates = modules.filter { it.id in setOf("scroll-area", "dialog", "alert-dialog", "drawer", "popover") }
-        .flatMap { it.parts }
+    val navigationMenuRoot = modules.singleOrNull { it.id == "navigation-menu" }
+        ?.parts?.singleOrNull { it.declaredName == "NavigationMenuRoot" }?.file
+    val contextMenuRoot = modules.singleOrNull { it.id == "context-menu" }
+        ?.parts?.singleOrNull { it.declaredName == "ContextMenuRoot" }?.file
+    val tooltipRoot = modules.singleOrNull { it.id == "tooltip" }
+        ?.parts?.singleOrNull { it.declaredName == "TooltipRoot" }?.file
+    val previewCardRoot = modules.singleOrNull { it.id == "preview-card" }
+        ?.parts?.singleOrNull { it.declaredName == "PreviewCardRoot" }?.file
+    val tooltipPayloadFiles = modules.singleOrNull { it.id == "tooltip" }
+        ?.parts?.filter { it.declaredName in setOf("TooltipRoot", "TooltipTrigger") }
+        ?.mapTo(mutableSetOf()) { it.file }.orEmpty()
+    val previewCardPayloadFiles = modules.singleOrNull { it.id == "preview-card" }
+        ?.parts?.filter { it.declaredName in setOf("PreviewCardRoot", "PreviewCardTrigger") }
+        ?.mapTo(mutableSetOf()) { it.file }.orEmpty()
+    val navigationMenuContent = modules.singleOrNull { it.id == "navigation-menu" }
+        ?.parts?.singleOrNull { it.declaredName == "NavigationMenuContent" }?.file
+    val menuRootDeclaration = typesDir.resolve("menu/root/MenuRoot.d.ts").readText()
+    val plainPartStates = modules.flatMap { module ->
+        when (module.id) {
+            "scroll-area", "dialog", "alert-dialog", "drawer", "popover", "tooltip", "preview-card", "navigation-menu" ->
+                module.parts
+            // These are ContextMenu's own state declarations. Its positioner state inherits the
+            // non-plain MenuPositionerState and must not be annotated as a plain JS object.
+            "context-menu" -> module.parts.filter { it.declaredName in setOf("ContextMenuRoot", "ContextMenuTrigger") }
+            else -> emptyList()
+        }
+    }
         .mapTo(mutableSetOf()) { "${it.declaredName}State" }
     val reasonParts = typesDir.resolve("internals/reason-parts.d.ts").readText()
 
@@ -1887,8 +1923,11 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             // These are pixel dimensions, coordinates and thresholds; fractional values are valid.
             scrollAreaRoot -> BASE_UI_SCROLL_AREA_KNOWN_TYPES + ("number" to "Double")
             in scrollAreaFiles -> BASE_UI_SCROLL_AREA_KNOWN_TYPES
+            in tooltipPayloadFiles -> BASE_UI_TOOLTIP_KNOWN_TYPES
+            in previewCardPayloadFiles -> BASE_UI_PREVIEW_CARD_KNOWN_TYPES
+            navigationMenuContent -> BASE_UI_NAVIGATION_MENU_KNOWN_TYPES
             else -> emptyMap()
-        }
+        } + baseUiRootActionsRefKnownTypes(file, contextMenuRoot, navigationMenuRoot)
         generate(
             definitionFile = file,
             targetDir = targetDir,
@@ -1906,6 +1945,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                 val content = when (file) {
                     scrollAreaRoot -> adaptScrollAreaRoot(it)
                     mediaQueryEntry -> adaptBaseUiMediaQuery(it)
+                    contextMenuRoot -> adaptBaseUiContextMenuRoot(it, menuRootDeclaration)
                     typesDir.resolve("alert-dialog/root/AlertDialogRoot.d.ts") ->
                         adaptBaseUiAlertDialogRoot(it, typesDir.resolve("dialog/root/DialogRoot.d.ts").readText())
                     typesDir.resolve("alert-dialog/trigger/AlertDialogTrigger.d.ts") -> adaptBaseUiAlertDialogTrigger(it)
@@ -1913,11 +1953,34 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     else -> it
                 }
                 val reasonsResolved = resolveBaseUiPopoverReasons(
-                    resolveBaseUiOtpFieldReasons(resolveBaseUiDirectionalReasons(content, reasonParts), reasonParts),
+                    resolveBaseUiPreviewCardReasons(
+                        resolveBaseUiTooltipReasons(
+                            resolveBaseUiNavigationMenuReasons(
+                                resolveBaseUiContextMenuReasons(
+                                    resolveBaseUiOtpFieldReasons(
+                                        resolveBaseUiDirectionalReasons(content, reasonParts),
+                                        reasonParts,
+                                    ),
+                                    menuRootDeclaration,
+                                    reasonParts,
+                                ),
+                                reasonParts,
+                            ),
+                            reasonParts,
+                        ),
+                        reasonParts,
+                    ),
                     reasonParts,
                 )
                 val adapted = adaptBaseUiContent(reasonsResolved, aliases, baseUiKnownTypes)
-                if (file == popoverRoot) adaptBaseUiPopoverChangeEventDetails(adapted) else adapted
+                when (file) {
+                    popoverRoot -> adaptBaseUiPopoverChangeEventDetails(adapted)
+                    contextMenuRoot -> adaptBaseUiContextMenuChangeEventDetails(adapted)
+                    tooltipRoot -> adaptBaseUiTooltipChangeEventDetails(adapted)
+                    previewCardRoot -> adaptBaseUiPreviewCardChangeEventDetails(adapted)
+                    navigationMenuRoot -> adaptBaseUiNavigationMenuChangeEventDetails(adapted)
+                    else -> adapted
+                }
             },
         )?.also { body ->
             bodiesByFile[file] = body
@@ -1932,6 +1995,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         "Stubs" to BASE_UI_STUBS,
     ) + listOfNotNull(
         scrollAreaRoot?.let { "ScrollAreaOverflowEdgeThreshold" to BASE_UI_SCROLL_AREA_THRESHOLD },
+        tooltipRoot?.let { "TooltipTrackCursorAxis" to BASE_UI_TOOLTIP_TRACK_CURSOR_AXIS },
+        navigationMenuRoot?.let { "NavigationMenuActivationDirection" to BASE_UI_NAVIGATION_MENU_ACTIVATION_DIRECTION },
         modules.singleOrNull { it.id == "drawer" }?.let {
             "DrawerSwipeDirection" to baseUiDrawerSwipeDirection(
                 typesDir.resolve("drawer/root/DrawerRootContext.d.ts").readText(),
@@ -1939,6 +2004,10 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             )
         },
         popoverRoot?.let { "PopoverRootChangeEventBase" to BASE_UI_POPOVER_CHANGE_EVENT_BASE },
+        contextMenuRoot?.let { "ContextMenuRootChangeEventBase" to BASE_UI_CONTEXT_MENU_CHANGE_EVENT_BASE },
+        tooltipRoot?.let { "TooltipRootChangeEventBase" to BASE_UI_TOOLTIP_CHANGE_EVENT_BASE },
+        previewCardRoot?.let { "PreviewCardRootChangeEventBase" to BASE_UI_PREVIEW_CARD_CHANGE_EVENT_BASE },
+        navigationMenuRoot?.let { "NavigationMenuRootChangeEventBase" to BASE_UI_NAVIGATION_MENU_CHANGE_EVENT_BASE },
     )
 
     handWritten.forEach { (name, body) ->
@@ -1971,6 +2040,15 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     modules.singleOrNull { it.id == "alert-dialog" }?.let { module ->
         targetDir.resolve("AlertDialog.types.kt").writeGenerated(
             fileContent(body = baseUiAlertDialogTypeAliases(module, declaredTypes, aliases), pkg = Package.baseUi),
+        )
+    }
+
+    contextMenuRoot?.let { root ->
+        targetDir.resolve("ContextMenu.types.kt").writeGenerated(
+            fileContent(
+                body = baseUiContextMenuTypeAliases(root.readText(), aliases, declaredTypes),
+                pkg = Package.baseUi,
+            ),
         )
     }
 
