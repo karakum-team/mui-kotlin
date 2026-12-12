@@ -153,6 +153,7 @@ val samples: List<Sample> = listOf(
     PopoverSample,
     TooltipSample,
     PreviewCardSample,
+    ContextMenuSample,
 
     // pickers
     PickersClassesSample,

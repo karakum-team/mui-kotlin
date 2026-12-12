@@ -1593,6 +1593,7 @@ private val BASE_UI_MODULES = setOf(
     "popover",
     "tooltip",
     "preview-card",
+    "context-menu",
 )
 
 /**
