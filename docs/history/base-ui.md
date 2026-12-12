@@ -2,13 +2,14 @@
 
 ## Current handoff
 
-The status refresh on **2026-12-12** audited repository revision `e2a89ece`; BUI-027, committed in
-`dbaca9f7`, was the latest integration at that point. The working tree was clean at the time of the audit.
+The status refresh on **2026-12-12** audited repository revision `e2a89ece`; the user subsequently
+committed BUI-028 (Drawer) as `d5eba036`.
 
-BUI-028 is integrated, verified, and independently reviewed in the uncommitted working tree, bringing
-the allow-list to 32 of 43 public runtime modules. Groups 1 and 2 are complete. Group 3 has Dialog,
-AlertDialog, and Drawer integrated (3 of 8 modules); Popover is next. Group 4 has six modules remaining.
-These counts describe module integration, not full API/type fidelity.
+BUI-029 (Popover) is implemented and verified in the current working tree, bringing the allow-list
+to 33 of 43 public runtime modules. Groups 1 and 2 are complete. Group 3 has Dialog, AlertDialog,
+Drawer, and Popover integrated (4 of 8 modules); Tooltip is next. Group 4 has six modules remaining.
+These counts describe module integration, not full API/type fidelity. The BUI-029 independent
+follow-up review is complete with zero findings.
 
 The bounded Group 2 prerequisites — direct component exports (gap 21), simple named aliases/unions (gap 5 follow-up and gap 8), concrete cross-module references (bounded gap 6), typed formatting
 callbacks (gap 17), nullable properties/callbacks (gaps 3 and 18), and generated data/CSS constants —
@@ -1069,8 +1070,7 @@ this module's `Omit` declaration. General utility-type support remains gap 19.
 
 ## BUI-028 — Drawer (2026-12-12)
 
-- **Status:** implemented, verified, and independently reviewed; ready for human review. Changes remain
-  uncommitted.
+- **Status:** committed by the user as `d5eba036` (`feat(base-ui): add Drawer declarations and playground sample`).
 - **Baseline:** `e2a89ece`; latest accepted integration before this task was BUI-027 (`dbaca9f7`).
 - **Upstream:** pinned and installed `@base-ui/react@1.9.0`.
 - **Scope:** add Drawer to the generated module allow-list; expose all 15 runtime component parts, generated
@@ -1105,3 +1105,38 @@ this module's `Omit` declaration. General utility-type support remains gap 19.
   console had no errors.
 - **Independent review:** the first read-only review found two minor documentation inaccuracies (the omitted Handle API was described as absent upstream, and this section had temporary verification
   placeholders). Both were corrected; follow-up read-only review found zero remaining issues.
+
+## BUI-029 — Popover (2026-12-12)
+
+- **Status:** implemented, verified, and independently reviewed; ready for human review. Changes are uncommitted.
+- **Baseline:** `d5eba036` (BUI-028, Drawer); pinned upstream `@base-ui/react@1.9.0`.
+- **Scope:** add Popover to the generated module allow-list; expose all 11 public parts, part metadata,
+  typed root actions and the exact `PopoverRootChangeEventReason` union; register a controlled sample.
+- **Upstream comparison:** `index.parts.d.ts` exports `Root`, `Trigger`, `Portal`, `Positioner`, `Popup`,
+  `Arrow`, `Backdrop`, `Title`, `Description`, `Close`, and `Viewport`, plus `Handle`/`createHandle`.
+  The sample and checks exercise the 11 component exports, change reasons, root actions, viewport collision
+  flipping, hover, close paths, and focus return.
+- **Type limits:** the exported `PopoverHandle<Payload>` and `createHandle` are deferred with shared Group 4
+  handle work. `PopoverRootProps.handle`, trigger `handle` and `payload`, and render-function children retain
+  upstream type comments but are widened in Kotlin; end-to-end generic `Payload` support remains gap 4.
+  `modal` retains its `boolean | 'trap-focus'` upstream shape in a comment. The shared positioning union
+  `collisionAvoidance` remains widened. `Popover.Title` accepts heading tags `h1`–`h6`; the generator selects
+  the first declaration marker, while Base UI's runtime default is `h2`.
+- **Generated output:** 33 new Kotlin files under `mui-kotlin/src/jsMain/kotlin/baseui/Popover*.kt`.
+  Generator changes are scoped to Popover's generic Trigger alias, its public reason union and typed change
+  event details, root actions ref, and inclusion of its readonly part states.
+- **Build and generation:** `./gradlew :buildSrc:test :mui-kotlin:clean build :mui-kotlin:compileKotlinJs
+  :playground:compileKotlinJs` passed. The buildSrc suite has 75 tests with zero failures; runtime-export
+  checks passed 21/21. Both Gradle browser-test tasks have no sources. The production Vite build completed
+  with the existing large-chunk and upstream `use client` warnings. Clean generation preserved all 1,107
+  generated Kotlin file paths and contents; the path/content aggregate SHA-256 was
+  `71dfdb3622007d0d82d95d3424fda2dd90d0038098539986fa20e6cdcf5ddf60` both before and after.
+- **Playground:** `#/baseui/popover` mounts all parts and passes six checks. Chrome confirmed the upper
+  trigger stays on `bottom`, the lower trigger flips to `top` against the default viewport boundary, and
+  hover opens the panel. Escape (`escape-key`), Close (`close-press`), root action (`imperative-action`),
+  and backdrop press (`outside-press`) close it and return focus to the active trigger. `#/all` mounted
+  59 samples with 281/281 passing checks; browser console had no errors.
+- **Independent review:** the first read-only review found that the public reason union had widened to
+  `String`, generic payload fidelity needed explicit deferral, and the plan/handoff were stale. The reason
+  union and typed event details were fixed, known limits and current status are recorded above, and a
+  read-only follow-up review found zero remaining issues.

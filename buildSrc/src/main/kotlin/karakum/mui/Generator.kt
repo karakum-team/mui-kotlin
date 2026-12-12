@@ -1590,6 +1590,7 @@ private val BASE_UI_MODULES = setOf(
     "dialog",
     "alert-dialog",
     "drawer",
+    "popover",
 )
 
 /**
@@ -1673,7 +1674,7 @@ private val BASE_UI_KNOWN_TYPES = mapOf(
     // with overloads mirroring React's StateSetter, instead of widening the whole function to Any.
     "<T extends Data = Data>(id: string, updates: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
     "<T extends Data = Data>(toastId: string, options: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
-) + BASE_UI_DRAWER_KNOWN_TYPES + BASE_UI_METER_ROOT_NUMERIC_TYPES + BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES +
+) + BASE_UI_DRAWER_KNOWN_TYPES + BASE_UI_POPOVER_KNOWN_TYPES + BASE_UI_METER_ROOT_NUMERIC_TYPES + BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES +
         BASE_UI_INDEXED_ACCESS_TYPES
 
 // Bounded representation of `BaseUIEvent<React.MouseEvent<T>>`, used by the known div onClick indexed
@@ -1873,7 +1874,9 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val scrollAreaParts = modules.singleOrNull { it.id == "scroll-area" }?.parts.orEmpty()
     val scrollAreaFiles = scrollAreaParts.mapTo(mutableSetOf()) { it.file }
     val scrollAreaRoot = scrollAreaParts.singleOrNull { it.declaredName == "ScrollAreaRoot" }?.file
-    val plainPartStates = modules.filter { it.id in setOf("scroll-area", "dialog", "alert-dialog", "drawer") }
+    val popoverRoot = modules.singleOrNull { it.id == "popover" }
+        ?.parts?.singleOrNull { it.declaredName == "PopoverRoot" }?.file
+    val plainPartStates = modules.filter { it.id in setOf("scroll-area", "dialog", "alert-dialog", "drawer", "popover") }
         .flatMap { it.parts }
         .mapTo(mutableSetOf()) { "${it.declaredName}State" }
     val reasonParts = typesDir.resolve("internals/reason-parts.d.ts").readText()
@@ -1906,13 +1909,15 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     typesDir.resolve("alert-dialog/root/AlertDialogRoot.d.ts") ->
                         adaptBaseUiAlertDialogRoot(it, typesDir.resolve("dialog/root/DialogRoot.d.ts").readText())
                     typesDir.resolve("alert-dialog/trigger/AlertDialogTrigger.d.ts") -> adaptBaseUiAlertDialogTrigger(it)
+                    typesDir.resolve("popover/trigger/PopoverTrigger.d.ts") -> adaptBaseUiPopoverTrigger(it)
                     else -> it
                 }
-                adaptBaseUiContent(
+                val reasonsResolved = resolveBaseUiPopoverReasons(
                     resolveBaseUiOtpFieldReasons(resolveBaseUiDirectionalReasons(content, reasonParts), reasonParts),
-                    aliases,
-                    baseUiKnownTypes,
+                    reasonParts,
                 )
+                val adapted = adaptBaseUiContent(reasonsResolved, aliases, baseUiKnownTypes)
+                if (file == popoverRoot) adaptBaseUiPopoverChangeEventDetails(adapted) else adapted
             },
         )?.also { body ->
             bodiesByFile[file] = body
@@ -1933,6 +1938,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                 typesDir.resolve("utils/useSwipeDismiss.d.ts").readText(),
             )
         },
+        popoverRoot?.let { "PopoverRootChangeEventBase" to BASE_UI_POPOVER_CHANGE_EVENT_BASE },
     )
 
     handWritten.forEach { (name, body) ->

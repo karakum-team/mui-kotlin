@@ -150,6 +150,7 @@ val samples: List<Sample> = listOf(
     DialogSample,
     AlertDialogSample,
     DrawerSample,
+    PopoverSample,
 
     // pickers
     PickersClassesSample,

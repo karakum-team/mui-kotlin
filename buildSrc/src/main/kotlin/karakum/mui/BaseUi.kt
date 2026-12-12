@@ -757,6 +757,10 @@ internal val BASE_UI_DRAWER_KNOWN_TYPES = mapOf(
     "React.RefObject<DrawerRootActions | null>" to "react.RefObject<DrawerRootActions>",
 )
 
+internal val BASE_UI_POPOVER_KNOWN_TYPES = mapOf(
+    "React.RefObject<PopoverRootActions | null>" to "react.RefObject<PopoverRootActions>",
+)
+
 internal val BASE_UI_OTP_FIELD_KNOWN_TYPES = mapOf(
     BASE_UI_OTP_FIELD_LENGTH to "Int",
     "React.HTMLAttributes<HTMLInputElement>['inputMode']" to "web.html.InputMode",
@@ -882,7 +886,7 @@ internal fun resolveBaseUiOtpFieldReasons(content: String, reasonParts: String):
     }
 }
 
-private fun resolveBaseUiReasonAlias(name: String, reason: String, reasonParts: String): String {
+internal fun resolveBaseUiReasonAlias(name: String, reason: String, reasonParts: String): String {
     val constants = Regex("""export declare const (\w+): ('[^']+');""")
         .findAll(reasonParts)
         .associate { it.groupValues[1] to it.groupValues[2] }
@@ -1323,8 +1327,9 @@ private fun String.resolveComponentProps(): String =
     }
 
 // `BaseUIComponentProps<'div', State>` / `<'div', State<T>>` / `<'div', State, RenderProps>`, and the
-// union-of-tags form `<'h1' | 'h2' | … , State>` used by `Popover.Title` and friends — the first tag
-// wins there, which is also the element those parts render by default.
+// union-of-tags form `<'h1' | 'h2' | … , State>` used by `Popover.Title`. Resolve the heading union to
+// the first tag as a deterministic props marker; all heading tags share the HTMLHeadingElement
+// attribute surface. This does not select the runtime default: Popover.Title renders an h2 by default.
 // The alternation tolerates one level of nesting in the trailing arguments.
 private val COMPONENT_PROPS =
     Regex("""BaseUIComponentProps<'([a-z0-9]+)'(?:\s*\|\s*'[a-z0-9]+')*\s*,\s*(?:[^<>]|<[^<>]*>)*>""")
