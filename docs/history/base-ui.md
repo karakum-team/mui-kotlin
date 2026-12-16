@@ -2,9 +2,9 @@
 
 ## Current handoff
 
-[BUI-031](#bui-031--anchored-toast-2026-12-16) extends the existing Toast sample to all 11 parts.
-Coverage remains at [37 of 43 runtime modules](#base-ui-status-check-2026-12-16).
-Resume with the independent `alignOffset` check in the [Base UI plan](../plans/base-ui.md#resume-here).
+[BUI-032](#bui-032--menu-alignoffset-2026-12-16) completes Group 3 with the independent
+`alignOffset` check. Coverage remains at [37 of 43 runtime modules](#base-ui-status-check-2026-12-16).
+The next step is a [Group 4 scope decision](../plans/base-ui.md#resume-here).
 
 ## Group 1 acceptance record (2026-10-01)
 
@@ -1200,3 +1200,54 @@ this module's `Omit` declaration. General utility-type support remains gap 19.
   `favicon.ico` (HTTP 404) on first load. The known Slider `render` warning remains on `#/all` (gap 15).
 - Independent read-only review of both samples and the updated plan and history found zero
   remaining issues after the Drawer fix and repeat verification. Ready for human review and commit.
+
+## BUI-032 — Menu alignOffset (2026-12-16)
+
+Based on `c547d0e6` with pinned and installed `@base-ui/react@1.9.0`. The registered
+[Menu sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt)
+now toggles the numeric `alignOffset` between its previous value of `-4` and a baseline of `0`.
+`#menu-status` reports the requested offset. The upstream type in
+`internals/useAnchorPositioning.d.ts` accepts a number or an offset function. Kotlin still
+exposes that union as `Any?`. No generator, declaration or registry changes were needed.
+
+### Menu measurements
+
+Chrome DevTools CLI ran with `--headless=false`. On `#/baseui/menu` at 1280×1080 in LTR,
+closed the menu between settings, toggled `#menu-align-offset` and reopened Song. Measured
+`.bui-trigger` and the root `.bui-positioner` with `getBoundingClientRect()` in CSS pixels.
+Only the trigger was temporarily moved for the edge test. Reloading restored its original position.
+
+| Placement          | Trigger left | Positioner left at 0 | Positioner left at −4 | Vertical gap |
+|--------------------|-------------:|---------------------:|----------------------:|-------------:|
+| Normal             |          334 |                  334 |                   330 |            8 |
+| Near the left edge |            8 |                   12 |                    12 |            8 |
+
+The positioner kept `data-side="bottom"`, `data-align="start"` and matching state-derived
+classes throughout. At the edge, `collisionPadding = 12` masked both offsets. The Share submenu
+opened on `inline-end` with the 4 px gap supplied by its `sideOffset` callback.
+
+### Related routes and verification
+
+- Popover (6/6) landed 12 px to the right of the trigger's left edge. Preview Card (6/6)
+  and Navigation Menu (7/7) aligned with the start of their anchors. All three reported
+  bottom/start in their positioning classes. Tooltip (4/4) centered its popup and reported
+  the bottom side through its arrow helper. All four had an 8 px vertical gap.
+- Context Menu (5/5) used the inherited Menu positioner helper and reported bottom/start.
+  A dispatched `contextmenu` event at (403, 532) created a zero-width anchor. Floating UI
+  aligned the arrow over the pointer. Temporarily changing the arrow's outer width from
+  10 to 20 px moved the left edge from 398 to 393, then back to 398 on restore. The submenu
+  opened 4 px beyond the trigger on `inline-end`.
+- Anchored Toast (4/4) reported bottom/center. Alert Dialog (8/8) inherited the Dialog
+  trigger helper and switched between enabled/open and enabled/closed on activation and Escape.
+- On `#/all`, repeated the normal comparison in reverse order with the same horizontal results.
+  All 63 samples mounted once. The settled console and `#all-summary` agreed on 307/307 checks
+  with zero failures. The offset measurements are interactive checks outside that total.
+  No application errors occurred. The initial Menu load reported the known `favicon.ico` 404,
+  and `#/all` logged the known Slider render callback warning (gap 15).
+- Ran `./gradlew :buildSrc:test :mui-kotlin:clean build :mui-kotlin:compileKotlinJs :playground:compileKotlinJs :playground:jsDevelopmentExecutableCompileSync`.
+  Both modules compiled with zero errors. Runtime export tests passed 21/21 and verification
+  resolved 11,211 bindings. The production build retained the large-chunk warning. All 1,219
+  generated Kotlin files matched the pre-build path and content hash.
+  `git diff --exit-code -- mui-kotlin/src/jsMain/kotlin` passed.
+- Independent read-only review of the Menu sample, plan and history found no issues.
+  Ready for human review and commit.

@@ -12,15 +12,15 @@ samples match the table below. Radio and Toggle each share a sample with their g
 are complete and all eight Group 3 modules are integrated. API gaps remain, including `Menu.useFilter`
 and seven pairs of `Handle` / `createHandle` exports.
 
-The [BUI-031 Toast sample](../history/base-ui.md#bui-031--anchored-toast-2026-12-16) covers all
-11 parts. Promise and custom data typing remain in Group 4 under gap 20.
+**Group 3 is complete.** The [Toast sample](../history/base-ui.md#bui-031--anchored-toast-2026-12-16)
+landed in `c547d0e6`. [BUI-032](../history/base-ui.md#bui-032--menu-alignoffset-2026-12-16)
+verified `alignOffset` independently of collision shifting. Promise and custom data typing
+remain in Group 4 under gap 20.
 
-1. Finish the [Group 3 offset check](#group-3--composition-and-interaction-verification).
-   Isolate `alignOffset` from collision shifting on the existing Menu route (gap 11).
-2. Agree on the [Group 4 scope](#group-4--last--design-uncertain-work) before implementing the six
+1. Agree on the [Group 4 scope](#group-4--last--design-uncertain-work) before implementing the six
    remaining modules (`select`, `combobox`, `autocomplete`, `form`, `use-render`, `merge-props`).
    Start the design discussion with single and multiple selection in `select`.
-3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
+2. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
 Follow the [execution protocol](#approved-execution-protocol) and append results to the
@@ -94,8 +94,7 @@ API or type coverage; the open gaps below affect existing modules as well as fut
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Groups 1 and 2 are complete. All eight Group 3 modules and the Toast sample are in place.
-Only the `alignOffset` follow-up remains in Group 3.
+Groups 1–3 are complete. The next decision concerns the Group 4 Kotlin API for selection.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -374,9 +373,8 @@ The implementation history below describes the original integration unless it ex
   `bui-positioner--bottom bui-positioner--start` on the parent, `--inline-end` on the submenu. Console
   carries only the two known warnings (emotion double-load, and gap 15's `render` name).
 
-  One prop is passed but **not** independently verified: `alignOffset = -4` is masked, because the same
-  collision shift that proves `collisionPadding` pins the left edge regardless of it. Moving the trigger
-  away from the viewport edge would expose it.
+  The original edge placement masked `alignOffset`. The [BUI-032 comparison](../history/base-ui.md#bui-032--menu-alignoffset-2026-12-16)
+  confirmed a 4 px shift away from the edge and reproduced the 12 px clamp at the edge.
 
 - **`number-field` module** — 7 bindings, plus `utils/types.d.ts`. What it cost:
   - Custom event properties (`ChangeEventCustomProperties`) aren't declared in the same file; added `number-field/utils/types.d.ts` to `BASE_UI_EXTRA_FILES` to translate it and make it available.
@@ -785,8 +783,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 
 ### Approved execution protocol
 
-Groups 1 and 2 and all eight Group 3 module integrations are complete. Verify `alignOffset`
-(gap 11) before starting the six Group 4 modules. Groups 4 and 5 require a separate scope decision.
+Groups 1–3 are complete, including the Toast and positioning checks. Groups 4 and 5 each
+require a separate scope decision.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
@@ -815,7 +813,7 @@ design work until last. This supersedes the earlier recommendation to start with
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
 unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules and all eight Group 3
 module integrations are complete. The current allow-list covers 37 of the 43 runtime modules, leaving
-six in Group 4. The `alignOffset` follow-up remains. Counts describe module integration,
+six in Group 4. Counts describe module integration,
 not effort or full API completion. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
@@ -824,7 +822,7 @@ passed.
 |-------|------------------------|-----------------------------------------------------------|----------------------------|--------------------------------------------------------------------|
 | 1     | **DONE — COMMITTED**   | High; existing compound-component shapes                  | 3 integrated               | Human checkpoint passed in `32dc8f4a`                              |
 | 2     | **DONE**               | Medium to high; known, bounded converter work             | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
-| 3     | **FOLLOW-UP**          | Medium; composition and substantial browser verification  | 8 integrated; 0 remaining  | Verify `alignOffset` independently of collision shifting           |
+| 3     | **DONE**               | Medium; composition and substantial browser verification  | 8 integrated; 0 remaining  | Toast and positioning verified in BUI-031 and BUI-032              |
 | 4     | **LAST — DESIGN**      | Low; Kotlin API or conversion strategy still needs design | 6                          | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT** | Compatibility-dependent final step                        | No new modules             | Coverage, type fidelity, and consumer migration verified           |
 
@@ -944,11 +942,11 @@ portals, and event flows have to work together. A successful compilation is only
   and `Toast.Root`. The sample exercises `Toast.Arrow`, `Toast.Action` and targeted manager
   `close(id)` alongside the stacked toast. Update options, promises and custom data remain in Group 4.
   [BUI-031](../history/base-ui.md#bui-031--anchored-toast-2026-12-16).
-- [ ] **Offset verification (gap 11).** On `#/baseui/menu`, place the trigger away from viewport
-  edges in LTR with bottom/start alignment. Compare the positioner's left edge relative to the trigger
-  at `alignOffset = 0` and `-4`. Expect a 4 CSS pixel shift left with unchanged side and alignment.
-  Keep the edge case for collision padding separate. Check inherited positioning props and state
-  helpers on the affected popup routes and rerun `#/all`.
+- [x] **Offset verification (gap 11).** On `#/baseui/menu`, toggle `#menu-align-offset` and reopen
+  Song. Away from the edges, changing `0` to `-4` shifted the positioner left by 4 CSS pixels
+  with bottom/start placement and an 8 px vertical gap. Verified collision padding separately,
+  checked inherited positioning props and state helpers, and repeated the comparison on `#/all`.
+  [BUI-032](../history/base-ui.md#bui-032--menu-alignoffset-2026-12-16).
 
 ### Group 4 — LAST — DESIGN: uncertain work
 

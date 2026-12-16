@@ -1,46 +1,24 @@
 package playground.samples.baseui
 
-import baseui.Align
-import baseui.Menu
-import baseui.MenuRootOrientation
-import baseui.Orientation
-import baseui.Side
-import baseui.className
-import baseui.render
-import baseui.style
+import baseui.*
 import emotion.react.Global
 import emotion.react.styles
 import js.objects.unsafeJso
-import playground.shell.Kind
-import playground.shell.Libraries
+import playground.shell.*
 import playground.shell.Ref
-import playground.shell.Sample
-import playground.shell.StatusLine
-import react.CSSProperties
-import react.FC
-import react.Props
-import react.create
+import react.*
 import react.dom.html.ReactHTML.div
 import react.dom.html.ReactHTML.hr
+import react.dom.html.ReactHTML.input
+import react.dom.html.ReactHTML.label
 import react.dom.html.ReactHTML.span
-import react.useState
-import web.cssom.Border
-import web.cssom.BoxShadow
-import web.cssom.ClassName
-import web.cssom.Color
-import web.cssom.Cursor
-import web.cssom.Display
+import web.cssom.*
 import web.cssom.LineStyle.Companion.solid
-import web.cssom.NamedColor
-import web.cssom.Position
-import web.cssom.integer
-import web.cssom.pct
-import web.cssom.px
-import web.cssom.rem
-import web.cssom.rgb
 import web.dom.ElementId
 import web.dom.document
 import web.html.HTMLDivElement
+import web.html.InputType
+import web.html.checkbox
 
 // Both arms of each value-or-callback prop appear at least once: the callback arm resolves to the extension
 // function, the value arm to the inherited `Any?` property, and the sample would not compile if either broke.
@@ -76,7 +54,8 @@ val MenuSample: Sample = Sample(
         "popup's class and min-width, the positioner reports where it landed (`bui-positioner--bottom " +
         "bui-positioner--start`, `--inline-end` on the submenu), and closing by an outside click reports " +
         "`reason=close:outside-press`. Typed item callbacks report their actual rendered target tag. " +
-        "Shift-click Shuffle prevents Base UI's toggle handler; ordinary clicks and keyboard activation still toggle it.",
+            "Shift-click Shuffle prevents Base UI's toggle handler; ordinary clicks and keyboard activation still toggle it. " +
+            "Reopen Song with and without the offset to compare the left edges of the menu and its trigger.",
     content = FC<Props> {
         var shuffle by useState(true)
         var sortBy by useState("date")
@@ -84,6 +63,8 @@ val MenuSample: Sample = Sample(
         var lastReason by useState("-")
         var clickTarget by useState("-")
         var shuffleClickPrevented by useState(false)
+        var useAlignOffset by useState(true)
+        val menuAlignOffset = if (useAlignOffset) -4 else 0
 
         fun recordClick(action: String, target: HTMLDivElement) {
             lastAction = action
@@ -167,8 +148,21 @@ val MenuSample: Sample = Sample(
                 "reason" to lastReason,
                 "clickTarget" to clickTarget,
                 "shuffleClickPrevented" to shuffleClickPrevented,
+                "alignOffset" to menuAlignOffset,
             )
             className = ClassName("bui-status")
+        }
+
+        div {
+            label {
+                input {
+                    id = ElementId("menu-align-offset")
+                    type = InputType.checkbox
+                    checked = useAlignOffset
+                    onChange = { useAlignOffset = it.currentTarget.checked }
+                }
+                +"Shift the menu 4 px left (alignOffset = -4)"
+            }
         }
 
         Menu.FilterProvider {
@@ -219,7 +213,7 @@ val MenuSample: Sample = Sample(
                     side = Side.bottom
                     align = Align.start
                     sideOffset = 8
-                    alignOffset = -4
+                    alignOffset = menuAlignOffset
                     collisionPadding = 12
                     arrowPadding = 6
                     sticky = true
