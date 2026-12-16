@@ -2,22 +2,11 @@
 
 ## Current handoff
 
-As of **2026-12-12**, BUI-028 (Drawer), BUI-029 (Popover), and BUI-030 (four component commits) are committed.
-The allow-list covers **37 of 43 public runtime modules**: Groups 1
-and 2 are complete, and Group 3 has all eight module integrations. Group 4 has six modules remaining.
-These counts describe module integration, not full API/type fidelity. The BUI-029 independent
-follow-up review is complete with zero findings.
-
-The bounded Group 2 prerequisites — direct component exports (gap 21), simple named aliases/unions (gap 5 follow-up and gap 8), concrete cross-module references (bounded gap 6), typed formatting
-callbacks (gap 17), nullable properties/callbacks (gaps 3 and 18), and generated data/CSS constants —
-are implemented. The remaining cross-cutting work is recorded in the plan, including end-to-end
-generics (gap 4), broader namespace/type resolution (gaps 6 and 7), override diagnostics (gap 12),
-general callback conversion (gap 14), the Kotlin `render` warning (gap 15), utility-type fidelity (gap 19), and Toast API coverage (gap 20).
-
-The preceding status audit checked Git history, `BASE_UI_MODULES`, and the installed package
-version/export list. Its no-build/no-browser note applies to that audit; BUI-030's separate acceptance
-record below captures the current build, generation and browser evidence. Append new implementation
-and verification records here.
+The [2026-12-16 status check](#base-ui-status-check-2026-12-16) confirmed 37 of 43 runtime modules
+through `d9a7d65c`. [BUI-030](#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12)
+records the latest browser verification and independent review. Resume with Toast and then
+`alignOffset` in the [Base UI plan](../plans/base-ui.md#resume-here), which tracks the remaining
+module, export and type gaps.
 
 ## Group 1 acceptance record (2026-10-01)
 
@@ -1152,3 +1141,28 @@ this module's `Omit` declaration. General utility-type support remains gap 19.
 - **Playground:** Chrome reports Tooltip 4/4, Preview Card 6/6, Context Menu 5/5, and Navigation Menu 7/7 checks passing. Tooltip hover opens with `trigger-hover` and its action ref closes with `imperative-action`; Preview Card hover opens and its action ref closes; Context Menu opens on right-click, toggles the checkbox item, opens a submenu, and Escape closes the submenu then the parent with `escape-key`; Navigation Menu opens Products with `trigger-press` and its action ref closes with `imperative-action`. Preview Card's viewport collision flip was also verified at a temporary 1280×500 viewport earlier in this task. `#/all` mounts **63 samples** and reports **303/303** checks. Browser console error list is empty.
 - **Independent review:** the first read-only review found erased Tooltip/Preview Card `Payload`, widened string unions, a Context Menu `Omit` mismatch, and a missing actions alias; these were corrected. A follow-up found that Context Menu and Navigation Menu root `actionsRef` still widened to `Any?`; both mappings and focused tests are now in place, and the generated root declarations expose `RefObject<ContextMenuRootActions>` and `RefObject<NavigationMenuRootActions>`. The final review also verified the tests exercise the same file-scoped mapping helper used by generation. Independent read-only review found zero remaining issues.
 - **Next small follow-ups:** extend Toast's sample with Action, Arrow, manager close, and anchored positioning (gap 20), then independently verify `alignOffset` versus collision shifting (gap 11); six Group 4 module integrations remain afterward.
+
+## Base UI status check (2026-12-16)
+
+- Reviewed `d9a7d65c` against the pinned and installed `@base-ui/react@1.9.0`. BUI-030 landed as
+  Tooltip (`772d120d`), Preview Card (`ee7b5133`), Context Menu (`ddb97043`) and Navigation Menu (`d9a7d65c`). All eight Group 3 integrations are committed.
+- Compared the package export map, `BASE_UI_MODULES`, generated `@file:JsModule` declarations,
+  [module table](../plans/base-ui.md#module-coverage), sample IDs and `Registry.kt`. All 37 enabled
+  runtime subpaths have declarations and a registered route. Radio and Toggle share routes with
+  their respective groups, giving 35 distinct samples. The six remaining public runtime subpaths
+  match Group 4. The `types` entry has no runtime values.
+- Compared the 31 `index.parts.d.ts` files with their ESM counterparts. They agree on 289 value
+  bindings. Among integrated component namespaces, 15 bindings are absent from generated Kotlin.
+  Seven namespaces omit `Handle` and `createHandle`, and Menu also omits `useFilter`. The namespace parser
+  filters its internal source path before reporting omissions. Recorded this in the
+  [export backlog](../plans/base-ui.md#deliberately-not-generated).
+- Confirmed that the Toast sample uses eight of eleven parts. The runtime reads
+  `toast.positionerProps.anchor` in `ToastRoot` and requires `toast` in `ToastPositioner`.
+  The Menu sample still combines `alignOffset = -4` with collision padding. Both checks remain open.
+  The four Material references to `mui.base` and the legacy playground consumers in Group 5 remain.
+- Ran `./gradlew :buildSrc:test :mui-kotlin:clean build :mui-kotlin:compileKotlinJs :playground:compileKotlinJs`.
+  The build succeeded with zero compilation errors. Gradle reported `:buildSrc:test` up to date (93 tests, zero failures or errors). Runtime export verification resolved 11,211 bindings.
+  Clean generation produced 1,219 Kotlin files, including 583 in `baseui`.
+  `git diff --exit-code -- mui-kotlin/src/jsMain/kotlin` passed with no untracked generated files.
+- Documentation only. Gradle skipped both browser test tasks. No interactive browser checks or
+  independent code review were run for this status check.
