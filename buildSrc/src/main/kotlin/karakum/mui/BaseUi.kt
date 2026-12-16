@@ -187,16 +187,13 @@ internal fun baseUiModules(
             val indexParts = dir.resolve("index.parts.d.ts")
 
             val index = dir.resolve("index.d.ts")
+            LOCAL_STARS[id]?.let { star ->
+                return@mapNotNull BaseUiModule(id, null, emptyList(), parseBaseUiLocalStarExports(index, id, star))
+            }
             if (!index.exists()) {
-                require(id != "use-render") { "Missing Base UI use-render entry point: $index" }
                 println("Skipping Base UI module '$id': no index.d.ts")
                 return@mapNotNull null
             }
-
-            // Only use-render's local value star is supported. In particular, merge-props does not
-            // join the generated surface merely because it also uses a star re-export.
-            if (id == "use-render")
-                return@mapNotNull BaseUiModule(id, null, emptyList(), parseBaseUiUseRenderExports(index))
 
             val namespace = parseBaseUiNamespace(index)
             if (namespace != null)
@@ -216,39 +213,59 @@ internal fun baseUiModules(
         }
         .filter { it.parts.isNotEmpty() || it.functions.isNotEmpty() }
 
-/** Resolve the one supported local value star independently of the entry point's type exports. */
-private fun parseBaseUiUseRenderExports(indexFile: File): List<BaseUiPart> {
-    val content = Regex("""/\*.*?\*/|//[^\n]*""", RegexOption.DOT_MATCHES_ALL)
-        .replace(indexFile.readText(), " ")
-    val valueExport = Regex("""export\s+\*\s+from\s+["'](\./useRender\.js)["']\s*;""")
-    val typeExport = Regex("""export\s+type\s*\{([^}]*)}\s*from\s+["']\.\./internals/types\.js["']\s*;""")
+private data class LocalStar(
+    val target: String,
+    val values: List<Pair<String, String>>,
+    val internalTypes: List<String> = emptyList(),
+)
+
+private val LOCAL_STARS = mapOf(
+    "use-render" to LocalStar(
+        target = "useRender",
+        values = listOf("function" to "useRender", "namespace" to "useRender"),
+        internalTypes = listOf("ComponentRenderFn", "HTMLProps"),
+    ),
+    "merge-props" to LocalStar(
+        target = "mergeProps",
+        values = List(4) { "function" to "mergeProps" } + listOf(
+            "function" to "mergePropsN",
+            "function" to "makeEventPreventable",
+            "function" to "mergeClassNames",
+        ),
+    ),
+)
+
+/** Check each entry point and all value declarations before collapsing overloads to named JS imports. */
+private fun parseBaseUiLocalStarExports(indexFile: File, id: String, star: LocalStar): List<BaseUiPart> {
+    require(indexFile.isFile) { "Missing Base UI $id entry point: $indexFile" }
+    val comments = Regex("""/\*.*?\*/|//[^\n]*""", RegexOption.DOT_MATCHES_ALL)
+    val content = comments.replace(indexFile.readText(), " ")
+    val valueExport = Regex("""export\s+\*\s+from\s+["']\./${star.target}\.js["']\s*;""")
     val value = requireNotNull(valueExport.findAll(content).singleOrNull()) {
-        "Missing or unsupported Base UI use-render local value star export"
+        "Missing or unsupported Base UI $id local value star export"
     }
-    val types = requireNotNull(typeExport.findAll(content).singleOrNull()) {
-        "Missing or unsupported Base UI use-render type-only exports"
+    val remaining = content.removeRange(value.range).trim()
+    if (star.internalTypes.isEmpty()) {
+        require(remaining.isEmpty()) { "Unsupported Base UI $id entry point exports: $remaining" }
+    } else {
+        val typeExport = Regex("""export\s+type\s*\{([^}]*)}\s*from\s+["']\.\./internals/types\.js["']\s*;""")
+        val types = requireNotNull(typeExport.matchEntire(remaining)) {
+            "Missing or unsupported Base UI $id type-only exports: $remaining"
+        }
+        require(types.groupValues[1].split(',').map(String::trim).filter(String::isNotEmpty).sorted() == star.internalTypes) {
+            "Unsupported Base UI $id type-only exports: ${types.groupValues[1]}"
+        }
     }
-    require(
-        types.groupValues[1].split(',').map(String::trim).filter(String::isNotEmpty).sorted() ==
-                listOf("ComponentRenderFn", "HTMLProps")
-    ) {
-        "Unsupported Base UI use-render type-only exports: ${types.groupValues[1]}"
-    }
-    require(typeExport.replace(valueExport.replace(content, ""), "").isBlank()) {
-        "Unsupported Base UI use-render entry point exports"
-    }
-    val file = indexFile.parentFile.resolve(value.groupValues[1].removeSuffix(".js") + ".d.ts").normalize()
-    require(file.isFile) { "Missing Base UI use-render value declaration: $file" }
-    val declaration = file.readText()
-    val values = Regex("""(?m)^export\s+(?:declare\s+)?(function|const|let|var|class|enum|namespace)\s+(\w+)""")
-        .findAll(declaration).map { it.groupValues[1] to it.groupValues[2] }.toList()
-    require(
-        values == listOf("function" to "useRender", "namespace" to "useRender") &&
-                !Regex("""(?m)^export\s*(?:\*|\{)""").containsMatchIn(declaration)
-    ) {
-        "Unsupported Base UI use-render value exports: $values"
-    }
-    return listOf(BaseUiPart("useRender", "useRender", file))
+
+    val file = indexFile.parentFile.resolve("${star.target}.d.ts")
+    require(file.isFile) { "Missing Base UI $id value declaration: $file" }
+    // The merge-props declaration ends with an empty module marker. Other re-exports are unsupported.
+    val declaration = comments.replace(file.readText(), " ").replace(Regex("""\bexport\s*\{\s*}\s*;\s*$"""), "")
+    val values = Regex("""\bexport\b(?:\s+declare)?(?:\s+(\w+)\s+([\w$]+))?""")
+        .findAll(declaration).map { it.groupValues[1] to it.groupValues[2] }
+        .filterNot { it.first == "type" || it.first == "interface" }.toList()
+    require(values == star.values) { "Unsupported Base UI $id value exports: $values" }
+    return values.filter { it.first == "function" }.map { it.second }.distinct().map { BaseUiPart(it, it, file) }
 }
 
 /**

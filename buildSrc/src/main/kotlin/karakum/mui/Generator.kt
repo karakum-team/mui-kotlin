@@ -1602,6 +1602,7 @@ private val BASE_UI_MODULES = setOf(
     "autocomplete",
     "form",
     "use-render",
+    "merge-props",
 )
 
 /**
@@ -1881,6 +1882,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     }.mapTo(mutableSetOf()) { it.file }
     val functions = modules.flatMap { it.functions }
     val useRender = modules.singleOrNull { it.id == "use-render" }?.functions?.single()?.file
+    val mergeProps = modules.singleOrNull { it.id == "merge-props" }?.functions?.map { it.file }?.distinct()?.single()
     val entryNames = functions.filter { it.file.name == "index.d.ts" }
         .groupBy { it.file }.mapValues { (_, exports) -> exports.first().alias }
     val mediaQueryEntry = typesDir.resolve("unstable-use-media-query/index.d.ts")
@@ -1898,7 +1900,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val publicFunctionFiles = functions.map { it.file }.filterNot { it.startsWith(typesDir.resolve("internals")) }
     val files = (modules.flatMap { it.parts }.map { it.file } + publicFunctionFiles + extraFiles)
         // These roots' correlated collections and namespace functions use validated contracts.
-        .filterNot { it in comboboxManualFiles || it in autocompleteManualFiles || it == form || it == useRender }
+        .filterNot { it in comboboxManualFiles || it in autocompleteManualFiles || it == form || it == useRender || it == mergeProps }
         // A part file can be referenced more than once: `store/MenuHandle.d.ts` backs both `Handle` and
         // `createHandle`, and shared parts (`../separator/Separator.d.ts`) are re-exported by several
         // modules. An entry of `BASE_UI_EXTRA_FILES` whose module has since been added is a duplicate of
@@ -2050,6 +2052,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         form?.let { "Form.helpers" to baseUiFormExtensions() },
         useRender?.let { "UseRender.types" to baseUiUseRenderDeclarations(typesDir) },
         useRender?.let { "UseRender.helpers" to baseUiUseRenderOverloads() },
+        mergeProps?.let { "MergeProps.types" to baseUiMergePropsDeclarations(typesDir) },
+        mergeProps?.let { "MergeProps.helpers" to baseUiMergePropsOverloads() },
         scrollAreaRoot?.let { "ScrollAreaOverflowEdgeThreshold" to BASE_UI_SCROLL_AREA_THRESHOLD },
         tooltipRoot?.let { "TooltipTrackCursorAxis" to BASE_UI_TOOLTIP_TRACK_CURSOR_AXIS },
         navigationMenuRoot?.let { "NavigationMenuActivationDirection" to BASE_UI_NAVIGATION_MENU_ACTIVATION_DIRECTION },

@@ -6,17 +6,17 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 
 ## Resume here
 
-**42 of 43 runtime modules** at `@base-ui/react` 1.9.0 have generated imports and
-40 registered samples. Radio and Toggle each share a sample with their group. Groups 1–3
-are complete. Group 4 includes Select, Combobox, Autocomplete, Form and
-[useRender](../history/base-ui.md#bui-042--userender-2026-12-16).
-Existing API gaps include `Menu.useFilter`, seven pairs of `Handle` / `createHandle`
-exports and Toast promise and custom data typing (gap 20).
+**All 43 runtime modules** of `@base-ui/react` 1.9.0 have generated imports and
+41 registered samples. Radio and Toggle each share a sample with their group.
+[BUI-044](../history/base-ui.md#bui-044--mergeprops-2026-12-16) completes module
+integration. Group 4 still has open type and export gaps, including `Menu.useFilter`,
+seven `Handle` / `createHandle` pairs and Toast promise and custom data typing.
 
-1. Verify and commit BUI-042. Preserve the generated import in `SelectValue.ext.kt`
-   recorded in the [BUI-041 baseline](../history/base-ui.md#bui-041--userender-api-study-2026-12-16).
-2. Agree on the Kotlin API for the last runtime module, `merge-props`. Check its local
-   star export and generic overloads against 1.9.0 and the [useRender API](#userender-api).
+1. Verify and commit BUI-044. Preserve the generated import in `SelectValue.ext.kt`
+   recorded in the [BUI-043 baseline](../history/base-ui.md#bui-043--mergeprops-api-study-2026-12-16).
+2. Resume [Group 4](#group-4--last--design-uncertain-work) with gap 4. Agree on a
+   typed payload API for Menu root, trigger, handle and render-function children.
+   Compare the existing Tooltip and Preview Card declarations before generalizing.
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -79,6 +79,8 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   integrates 21 Autocomplete components and two hooks with flat and grouped suggestions.
 - **Committed in `9c9457d6`:** [BUI-040](../history/base-ui.md#bui-040--form-2026-12-16)
   integrates the named Form component, typed submission and validation shared with Field.
+- **Committed in `7163a476`:** [BUI-042](../history/base-ui.md#bui-042--userender-2026-12-16)
+  integrates useRender with typed state, refs and conditional rendering.
 
 ### Module coverage
 
@@ -87,20 +89,20 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** forty-two modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** all 43 runtime modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
 `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
 `meter`, `progress`, `scroll-area`, `otp-field`, `radio`, `radio-group`, `toggle`, `toggle-group`,
 `direction-provider`, `unstable-use-media-query`, `dialog`, `alert-dialog`, `drawer`, `popover`, `tooltip`,
-`preview-card`, `context-menu`, `navigation-menu`, `select`, `combobox`, `autocomplete`, `form` and `use-render`.
+`preview-card`, `context-menu`, `navigation-menu`, `select`, `combobox`, `autocomplete`, `form`, `use-render`
+and `merge-props`.
 All have generated declarations, public runtime exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
-API or type coverage; the open gaps below affect existing modules as well as future additions.
+API or type coverage. See the [open gaps](#open-gaps-in-the-generated-output).
 
-**Execution order:** start with predictable additions; defer work requiring new type-conversion
-design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Groups 1–3 are complete. Five Group 4 modules are integrated.
+**Execution order:** Groups 1–3 are complete. All six Group 4 modules are integrated.
+See [the ordered backlog](#execution-order-by-predictability) for remaining work.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -151,6 +153,7 @@ enabled modules.
 | `autocomplete`             | 21 components, `useFilter`, `useFilteredItems`                                             | [BaseAutocompleteSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/BaseAutocompleteSample.kt)   | `#/baseui/base-autocomplete`  |
 | `form`                     | Direct `Form` with typed submission, validation, external errors and actions               | [FormSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FormSample.kt)                           | `#/baseui/form`               |
 | `use-render`               | `useRender` with typed state, refs, element and callback overrides, and conditional output | [UseRenderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/UseRenderSample.kt)                 | `#/baseui/use-render`         |
+| `merge-props`              | `mergeProps`, `mergePropsN`, `mergeClassNames` and `makeEventPreventable`                  | [MergePropsSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MergePropsSample.kt)               | `#/baseui/merge-props`        |
 
 Browser observations in "Done" are records from the implementation work. The 2026-10-01 toolchain
 update also has a separate browser smoke-test record below, including NumberField and Toast.
@@ -769,14 +772,15 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    - The misleading "not exposed" messages for the two supported manager methods are fixed in
      group 1. Unsupported exports still produce diagnostics; the broader API gaps above remain open.
 
-21. **Closed for direct components and simple named functions.** Flat modules follow public named
+21. **Closed for direct components, simple named functions and the two local star exports.** Flat modules follow public named
     re-exports through `index.parts.d.ts` and discover function declarations in `index.d.ts`.
     `DirectionProvider` keeps its public name, and `useDirection` returns the upstream
     `TextDirection` union. `useMediaQuery` requires `UseMediaQueryOptions`. Its `ssrMatchMedia`
     callback returns a plain object with a required Boolean `matches` field.
     [BUI-021](../history/base-ui.md#bui-021--directionprovider-and-usemediaquery-2026-12-01) records verification.
     BUI-042 resolves the local star in `use-render` and checks the two type-only exports
-    separately. The star and generic functions in `merge-props` still need their own mapping.
+    separately. BUI-044 shares local star discovery with `merge-props`, validates the four
+    `mergeProps` signatures together and emits one runtime binding per JS function.
     Namespace methods still use the existing explicit mappings.
 
 ## Deliberately not generated
@@ -808,7 +812,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 ### Approved execution protocol
 
 Groups 1–3 are complete. The approved Group 4 scope covers Select, Combobox, Autocomplete,
-Form with the related Field properties and useRender. Agree on `merge-props` separately. Group 5 remains deferred.
+Form with the related Field properties, useRender and mergeProps. Agree on the remaining
+API designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
@@ -835,19 +840,17 @@ design work until last. This supersedes the earlier recommendation to start with
 `combobox` / `autocomplete` to discover generator defects.
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
-unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules and all eight Group 3
-module integrations are complete. The current allow-list covers 42 of the 43 runtime modules, leaving
-one in Group 4. Counts measure module integration. Classification
-comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
-passed.
+unfinished work in the nine then-enabled modules. All 20 Group 2, eight Group 3 and six
+Group 4 modules are integrated. Counts measure module integration. The remaining Group 4
+work concerns individual exports and type fidelity.
 
-| Order | Mark                   | Predictability                                            | Module additions           | Entry condition                                                    |
-|-------|------------------------|-----------------------------------------------------------|----------------------------|--------------------------------------------------------------------|
-| 1     | **DONE — COMMITTED**   | High; existing compound-component shapes                  | 3 integrated               | Human checkpoint passed in `32dc8f4a`                              |
-| 2     | **DONE**               | Medium to high; known, bounded converter work             | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
-| 3     | **DONE**               | Medium; composition and substantial browser verification  | 8 integrated; 0 remaining  | Toast and positioning verified in BUI-031 and BUI-032              |
-| 4     | **LAST — DESIGN**      | Low; Kotlin API or conversion strategy still needs design | 5 integrated, 1 remaining  | Review the accumulated examples before choosing a general solution |
-| 5     | **FINAL — RETIREMENT** | Compatibility-dependent final step                        | No new modules             | Coverage, type fidelity, and consumer migration verified           |
+| Order | Mark                   | Predictability                                           | Module additions           | Entry condition                                                    |
+|-------|------------------------|----------------------------------------------------------|----------------------------|--------------------------------------------------------------------|
+| 1     | **DONE — COMMITTED**   | High; existing compound-component shapes                 | 3 integrated               | Human checkpoint passed in `32dc8f4a`                              |
+| 2     | **DONE**               | Medium to high; known, bounded converter work            | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
+| 3     | **DONE**               | Medium; composition and substantial browser verification | 8 integrated; 0 remaining  | Toast and positioning verified in BUI-031 and BUI-032              |
+| 4     | **LAST — DESIGN**      | Low; shared type and export gaps remain open             | 6 integrated, 0 remaining  | Review the accumulated examples before choosing a general solution |
+| 5     | **FINAL — RETIREMENT** | Compatibility-dependent final step                       | No new modules             | Coverage, type fidelity, and consumer migration verified           |
 
 ### Group 1 — DONE: predictable additions
 
@@ -973,10 +976,8 @@ portals, and event flows have to work together. A successful compilation is only
 
 ### Group 4 — LAST — DESIGN: uncertain work
 
-Groups 1–3 are complete. Each remaining module needs a design decision and representative
-examples before implementation.
-
-The proposed sequence keeps each module in a separate integration task.
+The six module integrations are complete. The [open gaps](#open-gaps-in-the-generated-output)
+below the module list still require design and verification.
 
 - [x] `select` (BUI-034). All 19 parts and both [selection modes](#select-root-api) with typed
   event details. [Acceptance record](../history/base-ui.md#bui-034--select-2026-12-16).
@@ -988,8 +989,8 @@ The proposed sequence keeps each module in a separate integration task.
   and the related Field properties. [Acceptance record](../history/base-ui.md#bui-040--form-2026-12-16).
 - [x] `use-render` (BUI-042). [Variant C](#userender-api) covers the star re-export, React props,
   state, refs and conditional return. [Acceptance record](../history/base-ui.md#bui-042--userender-2026-12-16).
-- [ ] `merge-props` requires a local star re-export and generic React props. Check `mergeProps` overloads,
-  `mergePropsN`, `makeEventPreventable` and `mergeClassNames` separately.
+- [x] `merge-props` (BUI-044). [Variant C](#mergeprops-api) covers the local star, four runtime
+  functions, typed getters and React event prevention. [Acceptance record](../history/base-ui.md#bui-044--mergeprops-2026-12-16).
 
 The following changes also affect integrated modules.
 - [ ] **Preserve generics end to end** (gap 4), including parameters on props, state helpers,
@@ -1353,7 +1354,100 @@ type-only re-export. Check the installed aliases, mapping and conditional return
 and verify exactly one runtime binding. On `#/baseui/use-render`, exercise
 both render arms, prop precedence, state attributes, ref attachment and cleanup,
 and enabled changes across renders. Repeat on `#/all`. Keep the existing
-component helpers stable. Scope `merge-props` separately.
+component helpers stable.
+
+#### mergeProps API
+
+[BUI-043 study and alternatives](../history/base-ui.md#bui-043--mergeprops-api-study-2026-12-16).
+Variant C uses the concrete React props interface `P : Props` throughout, as in
+[useRender](#userender-api). An intrinsic tag or FC cannot supply the TypeScript
+`ComponentPropsWithRef<T>` lookup in Kotlin. Keep the tag on `useRender`.
+
+```kotlin
+typealias ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>
+
+val Action = FC<ButtonProps> { props ->
+    val defaults = unsafeJso<ButtonProps> {
+        className = ClassName("action")
+        onClick = { /* internal action */ }
+    }
+    val merged = mergeProps(defaults, props)
+    +useRender(defaultTagName = ReactHTML.button, props = merged)
+}
+
+val save = Action.create {
+    onClick = { event -> makeEventPreventable(event).preventBaseUIHandler() }
+    +"Save"
+}
+```
+
+**Fixed inputs.** Accept two through five objects. The first two argument positions
+are required. Use `P?` for optional values and `undefined` for missing inputs.
+Generate a trailing getter overload for each arity with a non-null first `P`,
+zero to three intermediate `P?` arguments and a final `(P) -> P`. All return `P`.
+A getter receives the accumulated props and **replaces** them with its result.
+Use `+previous` to retain fields. A getter that replaces an event handler owns its
+chaining and prevention logic.
+
+```kotlin
+fun withTitle(defaults: ButtonProps, props: ButtonProps): ButtonProps =
+    mergeProps(defaults, props) { previous ->
+        unsafeJso<ButtonProps> {
+            +previous
+            title = previous.title ?: "Save"
+        }
+    }
+```
+
+**Mixed inputs and arrays.** Use an invariant sealed union `MergePropsInput<P>`
+with inline factories for `P` and `(P) -> P`. They preserve the original JS values.
+One public external `mergeProps` accepts two to five nullable union inputs, with
+`definedExternally` defaults for the final three. Use this form for a first or middle
+getter and multiple getters. Wrap every present input in that call.
+`mergePropsN` accepts one `ReadonlyArray<MergePropsInput<P>?>` or, via a Kotlin
+overload, one `ReadonlyArray<P?>`. Keep the upstream fixed and array calls distinct.
+
+```kotlin
+fun compose(a: ButtonProps, b: ButtonProps, c: ButtonProps): ButtonProps =
+    mergeProps(
+        MergePropsInput(a),
+        MergePropsInput { previous -> withTitle(previous, b) },
+        MergePropsInput(c),
+    )
+
+fun combine(items: ReadonlyArray<ButtonProps>): ButtonProps = mergePropsN(items)
+```
+
+- Pin `P` explicitly when different argument types could infer a common supertype.
+  Use a typed absent value when all inputs are `undefined`, and
+  `mergePropsN(emptyArray<ButtonProps>())` for an empty array. Empty input and the
+  first getter can see an empty object. Use props with optional fields in these
+  cases. Required custom fields need an actual source. Treat input and returned
+  props as read-only. The empty result is shared and later merges can mutate a
+  getter result, so return a fresh object when transforming props.
+- `mergeClassNames(ourClassName: ClassName?, theirClassName: ClassName?): ClassName?`
+  uses `web.cssom.ClassName` directly. Base UI concatenates classes and calls event
+  handlers from right to left.
+  Rightmost ordinary properties, refs and conflicting style fields win. Use
+  `UseRenderRef` for attaching several refs.
+- `makeEventPreventable<E : SyntheticEvent<*, *>>(event: E): BaseUIEvent<E>`
+  augments the same JS object. The external view exposes `preventBaseUIHandler()`
+  and `val baseUIHandlerPrevented: Boolean?`. An inline `asSyntheticEvent(): E`
+  recovers the precise original event type. Keep the existing `BaseUIMouseEvent`
+  API stable. Kotlin cannot remap every handler in `P` to an intersection.
+  Avoid adding a prevention method to every React event. Prevention skips earlier
+  merged handlers and leaves the browser default action alone.
+
+**Regression checks.** Share local star discovery with BUI-042 and keep separate
+entry contracts. Validate all four `mergeProps` signatures together before the
+simple function path rejects overloads. Validate the other functions, the input
+union and the underlying event types. Expect four named runtime bindings from
+`@base-ui/react/merge-props`. Keep aliases and Kotlin helpers out of the runtime
+report. Test inference and invalid calls from a separate consumer. On
+`#/baseui/merge-props` and `#/all`, verify object and getter order, class/style
+precedence, ref replacement, React event prevention versus `preventDefault()`,
+non-event callbacks, arrays and composition with `useRender`. Recheck
+`#/baseui/use-render` after changing star discovery.
 
 ### Group 5 — FINAL — RETIREMENT: remove the old target after its consumers move
 

@@ -19,8 +19,8 @@ internal fun isBaseUiFunction(part: BaseUiPart): Boolean {
 }
 
 /**
- * Only required parameters and simple named types. Recognize the name before checking its signature
- * so a new overload, type parameter, rest parameter or complex type stops generation.
+ * Outside the validated local star contracts, only required parameters and simple named types are supported.
+ * Recognize the name before checking its signature so unsupported overloads stop generation.
  */
 internal fun baseUiFunctionDeclaration(
     part: BaseUiPart,
@@ -28,10 +28,13 @@ internal fun baseUiFunctionDeclaration(
     aliases: Map<String, String>,
     knownTypes: Map<String, String>,
 ): String {
-    val content = part.file.readText()
     val name = part.declaredName
     val location = "Base UI $moduleId.$name"
     require(part.alias == name) { "Unsupported renamed function $location as ${part.alias}" }
+    // baseUiMergePropsDeclarations validates all four arities together before emitting this one binding.
+    if (moduleId == "merge-props") return baseUiMergePropsFunction(name)
+
+    val content = part.file.readText()
     val header = FUNCTION_HEADER.findAll(content).singleOrNull { it.groupValues[1] == name }
     requireNotNull(header) { "Missing or overloaded function $location" }
     if (moduleId == "use-render") {

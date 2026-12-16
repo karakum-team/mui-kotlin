@@ -14,11 +14,11 @@
 ## Base UI migration
 
 Migration to `@base-ui/react` is **in progress**, alongside the frozen `@mui/base` bindings.
-The generator exposes **42 of 43 public runtime modules** from `@base-ui/react` **1.9.0** in
-the `baseui` package. The playground covers them in 40 registered samples. Radio and Toggle
-each share a sample with their group. The [Base UI plan](docs/plans/base-ui.md) covers the remaining
-module (`merge-props`), gaps in types and exports, and next steps. See the [playground guide](playground/README.md)
-to run the samples.
+The generator exposes bindings from **all 43 public runtime modules** of `@base-ui/react` **1.9.0**
+in the `baseui` package. The playground covers them in 41 registered samples. Radio and Toggle
+each share a sample with their group. The [Base UI plan](docs/plans/base-ui.md) tracks missing
+exports, gaps in type coverage and the remaining consumers of `@mui/base`.
+See the [playground guide](playground/README.md) to run the samples.
 
 ## Plans and history
 

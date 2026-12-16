@@ -1858,3 +1858,144 @@ The sorted path-to-SHA-256 JSON manifest had SHA-256
   fields without an ID or name. The direct route had neither diagnostic.
 
 Human verification and commit remain pending. Next, agree on the `merge-props` API.
+
+## BUI-043 — mergeProps API study (2026-12-16)
+
+Study at `7163a476`, the useRender commit. The [merge-props proposal](../plans/base-ui.md#mergeprops-api)
+was approved for BUI-044. At the time, the allow-list covered 42 of 43 modules
+in 40 Base UI samples.
+
+**Upstream.** The 1.9.0 entry point re-exports `./mergeProps.js` via a local star.
+The four arities of `mergeProps` share one JS function. The other exports are
+`mergePropsN`, `makeEventPreventable` and `mergeClassNames`. The TS aliases
+`PropsOf<T>` and `InputProps<T>` are local. Each argument may be props, a function
+from props to props, or undefined. The array form also accepts zero or one input.
+
+- Objects merge left to right, including shallow style merging. The rightmost ref
+  replaces the previous one. Class names and event handlers are ordered right to left.
+- A getter receives the accumulated props. Its return value replaces the accumulator.
+  The first getter sees a shared empty object. Base UI copies the first getter's
+  result and may mutate a later getter's result when merging subsequent objects.
+  Getter-supplied handlers are responsible for their own chaining.
+- The declaration of `makeEventPreventable` takes and returns `BaseUIEvent<T>`.
+  Its JS body installs the method on the original event and returns that event.
+  Accepting a plain `SyntheticEvent` in Kotlin is deliberate because React handlers
+  on ordinary props see the original type. The method stops earlier merged handlers.
+  Ordinary callback values still reach both handlers. The mapped TypeScript event
+  intersection has no direct Kotlin equivalent.
+
+**Options considered.**
+
+- A. A single sealed input union expresses every combination. Even a pair of
+  ordinary objects needs `mergeProps(MergePropsInput(a), MergePropsInput(b))`.
+- B. Overload each position independently for objects and functions. Supporting
+  every combination takes 60 signatures across arities two through five. A mixed
+  array would still require an input union. A vararg alone loses the arity bounds
+  and obscures the separate JS array call.
+- C (recommended). Use one typed external binding per runtime function. Keep
+  ordinary objects and a final getter convenient through Kotlin overloads. Use
+  the sealed input union directly for arbitrary positions. Preserve the single
+  array argument in both `mergePropsN` forms. A common `P : Props` flows through
+  inputs, getter and result. Use a separate typed view of the same synthetic
+  event for prevention. The existing mouse-specific API can stay unchanged.
+
+**Wrappers evidence.** Checked [JetBrains/kotlin-wrappers at `d9e64ee289`](https://github.com/JetBrains/kotlin-wrappers/commit/d9e64ee289d0980dbd19727dc94d210d40e7ff11).
+The particular combination in C is a proposal for this module.
+
+- TanStack Table's [Updater](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-tanstack-table-core/src/webMain/generated/tanstack/table/core/Updater.kt)
+  models exactly `T | ((T) -> T)` with two inline factories. React's
+  [StateSetter](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/StateSetter.kt)
+  accepts either form directly through overloads. These precedents are present
+  in the current tree and predate this study.
+- The [November 27 React change](https://github.com/JetBrains/kotlin-wrappers/commit/6988ca941a3fd94b63a19993aea6bdae00a6ee5f)
+  keeps [`+props`](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/Props.kt)
+  as a shallow copy. The [November 28 CSSOM change](https://github.com/JetBrains/kotlin-wrappers/commit/c9db31d7d34817c41f4de92f39a76ff96dddc918)
+  adds typed overloads alongside general
+  bindings. [PropsWithClassName](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/PropsWithClassName.kt)
+  already uses [ClassName](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-cssom-core/src/webMain/kotlin/web/cssom/ClassName.kt).
+  [SyntheticEvent](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react-dom/src/jsMain/generated/react/dom/events/SyntheticEvent.kt)
+  carries both element and native event
+  types. [StringLike.asString](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-js/src/jsMain/kotlin/js/string/StringLike.ext.kt)
+  illustrates an inline conversion preserving JS identity.
+
+**Prototype.** Temporary bindings and a separate Kotlin/JS 2.4.21 consumer used
+wrappers 2026.11.4, the installed JS module and BUI-042. React DOM Server rendered
+the plan example. Checks passed for arities two through five, getters in different
+positions, replacement and forwarding, undefined holes, empty, single and six-entry
+arrays, class and style precedence, ref replacement and custom callbacks. Synthetic
+event fixtures verified handler order, prevention and mouse/keyboard event identity.
+No browser or real React event verification was performed in this study.
+
+- Negative compilation caught invalid arities, non-props, incompatible explicit
+  props types, getter arguments and returns, non-array inputs, raw strings for
+  classes and native events. Unconstrained mixed props can infer a common base,
+  including when factories are inferred together. Explicitly choosing the target
+  props type rejects incompatible inputs.
+- Two untyped `undefined` arguments are ambiguous between the object and union
+  overloads. A typed absent value resolves the call. Put the type on `emptyArray`
+  to select the appropriate array overload.
+
+**Baseline.** In an isolated copy of `7163a476`, the clean build, both Kotlin/JS
+compilations, 21 verifier tests and 11,216 runtime bindings passed. All 1,371 files
+matched the BUI-042 clean manifest. Relative to the commit, regeneration again added
+only `import js.reflect.unsafeCast` in `SelectValue.ext.kt`. Preserve the generated
+import at integration. The study changed only the plan and this log.
+
+## BUI-044 — mergeProps (2026-12-16)
+
+Based on `7163a476` and the BUI-043 study. [Variant C](../plans/base-ui.md#mergeprops-api)
+adds the four functions exported by `@base-ui/react/merge-props`. The generator
+shares local star discovery with `use-render`, checks each entry point separately
+and validates all four fixed signatures, the input union and the event dependencies
+against 1.9.0. The runtime report contains one entry per JS function.
+
+- Call `mergeProps` with ordinary props or a trailing getter. Use `MergePropsInput`
+  for arbitrary getter positions. Both `mergePropsN` overloads pass a single array.
+  `mergeClassNames` accepts and returns nullable `ClassName` values.
+- `makeEventPreventable` exposes the Base UI method and flag on a typed view of
+  the same React event. `asSyntheticEvent()` recovers its original subtype.
+  The existing `BaseUIMouseEvent` and component handlers are unchanged.
+- [MergePropsSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/MergePropsSample.kt)
+  brings coverage to 43 runtime modules in 41 Base UI samples. The public module
+  list, generator allow-list, runtime reports and registered routes agree.
+  Group 4 type and export gaps and the Group 5 consumer migration remain open.
+
+**Consumer verification.** A separate Kotlin/JS consumer of the generated library
+rendered two buttons with React DOM Server, including the plan example. Checks
+covered arities two through five, object and mixed arrays, getters, missing values,
+classes, styles, refs, custom callbacks and mouse and keyboard event identity.
+Compilation rejected 20 invalid or ambiguous uses. Different props types can infer
+a common parent unless the caller pins the type. All-undefined arguments need a
+typed value and an empty array needs an element type.
+
+**Build and regeneration.** The clean build, library and playground Kotlin/JS
+compilation and development bundle passed. All 151 generator tests (10 new),
+21 verifier tests and 11,220 runtime bindings passed. Both runtime reports
+added exactly `mergeProps`, `mergePropsN`, `mergeClassNames` and `makeEventPreventable`.
+The previous 11,216 records matched after excluding sequential IDs.
+
+The clean output matched all 1,374 candidate files byte for byte. The sorted
+path-to-SHA-256 JSON manifest had SHA-256
+`5a34df516dd63ada0eb92e1c5cf9f096f25343c6de154bff684605c3a7595197`.
+Only `mergeProps.kt`, `MergeProps.types.kt` and `MergeProps.helpers.kt` were new
+relative to the clean BUI-043 baseline. Regeneration also restored the missing
+`js.reflect.unsafeCast` import in `SelectValue.ext.kt` relative to `7163a476`.
+
+**Browser and review.** Chrome DevTools CLI with `--headless=false` verified
+`#/baseui/merge-props` (10 API and click checks, 3 DOM checks), `#/baseui/use-render`
+(12/12) and `#/all` (69 distinct mounts, 372/372 in both the settled console and
+DOM). All three routes had zero failing checks and no console errors.
+
+- User handlers ran before internal handlers. Only `preventDefault()` cancelled
+  dispatch. Only `preventBaseUIHandler()` skipped the internal handler. The React
+  event retained its identity. A subsequent normal click ran both handlers.
+- Both routes with the new sample verified the rightmost ref, class order,
+  winning title and children, style conflicts and unique fields. The useRender
+  regression check also covered state mapping, hiding and showing both optional
+  buttons, ref cleanup and reattachment on its own route and on the aggregate.
+- The aggregate retained the existing Slider callback warning and the DevTools
+  issue about two fields without an ID or name. Neither standalone route showed
+  those diagnostics. Independent read-only review found no issues.
+
+Human verification and commit remain pending. The next proposed Group 4 design
+is Menu payload typing (gap 4).

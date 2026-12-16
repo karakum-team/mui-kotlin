@@ -8,9 +8,9 @@ class BaseUiUseRenderExportTest {
     @Test
     fun followsTheUseRenderValueStarWithoutImportingItsTypeOnlyExports() = withPackage { dir ->
         val source = dir.resolve("use-render/useRender.d.ts")
-        dir.source("merge-props/index.d.ts", """export * from "./mergeProps.js";""")
-        dir.source("merge-props/mergeProps.d.ts", "export declare function mergeProps(): unknown;")
-        val modules = baseUiModules(dir, setOf("use-render", "merge-props"))
+        dir.source("probe/index.d.ts", """export * from "./probe.js";""")
+        dir.source("probe/probe.d.ts", "export declare function probe(): boolean;")
+        val modules = baseUiModules(dir, setOf("use-render", "probe"))
         val module = modules.single()
         assertEquals("use-render", module.id)
         assertNull(module.namespace)
@@ -88,7 +88,7 @@ class BaseUiUseRenderExportTest {
     fun discoversOnlyTheNamedHookFromTheInstalledPackage() {
         val reactDir = listOf(File("build/js/node_modules/@base-ui/react"), File("../build/js/node_modules/@base-ui/react"))
             .firstOrNull(File::isDirectory) ?: return
-        val module = baseUiModules(reactDir, setOf("use-render", "merge-props")).single()
+        val module = baseUiModules(reactDir, setOf("use-render")).single()
         assertEquals("use-render", module.id)
         assertEquals(emptyList(), module.parts)
         assertEquals(listOf("useRender"), module.functions.map { it.alias })
