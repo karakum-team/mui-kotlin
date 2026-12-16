@@ -1625,3 +1625,70 @@ The only tracked generated difference from HEAD remains the Select import record
 - Independent read-only review reported zero findings. The coordinator completed the
   build and browser checks. Human verification and commit remain pending. Next, agree
   on the [Form API](../plans/base-ui.md#group-4--last--design-uncertain-work).
+
+## BUI-039 — Form API study (2026-12-16)
+
+Study at `ad31e617`, the Autocomplete commit. The [Form proposal](../plans/base-ui.md#form-api-proposal)
+awaits agreement. Coverage remains 40 of 43 runtime modules and 38 Base UI samples.
+
+**Upstream.** In `@base-ui/react@1.9.0`, `form/index.d.ts` exports the named component
+and types. `Form.d.ts` bounds and defaults the submitted values to `Record<string, any>`.
+`Form.Values<T>` is an identity alias. `field/root/FieldRoot.d.ts` uses its default.
+`FormContext['errors']` accepts a string or string array independently for each name.
+The render callback receives the native form props including its ref.
+
+`Form.mjs` and `field/root/useFieldValidation.mjs` build plain objects from registered
+fields with nonempty names and their current values. A later duplicate replaces an
+earlier entry. An invalid field blocks submission and the form focuses the first
+available invalid control in document order. After synchronous validation succeeds,
+React's `onSubmit` runs first. When supplied, `onFormSubmit` receives values and generic
+event details after Base UI prevents the default. The details carry the native event
+and `none`. Pending asynchronous validation cannot hold up submission.
+
+**Alternatives.** A fixed record (A) supports indexed access but loses the caller's
+submission type. The recommended generic FC (B) retains it through standard React props
+and `.create<P>`. Short `Form<LoginValues>` syntax (C) works with two local DSL overloads.
+The generic overload alone intercepts `Form { ... }` and fails to infer the values type.
+Adding the default overload recovers that call. Form has just one props contract.
+B avoids duplicating React's builders.
+
+**Wrappers evidence.** Checked JetBrains/kotlin-wrappers at
+[`d9e64ee289`](https://github.com/JetBrains/kotlin-wrappers/commit/d9e64ee289d0980dbd19727dc94d210d40e7ff11)
+(2026-12-14).
+
+- [Material Autocomplete](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-mui-material/src/jsMain/generated/mui/material/Autocomplete.kt)
+  uses a star-projected FC. React's [builder](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/ChildrenBuilder.kt)
+  and [factory](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/create.kt)
+  take a props type argument. The local direct-export precedent is `RadioGroup`.
+- The [November MUI dictionary change](https://github.com/JetBrains/kotlin-wrappers/commit/6c8c593b915d22902284c1b79e4b0546bf861f30)
+  and [QueryMeta](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-tanstack-query-core/src/jsMain/generated/tanstack/query/core/QueryMeta.kt)
+  support [ReadonlyRecord](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-js/src/webMain/kotlin/js/objects/ReadonlyRecord.kt).
+  A consumer's external view inheriting its index operator cannot also be a
+  `@JsPlainObject`. The compiler enforces the closed hierarchy.
+- [ReactNode](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/ReactNode.kt)
+  illustrates overloaded inline
+  conversions. [PromiseResult](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-js/src/webMain/kotlin/js/promise/PromiseResult.kt)
+  represents an immediate value or thenable
+  in [React actions](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/raw/useActionStateRaw.kt)
+  and [router callbacks](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-tanstack-router-core/src/jsMain/kotlin/tanstack/router/core/UpdatableRouteOptions.kt).
+  The two proposed validation factories shorten `PromiseResult(FormError(message))`.
+  Kotlin uses explicit `null` for success. Raw strings and Kotlin `Unit` would require
+  migration. Always returning a promise would change synchronous submission behavior.
+
+**Prototype.** Separate temporary Kotlin/JS 2.4.21 bindings and consumers used wrappers
+2026.11.4 and the installed JS modules. React DOM Server rendered B and C, including
+the plan's two-field example for B. Checked FC identity, indexed and named access,
+typed creation, native form rendering, mixed errors and synchronous and promised
+validation results. Negative compilation covered a non-record type argument, mismatched
+submission callbacks, unknown members, cancellation, invalid errors, modes, swapped
+action refs and unsupported validator returns. The caller still owns field names and
+value types. This study changed no generator, generated files or playground sources.
+Browser interactions and independent implementation review remain for integration.
+
+**Baseline.** A clean build of a temporary copy of tracked files reproduced the
+`ComboboxSample.kt` failure at `Ref` from BUI-037. With an explicit `playground.shell.Ref`
+import in that copy only, `:mui-kotlin:clean build :mui-kotlin:compileKotlinJs :playground:compileKotlinJs`
+passed and 11,214 runtime bindings resolved. Both generations reproduced the BUI-038
+manifest for 1,365 files. The sole generated difference from `ad31e617` was the
+`js.reflect.unsafeCast` import in `SelectValue.ext.kt`. The checked-in baseline still
+needs the sample ambiguity resolved and the generated import preserved.

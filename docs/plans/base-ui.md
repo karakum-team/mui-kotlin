@@ -12,8 +12,9 @@ are complete. Group 4 includes Select, Combobox and [Autocomplete](../history/ba
 Existing API gaps include `Menu.useFilter`, seven pairs of `Handle` / `createHandle`
 exports and Toast promise and custom data typing (gap 20).
 
-1. Agree on the [Form API](#group-4--last--design-uncertain-work) before implementation.
-   Check submission, validation, Field types and imperative actions. Three modules remain.
+1. Agree on the [Form API proposal](#form-api-proposal) before implementation.
+   Three modules remain. Resolve the [baseline discrepancies](../history/base-ui.md#bui-039--form-api-study-2026-12-16)
+   in the Combobox sample and generated Select import before accepting a new build.
 2. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -72,6 +73,8 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   integrates all 19 Select parts and both typed selection modes.
 - **Committed in `c6cf4f8f`:** [BUI-036](../history/base-ui.md#bui-036--combobox-2026-12-16)
   integrates all 26 Combobox parts, two hooks and the projected collection factory.
+- **Committed in `ad31e617`:** [BUI-038](../history/base-ui.md#bui-038--autocomplete-2026-12-16)
+  integrates 21 Autocomplete components and two hooks with flat and grouped suggestions.
 
 ### Module coverage
 
@@ -973,9 +976,8 @@ The proposed sequence keeps each module in a separate integration task.
   [Acceptance record](../history/base-ui.md#bui-036--combobox-2026-12-16).
 - [x] `autocomplete` (BUI-038). [Typed flat and grouped suggestions](#autocomplete-api), 21 parts
   and both hooks. [Acceptance record](../history/base-ui.md#bui-038--autocomplete-2026-12-16).
-- [ ] `form` next, once scoped. Preserve the record bound on `FormValues`
-  through submission and check validation, errors and imperative actions. Revisit
-  `FieldRootProps.validationMode` and `validate` against `Form.ValidationMode` and `Form.Values`.
+- [ ] `form` next, pending agreement on [variant B](#form-api-proposal).
+  Cover submission, validation, errors, actions and the related Field properties.
 - [ ] `use-render` and `merge-props` require star re-exports and generic React props. Model
   `useRender`'s conditional return for disabled rendering. Check `mergeProps` overloads,
   `mergePropsN`, `makeEventPreventable` and `mergeClassNames` separately.
@@ -1190,6 +1192,84 @@ Autocomplete.Root<City, Region> {
   Independent item and row renderers retain upstream `any`. Item still inherits `id`
   (gap 19). The two hooks are `useFilter` (core matching with `BaseUiFilterOptions`)
   and `useFilteredItems<T>(): ReadonlyArray<T>`. Choose the source row type for `T`.
+
+#### Form API proposal
+
+[BUI-039 study and alternatives](../history/base-ui.md#bui-039--form-api-study-2026-12-16).
+Variant B uses the named export from `@base-ui/react/form` directly, like `RadioGroup`.
+The proposed declarations preserve the record bound and React's standard builders.
+
+```kotlin
+typealias FormValues = ReadonlyRecord<String, Any?>
+typealias FormErrors = ReadonlyRecord<String, FormError>
+
+external interface FormProps<Values : FormValues> : BaseUiFormProps {
+    var validationMode: FormValidationMode?
+    var errors: FormErrors?
+    var onFormSubmit: ((values: Values, details: FormSubmitEventDetails) -> Unit)?
+    var actionsRef: RefObject<FormActions>?
+}
+
+external val Form: FC<FormProps<*>>
+```
+
+Use an external interface for the submitted JS object. Keep possibly absent fields nullable.
+The interface describes the expected names and values. Kotlin cannot verify them against
+the mounted fields. The default receiver supports `values["email"]` as `Any?`.
+
+```kotlin
+external interface LoginValues : FormValues {
+    val email: String
+    val confirm: String
+}
+
+val Login = FC<Props> {
+    val actions = useRef<FormActions>()
+    Form<FormProps<LoginValues>> {
+        actionsRef = actions
+        validationMode = FormValidationMode.onBlur
+        onFormSubmit = { values, _ -> println(values.email) }
+
+        Field.Root {
+            name = "email"
+            Field.Control {}
+        }
+        Field.Root {
+            name = "confirm"
+            validate = { value, values ->
+                if (value == values["email"]) null else FieldValidationResult("Emails differ")
+            }
+            Field.Control {}
+            Field.Error {}
+        }
+    }
+}
+```
+
+- `Form { onFormSubmit = { values, _ -> println(values["email"]) } }` needs no type argument.
+  Use `Form.create<FormProps<LoginValues>> { ... }` for a standalone element. A local
+  `typealias LoginFormProps = FormProps<LoginValues>` also permits `Form<LoginFormProps> { ... }`.
+- Preserve the DOM ref, React `onSubmit` and the form-specific render argument
+  `FormHTMLAttributes<HTMLFormElement>`. Use plain objects for the empty `FormState` and
+  `FormSubmitEventDetails` with read-only `event: Event` and `reason: FormSubmitEventReason`
+  (only `none`). The details have no cancellation methods.
+- Share `FormValidationMode` (`onSubmit` by default, `onBlur`, `onChange`). A field override wins.
+  Use `FormActions.validate(fieldName: String = definedExternally)` for all fields or one by name.
+  Type `FieldRootProps.actionsRef` as `RefObject<FieldRootActions>?` with parameterless `validate()`.
+- Model `FormError` as a sealed union with inline factories for `String` and `ReadonlyArray<String>`.
+  For example, `errors = recordOf("email" to FormError("Taken"), "code" to FormError(arrayOf("Short", "Invalid")))`.
+  Preserve the JS string or array for each key.
+- Keep `Field.Root` independent. Type `validate` as
+  `((value: Any?, formValues: FormValues) -> FieldValidationResult?)?`.
+  Use `typealias FieldValidationResult = PromiseResult<FormError?>` with inline factories for
+  single and multiple messages. Return `null` for success or a `js.promise.Promise<FormError?>`
+  for asynchronous validation. A pending promise cannot block submission. Migrate the raw mode
+  and string return in `FieldSample`. Leave the `FieldValidityState` utility type to gap 19.
+
+For implementation, test the record default and bound, nested namespace aliases, indexed
+`FormContext['errors']` and Field references against the installed types. Register a Form sample.
+Verify `#/baseui/form`, `#/baseui/field` and `#/all`, including invalid focus, successful submission,
+external error clearing, validation timing, field overrides and both action refs.
 
 ### Group 5 — FINAL — RETIREMENT: remove the old target after its consumers move
 
