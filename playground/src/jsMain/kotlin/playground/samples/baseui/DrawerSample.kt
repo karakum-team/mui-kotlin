@@ -75,6 +75,8 @@ val DrawerSample: Sample = Sample(
                 "#drawer-indent-background" {
                     position = Position.fixed
                     inset = 0.px
+                    // This decorative layer also spans other samples on #/all.
+                    pointerEvents = none
                     zIndex = integer(0)
                     backgroundColor = Color("#dbeafe")
                     opacity = number(0.12)

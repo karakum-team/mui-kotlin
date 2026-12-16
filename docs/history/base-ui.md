@@ -2,11 +2,9 @@
 
 ## Current handoff
 
-The [2026-12-16 status check](#base-ui-status-check-2026-12-16) confirmed 37 of 43 runtime modules
-through `d9a7d65c`. [BUI-030](#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12)
-records the latest browser verification and independent review. Resume with Toast and then
-`alignOffset` in the [Base UI plan](../plans/base-ui.md#resume-here), which tracks the remaining
-module, export and type gaps.
+[BUI-031](#bui-031--anchored-toast-2026-12-16) extends the existing Toast sample to all 11 parts.
+Coverage remains at [37 of 43 runtime modules](#base-ui-status-check-2026-12-16).
+Resume with the independent `alignOffset` check in the [Base UI plan](../plans/base-ui.md#resume-here).
 
 ## Group 1 acceptance record (2026-10-01)
 
@@ -1166,3 +1164,39 @@ this module's `Omit` declaration. General utility-type support remains gap 19.
   `git diff --exit-code -- mui-kotlin/src/jsMain/kotlin` passed with no untracked generated files.
 - Documentation only. Gradle skipped both browser test tasks. No interactive browser checks or
   independent code review were run for this status check.
+
+## BUI-031 — Anchored Toast (2026-12-16)
+
+- Based on `a1caa1dd` with `@base-ui/react@1.9.0`. Extended the registered
+  [Toast sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToastSample.kt)
+  from eight to eleven parts. The generator, declarations and sample registry are unchanged.
+- The anchored notification sets `positionerProps.anchor` to the trigger and passes the same
+  toast to `Toast.Positioner` and `Toast.Root`. The positioner provides context for `Toast.Arrow`.
+  A stable ID lets repeated calls to `add` update the same notification. The stack keeps its
+  own layout. Gap 20 still tracks promise and custom data coverage and incomplete option types.
+- Ran `./gradlew :buildSrc:test :mui-kotlin:clean build :mui-kotlin:compileKotlinJs :playground:compileKotlinJs :playground:jsDevelopmentExecutableCompileSync`.
+  Both modules compiled successfully. Gradle reported `:buildSrc:test` up to date, the runtime
+  export tests passed 21/21 and verification resolved 11,211 bindings. Both Gradle browser tasks
+  were skipped. The production bundle completed with the existing large-chunk warning.
+  All 1,219 generated Kotlin files had the same path and content hash before and after the clean
+  build. `git diff --exit-code -- mui-kotlin/src/jsMain/kotlin` passed.
+- Chrome DevTools CLI on `#/baseui/toast` reported one mount and 4/4 checks passing. At 1280×900
+  the anchored toast opened below the trigger. At 1000×540 it flipped above. Screenshots and DOM
+  measurements confirmed the arrow followed the side, stayed within 1 CSS pixel of the trigger
+  center and left the controls accessible. The gap was within 0.5 CSS pixels of the requested 12.
+- The count went from 0 to 1 to 2 and stayed at 2 after repeating the anchored trigger.
+  The manager and hook each updated the stacked title by object and by callback. Both callbacks
+  showed the previous title in the description. `Toast.Action` incremented the counter and recorded
+  the anchored ID. External `close(id)` removed only the anchored toast, leaving the updated stack
+  entry and count 1. `Toast.Close` returned the count to 0 and also dismissed a reopened anchored toast.
+- Although the initial aggregate checks passed, actual clicks on `#/all` hit the inactive
+  `#drawer-indent-background` above both Toast triggers. The decorative layer now ignores pointer
+  events. A repeat run on `#/baseui/drawer` passed 2/2 checks. Opening moved focus into the popup,
+  the backdrop still received pointer hits, and Escape returned focus to the trigger.
+- On `#/all`, all 63 frames mounted once, the settled console and `#all-summary` agreed on 307/307
+  checks, and no checks failed. Both Toast triggers, the action and targeted dismissal worked
+  alongside Drawer. Repeated the Toast and aggregate scenarios in visible Chrome with
+  `--headless=false`. No application errors occurred. The fresh profile requested the missing
+  `favicon.ico` (HTTP 404) on first load. The known Slider `render` warning remains on `#/all` (gap 15).
+- Independent read-only review of both samples and the updated plan and history found zero
+  remaining issues after the Drawer fix and repeat verification. Ready for human review and commit.

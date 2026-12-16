@@ -12,9 +12,11 @@ samples match the table below. Radio and Toggle each share a sample with their g
 are complete and all eight Group 3 modules are integrated. API gaps remain, including `Menu.useFilter`
 and seven pairs of `Handle` / `createHandle` exports.
 
-1. Finish the two [Group 3 checks](#group-3--composition-and-interaction-verification) in order.
-   Extend Toast's sample (gap 20), then isolate `alignOffset` from collision shifting (gap 11).
-   Both can start with existing declarations.
+The [BUI-031 Toast sample](../history/base-ui.md#bui-031--anchored-toast-2026-12-16) covers all
+11 parts. Promise and custom data typing remain in Group 4 under gap 20.
+
+1. Finish the [Group 3 offset check](#group-3--composition-and-interaction-verification).
+   Isolate `alignOffset` from collision shifting on the existing Menu route (gap 11).
 2. Agree on the [Group 4 scope](#group-4--last--design-uncertain-work) before implementing the six
    remaining modules (`select`, `combobox`, `autocomplete`, `form`, `use-render`, `merge-props`).
    Start the design discussion with single and multiple selection in `select`.
@@ -92,8 +94,8 @@ API or type coverage; the open gaps below affect existing modules as well as fut
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Groups 1 and 2 are complete; all eight Group 3 module integrations are in place. The Toast sample and
-`alignOffset` follow-ups remain open.
+Groups 1 and 2 are complete. All eight Group 3 modules and the Toast sample are in place.
+Only the `alignOffset` follow-up remains in Group 3.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -395,8 +397,8 @@ The implementation history below describes the original integration unless it ex
     open (gap 19).
   - `ToastSample.kt` connects an external manager to `Toast.Provider`, adds a toast, reads the list with
     the hook, and renders title, description, and a close button through a portal. The 1.8 update removed
-    the Portal cast and added all four manager `update` combinations. `Action`, `Arrow`, manager
-    `promise`, and anchored positioning remain verification work.
+    the Portal cast and added all four manager `update` combinations. BUI-031 added anchored
+    positioning, `Arrow`, `Action` and manager `close(id)`. See gap 20 for the remaining API work.
 
 - **`accordion` module** — 5 parts (`Root`, `Item`, `Header`, `Trigger`, `Panel`), picked as the fourth for its unique
   declaration shapes. What it cost, each item a generator fix rather than a workaround:
@@ -740,9 +742,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
      manager `Data` in both overloads, but not the extra per-call subtype parameter.
    - `ToastManagerUpdateOptions<Data>` is empty, while `ToastManagerAddOptions` and
      `ToastManagerPositionerProps` restore omitted members (gap 19).
-   - The sample covers manager creation, adding/listing toasts, both update forms on both managers,
-     and a component close button. Extend it to cover `Action`, `Arrow`, manager `close` / `promise`, custom data, and anchored
-     positioning, and record browser results before treating the module as fully verified.
+   - [BUI-031](../history/base-ui.md#bui-031--anchored-toast-2026-12-16) covers all 11 parts,
+     both update forms on the manager and hook, and both component and manager dismissal.
+     Exercise `promise` and custom data when their types are preserved in Group 4.
    - The misleading "not exposed" messages for the two supported manager methods are fixed in
      group 1. Unsupported exports still produce diagnostics; the broader API gaps above remain open.
 
@@ -783,9 +785,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 
 ### Approved execution protocol
 
-Groups 1 and 2 and all eight Group 3 module integrations are complete. The remaining small Group 3
-follow-ups are Toast sample coverage (gap 20) and `alignOffset` verification (gap 11); then continue
-with the six Group 4 modules. Groups 4 and 5 require a separate scope decision.
+Groups 1 and 2 and all eight Group 3 module integrations are complete. Verify `alignOffset`
+(gap 11) before starting the six Group 4 modules. Groups 4 and 5 require a separate scope decision.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
@@ -814,7 +815,7 @@ design work until last. This supersedes the earlier recommendation to start with
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
 unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules and all eight Group 3
 module integrations are complete. The current allow-list covers 37 of the 43 runtime modules, leaving
-six in Group 4. The Toast sample and `alignOffset` follow-ups remain. Counts describe module integration,
+six in Group 4. The `alignOffset` follow-up remains. Counts describe module integration,
 not effort or full API completion. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
@@ -823,7 +824,7 @@ passed.
 |-------|------------------------|-----------------------------------------------------------|----------------------------|--------------------------------------------------------------------|
 | 1     | **DONE — COMMITTED**   | High; existing compound-component shapes                  | 3 integrated               | Human checkpoint passed in `32dc8f4a`                              |
 | 2     | **DONE**               | Medium to high; known, bounded converter work             | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
-| 3     | **FOLLOW-UPS**         | Medium; composition and substantial browser verification  | 8 integrated; 0 remaining | Toast sample and `alignOffset` tasks below                          |
+| 3     | **FOLLOW-UP**          | Medium; composition and substantial browser verification  | 8 integrated; 0 remaining  | Verify `alignOffset` independently of collision shifting           |
 | 4     | **LAST — DESIGN**      | Low; Kotlin API or conversion strategy still needs design | 6                          | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT** | Compatibility-dependent final step                        | No new modules             | Coverage, type fidelity, and consumer migration verified           |
 
@@ -838,7 +839,7 @@ passed.
   (gap 20). These have a known expected result and do not require a new public API design.
 - [x] Record browser results for the existing NumberField sample and the already-exposed Toast
   create/add/list/component-close flow — recorded above during the 1.8/toolchain update on
-  2026-10-01. Explicit manager `close` and additional Toast features remain in the groups below.
+  2026-10-01. BUI-031 covers explicit manager `close` in Group 3.
 
 The expected module workflow is allow-list entry, inspection of generated declarations, a sample,
 and browser verification. Existing `Omit` limitations still apply to Switch/Checkbox (gap 19);
@@ -939,11 +940,10 @@ portals, and event flows have to work together. A successful compilation is only
   nesting, Escape and open/close behavior. Shared handle/render-payload fidelity (gap 4) remains open;
   ContextMenu's inherited `onItemHighlighted` callback is widened under gap 14.
   [BUI-030](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12).
-- [ ] **Toast sample (gap 20).** Keep the existing stacked toast and both update forms. Add an
-  anchored toast with `positionerProps.anchor` set on the toast. Pass the same toast to the enclosing
-  `Toast.Positioner` and to `Toast.Root`. Check the arrow against the anchor, invoke `Toast.Action`
-  and call the manager's `close(id)`. On `#/baseui/toast`, verify only the targeted toast disappears
-  and the count updates. Recheck `#/all`. Leave update options, promises and custom data for Group 4.
+- [x] **Toast sample (gap 20).** The anchored toast passes the same object to `Toast.Positioner`
+  and `Toast.Root`. The sample exercises `Toast.Arrow`, `Toast.Action` and targeted manager
+  `close(id)` alongside the stacked toast. Update options, promises and custom data remain in Group 4.
+  [BUI-031](../history/base-ui.md#bui-031--anchored-toast-2026-12-16).
 - [ ] **Offset verification (gap 11).** On `#/baseui/menu`, place the trigger away from viewport
   edges in LTR with bottom/start alignment. Compare the positioner's left edge relative to the trigger
   at `alignOffset = 0` and `-4`. Expect a 4 CSS pixel shift left with unchanged side and alignment.
