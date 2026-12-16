@@ -2,9 +2,9 @@
 
 ## Current handoff
 
-[BUI-032](#bui-032--menu-alignoffset-2026-12-16) completes Group 3 with the independent
-`alignOffset` check. Coverage remains at [37 of 43 runtime modules](#base-ui-status-check-2026-12-16).
-The next step is a [Group 4 scope decision](../plans/base-ui.md#resume-here).
+[BUI-033](#bui-033--select-api-study-2026-12-16) starts Group 4 design after Group 3
+landed in `cbf440a0`. Coverage remains at [37 of 43 runtime modules](#base-ui-status-check-2026-12-16).
+The [Select root proposal](../plans/base-ui.md#select-root-proposal) awaits a decision.
 
 ## Group 1 acceptance record (2026-10-01)
 
@@ -1251,3 +1251,61 @@ opened on `inline-end` with the 4 px gap supplied by its `sideOffset` callback.
   `git diff --exit-code -- mui-kotlin/src/jsMain/kotlin` passed.
 - Independent read-only review of the Menu sample, plan and history found no issues.
   Ready for human review and commit.
+
+## BUI-033 — Select API study (2026-12-16)
+
+Design study at `cbf440a0`. No module was enabled. The [proposed API and acceptance criteria](../plans/base-ui.md#select-root-proposal)
+remain open for review.
+
+### Evidence from Kotlin wrappers
+
+Checked JetBrains/kotlin-wrappers through [`d9e64ee289`](https://github.com/JetBrains/kotlin-wrappers/commit/d9e64ee289d0980dbd19727dc94d210d40e7ff11)
+(2026-12-14) alongside the project's pinned wrappers `2026.11.4`.
+
+- The closest recent decision was [Tree View #2927](https://github.com/JetBrains/kotlin-wrappers/pull/2927#discussion_r4485031537)
+  and [#2930](https://github.com/JetBrains/kotlin-wrappers/pull/2930#pullrequestreview-5805286420)
+  on 2026-11-06. Upstream retained
+  a [marker union](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-muix-tree-view/src/jsMain/generated/muix/tree/view/TreeViewSelectionValue.kt)
+  and declined local adapters and a MUI-specific generic value carrier.
+  [Local resolution](mui-v9.md#pr-2930-resolution--marker-only-treeviewselectionvalue-2026-11-06).
+  A marker alone leaves consumers responsible for narrowing the callback value.
+- [React Select](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react-select/src/jsMain/kotlin/react/select/Value.kt)
+  uses `isMulti` and nullable `Value<Option>` with runtime checks. Its 2026 changes to
+  [action metadata](https://github.com/JetBrains/kotlin-wrappers/pull/2876) and
+  [CSS](https://github.com/JetBrains/kotlin-wrappers/commit/a6180beb580ab360419fe08940b8e44050b8a0b2) did not introduce that design.
+  Detecting an array at runtime would also confuse a single array-valued option with multiple options.
+- The November React changes to [`useOptimistic`](https://github.com/JetBrains/kotlin-wrappers/commit/56773185790c9314960e2bffc609cdc3c34fbf55)
+  and [`+Props`](https://github.com/JetBrains/kotlin-wrappers/commit/6988ca941a3fd94b63a19993aea6bdae00a6ee5f)
+  illustrate internal JS bindings behind typed Kotlin functions and a context parameter in the DSL.
+  Using both techniques for Select is a proposal. The Tree View review did not address this design.
+
+### Contract and alternatives
+
+In `@base-ui/react@1.9.0`, `select/root/SelectRoot.d.ts` makes both inputs nullable in
+both modes. Only the single callback can receive a null selection. In `SelectItem.js`,
+removing the last selected item produces an empty array. `SelectRoot.js` passes the same
+value to the callback and, unless canceled, to the state setter. Both `JsArray<V>` and
+`ReadonlyArray<V>` compiled for the multi callback. The latter follows BUI-020 and avoids
+exposing mutation of the pending state. A literal TS `Value[]` mapping would use `JsArray<V>`.
+
+Kotlin's `Boolean` cannot select the callback type from an assigned value. Separate props
+on the existing `FC<Props<*>>` pattern preserve types but cannot require an assignment
+inside the React builder. A test accepted both an omitted flag and `multiple = false` with
+an array callback. React received `undefined` and `false` respectively, both single mode.
+Independent public type parameters for input and output also admit inconsistent combinations.
+
+### Isolated checks
+
+- Compiled a temporary binding and separate consumer with Kotlin/JS 2.4.21 and the pinned
+  React wrappers. The binding used an internal `@JsName("Root")` member on `Select`,
+  `context(builder: ChildrenBuilder)` extensions and internal props subtypes for writing the
+  flag after the user block. Calls used the standard `ChildrenBuilder` invocation and no casts.
+  Object values, nested triggers and typed event details compiled. Invalid scalar/array
+  assignments, unchecked nullable access and direct mode assignments failed compilation.
+- Node.js checked both elements against the installed `Select.Root` by identity, verified
+  their flags, values and trigger children, and rendered both with `react-dom/server`.
+  Spreading the opposite mode into each block still produced the intended flags.
+- Ran `./gradlew :mui-kotlin:clean build :mui-kotlin:compileKotlinJs :playground:compileKotlinJs`.
+  Both modules compiled, 11,211 runtime bindings resolved and
+  `git diff --exit-code -- mui-kotlin/src/jsMain/kotlin` passed. No generator or playground
+  changes. The temporary probe did not exercise browser interaction or the full 19-part module.

@@ -14,12 +14,11 @@ and seven pairs of `Handle` / `createHandle` exports.
 
 **Group 3 is complete.** The [Toast sample](../history/base-ui.md#bui-031--anchored-toast-2026-12-16)
 landed in `c547d0e6`. [BUI-032](../history/base-ui.md#bui-032--menu-alignoffset-2026-12-16)
-verified `alignOffset` independently of collision shifting. Promise and custom data typing
+verified `alignOffset` independently of collision shifting in `cbf440a0`. Promise and custom data typing
 remain in Group 4 under gap 20.
 
-1. Agree on the [Group 4 scope](#group-4--last--design-uncertain-work) before implementing the six
-   remaining modules (`select`, `combobox`, `autocomplete`, `form`, `use-render`, `merge-props`).
-   Start the design discussion with single and multiple selection in `select`.
+1. Group 4 design has started. Review the [Select proposal](#select-root-proposal) and agree on
+   the first implementation scope before adding `select`. All six modules remain pending.
 2. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -950,16 +949,13 @@ portals, and event flows have to work together. A successful compilation is only
 
 ### Group 4 — LAST — DESIGN: uncertain work
 
-Keep these items explicitly deferred until the predictable work above is exhausted or an earlier
-item has a concrete dependency on one of them. Each needs a design decision and representative
-examples before a reliable implementation estimate is possible.
+Groups 1–3 are complete. Each remaining module needs a design decision and representative
+examples before implementation.
 
 The proposed sequence keeps each module in a separate integration task.
 
-- [ ] `select` first. Design Kotlin call sites for `SelectRoot<Value, Multiple>` before adding
-  its 19 parts. In single mode `onValueChange` can receive `null`. In multiple mode the input
-  accepts a readonly array and the callback receives a non-null array.
-  Test both modes with typed event details (gaps 4 and 14).
+- [ ] `select` first. Decide on the [root API](#select-root-proposal), then integrate its 19 parts
+  and test both modes with typed event details (gaps 4 and 14).
 - [ ] `combobox` next. Reuse the selection design, distinguish `Item` from `Value` and resolve
   `AriaCombobox.Props`, `Actions`, events and `Omit` exclusions (gaps 6, 7 and 19). Include
   `useFilter`, `useFilteredItems` and `createItems` in the API review.
@@ -989,6 +985,48 @@ The following changes also affect integrated modules.
 - [ ] Replace blanket override suppressions with correct declarations (gap 12), and investigate
   the Kotlin callback-name warning (gap 15). The latter is low-impact polish, not a rendering
   blocker; record a decision if the upstream heuristic cannot be addressed cleanly.
+
+#### Select root proposal
+
+**Pending decision.** [BUI-033](../history/base-ui.md#bui-033--select-api-study-2026-12-16)
+compares the upstream precedents and records an isolated Kotlin/JS experiment. Keep one JS
+`Select.Root` and expose two Kotlin builders in the React children DSL. Each sets `multiple`
+after the caller's block, including any props spread. Neither block exposes a writable mode flag.
+
+```kotlin
+Select.Root<City> {
+    value = selectedCity
+    itemToStringLabel = { it.name }
+    onValueChange = { city, details -> selectCity(city, details.reason) }
+}
+Select.MultipleRoot<City> {
+    value = selectedCities
+    itemToStringLabel = { it.name }
+    onValueChange = { cities, details -> selectCities(cities, details.reason) }
+}
+```
+
+| Receiver extending `SelectRootProps<V>` | `value` and `defaultValue` | First argument of `onValueChange` |
+|-----------------------------------------|----------------------------|-----------------------------------|
+| `SelectSingleRootProps<V>`              | `V?`                       | `V?`                              |
+| `SelectMultipleRootProps<V>`            | `ReadonlyArray<V>?`        | `ReadonlyArray<V>`                |
+
+Keep the second argument as `SelectRootChangeEventDetails` in both branches. Only
+`onOpenChange` gets `SelectRootOpenChangeEventDetails` with `preventUnmountOnClose()`.
+Preserve the element type in label, serialization and equality callbacks. Follow Toggle Group's
+read-only Kotlin view of a TS `Value[]` callback. This deliberately excludes in-place edits.
+
+The main trade-off is that `Select.Root` becomes an imported extension in the DSL. Hiding
+the raw binding removes direct public `FC` access for `.create` and component references.
+Decide if those call sites are required before adopting the builders. A dynamic mode needs
+two explicit branches. The proposal introduces no shared value union or conversion helpers.
+
+For acceptance, check the pinned conditional aliases and callback signatures for drift.
+Compile positive and negative call sites. In a registered sample, test controlled and
+uncontrolled values, clearing to `null` versus an empty array, object equality, cancellation,
+keyboard interaction and the typed open event on the sample route and `#/all`.
+Review `items`, `Select.Item.value` and `Select.Value.children` separately where upstream uses
+`any`. Reassess the same split for Combobox with independent `Item` and `Value` parameters.
 
 ### Group 5 — FINAL — RETIREMENT: remove the old target after its consumers move
 
