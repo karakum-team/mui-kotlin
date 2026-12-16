@@ -2,8 +2,9 @@
 
 ## Current handoff
 
-[BUI-033](#bui-033--select-api-study-2026-12-16) starts Group 4 design after Group 3
-landed in `cbf440a0`. Coverage remains at [37 of 43 runtime modules](#base-ui-status-check-2026-12-16).
+[BUI-033](#bui-033--select-api-study-2026-12-16) starts Group 4 design. Its
+[follow-up](#public-selectroot-follow-up) keeps the public component reference.
+Coverage remains at [37 of 43 runtime modules](#base-ui-status-check-2026-12-16).
 The [Select root proposal](../plans/base-ui.md#select-root-proposal) awaits a decision.
 
 ## Group 1 acceptance record (2026-10-01)
@@ -1309,3 +1310,25 @@ Independent public type parameters for input and output also admit inconsistent 
   Both modules compiled, 11,211 runtime bindings resolved and
   `git diff --exit-code -- mui-kotlin/src/jsMain/kotlin` passed. No generator or playground
   changes. The temporary probe did not exercise browser interaction or the full 19-part module.
+
+### Public Select.Root follow-up
+
+2026-12-16, based on `5b75ac8a`. The initial prototype hid the JS binding to protect the mode
+flag. A second experiment preserved the public `FC` by restricting its accepted props instead.
+
+- [Material Select](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-mui-material/src/jsMain/generated/mui/material/Select.kt)
+  exposes an `FC<SelectProps<*>>` with `multiple: Boolean?` and `value: Any?`.
+  [React ChildrenBuilder](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/ChildrenBuilder.kt)
+  keeps standard `ElementType<P>` invocation alongside a typed `Provider<T>` overload.
+  [React create](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/create.kt)
+  takes its own props block independently of those overloads. The Select split is a new proposal.
+- A separate Kotlin/JS consumer compiled a reference to `Select.Root`, both standard `.create`
+  forms, `Select.Root<SelectRootProps<String>>`, the `Select.Root<String>` extension and
+  `Select.MultipleRoot<String>`. The public mode receivers were siblings of the sealed FC props
+  type. Kotlin rejected external subtypes of the latter, direct flag writes, swapped input shapes
+  and `.create<SelectMultipleRootProps<String>>` without a mode setter.
+- Node.js verified JS identity for all forms, including the two standalone element factories.
+  The DSL examples rendered through React DOM Server with the expected flags despite opposite
+  flags in spread props. These checks used Kotlin/JS 2.4.21 and wrappers 2026.11.4 outside the
+  project. The clean build and both Kotlin/JS compilation tasks passed again. No generated
+  changes or browser checks in this design follow-up.

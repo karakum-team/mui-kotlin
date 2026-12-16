@@ -988,10 +988,10 @@ The following changes also affect integrated modules.
 
 #### Select root proposal
 
-**Pending decision.** [BUI-033](../history/base-ui.md#bui-033--select-api-study-2026-12-16)
-compares the upstream precedents and records an isolated Kotlin/JS experiment. Keep one JS
-`Select.Root` and expose two Kotlin builders in the React children DSL. Each sets `multiple`
-after the caller's block, including any props spread. Neither block exposes a writable mode flag.
+**Pending decision.** The [BUI-033 follow-up](../history/base-ui.md#public-selectroot-follow-up)
+verified that the public `val Root: FC<SelectRootProps<*>>` can coexist with two Kotlin
+builders for the same JS component. Each sets `multiple` after the caller's block, including
+any props spread. Neither block exposes a writable mode flag.
 
 ```kotlin
 Select.Root<City> {
@@ -1006,20 +1006,25 @@ Select.MultipleRoot<City> {
 }
 ```
 
-| Receiver extending `SelectRootProps<V>` | `value` and `defaultValue` | First argument of `onValueChange` |
-|-----------------------------------------|----------------------------|-----------------------------------|
-| `SelectSingleRootProps<V>`              | `V?`                       | `V?`                              |
-| `SelectMultipleRootProps<V>`            | `ReadonlyArray<V>?`        | `ReadonlyArray<V>`                |
+| Builder receiver             | `value` and `defaultValue` | First argument of `onValueChange` |
+|------------------------------|----------------------------|-----------------------------------|
+| `SelectSingleRootProps<V>`   | `V?`                       | `V?`                              |
+| `SelectMultipleRootProps<V>` | `ReadonlyArray<V>?`        | `ReadonlyArray<V>`                |
 
 Keep the second argument as `SelectRootChangeEventDetails` in both branches. Only
 `onOpenChange` gets `SelectRootOpenChangeEventDetails` with `preventUnmountOnClose()`.
 Preserve the element type in label, serialization and equality callbacks. Follow Toggle Group's
 read-only Kotlin view of a TS `Value[]` callback. This deliberately excludes in-place edits.
 
-The main trade-off is that `Select.Root` becomes an imported extension in the DSL. Hiding
-the raw binding removes direct public `FC` access for `.create` and component references.
-Decide if those call sites are required before adopting the builders. A dynamic mode needs
-two explicit branches. The proposal introduces no shared value union or conversion helpers.
+Keep `SelectRootProps<V>` sealed and limited to common props. The two public builder receivers
+share a common parent with it. Only internal subtypes combine a receiver with `SelectRootProps<V>`
+and a writable flag. This prevents `.create<SelectMultipleRootProps<City>>` from bypassing mode
+selection. The public component reference, `.create()` and `.create<SelectRootProps<City>>`
+remain available for common props. For standalone elements with a selection, the tested
+counterparts are `Select.createRoot<City> { … }` and `Select.createMultipleRoot<City> { … }`.
+Decide whether to include both factories in the initial scope. The DSL extensions require
+imports. Dynamic modes need two branches. Unrestricted props spreads can still inject
+inconsistent values or callbacks, as with other React components.
 
 For acceptance, check the pinned conditional aliases and callback signatures for drift.
 Compile positive and negative call sites. In a registered sample, test controlled and
