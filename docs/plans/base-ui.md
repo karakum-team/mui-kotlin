@@ -6,19 +6,15 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 
 ## Resume here
 
-The [2026-12-16 status check](../history/base-ui.md#base-ui-status-check-2026-12-16) at `d9a7d65c`
-confirmed **37 of 43 runtime modules** at `@base-ui/react` 1.9.0. The generated imports and 35 registered
-samples match the table below. Radio and Toggle each share a sample with their group. Groups 1 and 2
-are complete and all eight Group 3 modules are integrated. API gaps remain, including `Menu.useFilter`
-and seven pairs of `Handle` / `createHandle` exports.
+**38 of 43 runtime modules** at `@base-ui/react` 1.9.0 have generated imports and
+36 registered samples. Radio and Toggle each share a sample with their group. Groups 1–3
+are complete. [Select](../history/base-ui.md#bui-034--select-2026-12-16) is the first Group 4
+integration. Existing API gaps include `Menu.useFilter`, seven pairs of `Handle` / `createHandle`
+exports and Toast promise and custom data typing (gap 20).
 
-**Group 3 is complete.** The [Toast sample](../history/base-ui.md#bui-031--anchored-toast-2026-12-16)
-landed in `c547d0e6`. [BUI-032](../history/base-ui.md#bui-032--menu-alignoffset-2026-12-16)
-verified `alignOffset` independently of collision shifting in `cbf440a0`. Promise and custom data typing
-remain in Group 4 under gap 20.
-
-1. Group 4 design has started. Review the [Select proposal](#select-root-proposal) and agree on
-   the first implementation scope before adding `select`. All six modules remain pending.
+1. Agree on the [Combobox scope](#group-4--last--design-uncertain-work) before implementation.
+   Start with the [Select root API](#select-root-api), then distinguish `Item` from `Value`
+   and review `AriaCombobox` and the public hooks. Five runtime modules remain.
 2. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -81,19 +77,19 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** thirty-seven modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** thirty-eight modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
 `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
 `meter`, `progress`, `scroll-area`, `otp-field`, `radio`, `radio-group`, `toggle`, `toggle-group`,
 `direction-provider`, `unstable-use-media-query`, `dialog`, `alert-dialog`, `drawer`, `popover`, `tooltip`,
-`preview-card`, `context-menu`, and `navigation-menu`. All have generated declarations, public runtime exports, and samples under
+`preview-card`, `context-menu`, `navigation-menu`, and `select`. All have generated declarations, public runtime exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage; the open gaps below affect existing modules as well as future additions.
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Groups 1–3 are complete. The next decision concerns the Group 4 Kotlin API for selection.
+Groups 1–3 are complete. Group 4 started with Select.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -139,6 +135,7 @@ enabled modules.
 | `preview-card`             | 8 components, typed root actions and change reason                                        | [PreviewCardSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/PreviewCardSample.kt)             | `#/baseui/preview-card`       |
 | `context-menu`             | 19 components and typed change reason; shares Menu root props                             | [ContextMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ContextMenuSample.kt)             | `#/baseui/context-menu`       |
 | `navigation-menu`          | 13 components, generic root value and typed change reason                                 | [NavigationMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/NavigationMenuSample.kt)       | `#/baseui/navigation-menu`    |
+| `select`                   | 19 components, public root FC and typed single and multiple selection                     | [SelectSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SelectSample.kt)                       | `#/baseui/select`             |
 
 Browser observations in "Done" are records from the implementation work. The 2026-10-01 toolchain
 update also has a separate browser smoke-test record below, including NumberField and Toast.
@@ -548,6 +545,10 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    Tooltip and Preview Card keep `Payload` on root and trigger props, including the trigger's
    `payload`. Their handles and render-function children still lose type information, as do
    Menu's `Payload`, Accordion's value arrays and parts of Toast's `Data` API.
+
+   **Select (BUI-034).** [Mode-specific builders](#select-root-api) preserve the item type,
+   callback nullability and event details for the pinned Select conditional types. Gaps 4 and 14
+   remain open for general conversion.
 5. ~~**`TransitionStatus` widens to `Any?`**~~ — done, and `baseui/TransitionStatus.kt` stopped being a
    dead declaration reachable only from inside a `/* … */` marker. `MenuRootOrientation` (the per-part
    alias of `Orientation`) was resolved in the Group 2 follow-up.
@@ -782,8 +783,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 
 ### Approved execution protocol
 
-Groups 1–3 are complete, including the Toast and positioning checks. Groups 4 and 5 each
-require a separate scope decision.
+Groups 1–3 are complete. The approved first Group 4 scope covers Select, including both
+element factories. Agree on subsequent module designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
@@ -811,8 +812,8 @@ design work until last. This supersedes the earlier recommendation to start with
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
 unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules and all eight Group 3
-module integrations are complete. The current allow-list covers 37 of the 43 runtime modules, leaving
-six in Group 4. Counts describe module integration,
+module integrations are complete. The current allow-list covers 38 of the 43 runtime modules, leaving
+five in Group 4. Counts describe module integration,
 not effort or full API completion. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
@@ -822,7 +823,7 @@ passed.
 | 1     | **DONE — COMMITTED**   | High; existing compound-component shapes                  | 3 integrated               | Human checkpoint passed in `32dc8f4a`                              |
 | 2     | **DONE**               | Medium to high; known, bounded converter work             | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
 | 3     | **DONE**               | Medium; composition and substantial browser verification  | 8 integrated; 0 remaining  | Toast and positioning verified in BUI-031 and BUI-032              |
-| 4     | **LAST — DESIGN**      | Low; Kotlin API or conversion strategy still needs design | 6                          | Review the accumulated examples before choosing a general solution |
+| 4     | **LAST — DESIGN**      | Low; Kotlin API or conversion strategy still needs design | 1 integrated; 5 remaining  | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT** | Compatibility-dependent final step                        | No new modules             | Coverage, type fidelity, and consumer migration verified           |
 
 ### Group 1 — DONE: predictable additions
@@ -954,8 +955,8 @@ examples before implementation.
 
 The proposed sequence keeps each module in a separate integration task.
 
-- [ ] `select` first. Decide on the [root API](#select-root-proposal), then integrate its 19 parts
-  and test both modes with typed event details (gaps 4 and 14).
+- [x] `select` (BUI-034). All 19 parts and both [selection modes](#select-root-api) with typed
+  event details. [Acceptance record](../history/base-ui.md#bui-034--select-2026-12-16).
 - [ ] `combobox` next. Reuse the selection design, distinguish `Item` from `Value` and resolve
   `AriaCombobox.Props`, `Actions`, events and `Omit` exclusions (gaps 6, 7 and 19). Include
   `useFilter`, `useFilteredItems` and `createItems` in the API review.
@@ -986,12 +987,13 @@ The following changes also affect integrated modules.
   the Kotlin callback-name warning (gap 15). The latter is low-impact polish, not a rendering
   blocker; record a decision if the upstream heuristic cannot be addressed cleanly.
 
-#### Select root proposal
+#### Select root API
 
-**Pending decision.** The [BUI-033 follow-up](../history/base-ui.md#public-selectroot-follow-up)
-verified that the public `val Root: FC<SelectRootProps<*>>` can coexist with two Kotlin
-builders for the same JS component. Each sets `multiple` after the caller's block, including
-any props spread. Neither block exposes a writable mode flag.
+[BUI-034](../history/base-ui.md#bui-034--select-2026-12-16) implements the
+[BUI-033 design](../history/base-ui.md#public-selectroot-follow-up). The public
+`val Root: FC<SelectRootProps<*>>` shares its JS component with two Kotlin builders. Import
+`baseui.Root` and `baseui.MultipleRoot` alongside `baseui.Select`. Each builder sets `multiple`
+after the caller's block, including any props spread. Neither block exposes a writable flag.
 
 ```kotlin
 Select.Root<City> {
@@ -1011,27 +1013,25 @@ Select.MultipleRoot<City> {
 | `SelectSingleRootProps<V>`   | `V?`                       | `V?`                              |
 | `SelectMultipleRootProps<V>` | `ReadonlyArray<V>?`        | `ReadonlyArray<V>`                |
 
-Keep the second argument as `SelectRootChangeEventDetails` in both branches. Only
-`onOpenChange` gets `SelectRootOpenChangeEventDetails` with `preventUnmountOnClose()`.
-Preserve the element type in label, serialization and equality callbacks. Follow Toggle Group's
-read-only Kotlin view of a TS `Value[]` callback. This deliberately excludes in-place edits.
+Both modes receive `SelectRootChangeEventDetails`. Only `onOpenChange` gets
+`SelectRootOpenChangeEventDetails` with `preventUnmountOnClose()`. The label, serialization
+and equality callbacks use the element type. As in Toggle Group, Kotlin exposes the callback's
+TS `Value[]` through a read-only view.
 
-Keep `SelectRootProps<V>` sealed and limited to common props. The two public builder receivers
-share a common parent with it. Only internal subtypes combine a receiver with `SelectRootProps<V>`
-and a writable flag. This prevents `.create<SelectMultipleRootProps<City>>` from bypassing mode
-selection. The public component reference, `.create()` and `.create<SelectRootProps<City>>`
-remain available for common props. For standalone elements with a selection, the tested
-counterparts are `Select.createRoot<City> { … }` and `Select.createMultipleRoot<City> { … }`.
-Decide whether to include both factories in the initial scope. The DSL extensions require
-imports. Dynamic modes need two branches. Unrestricted props spreads can still inject
-inconsistent values or callbacks, as with other React components.
+`SelectRootProps<V>` is sealed and limited to common props. Only internal subtypes combine
+the public builder receivers with `SelectRootProps<V>` and a writable flag. This prevents
+`.create<SelectMultipleRootProps<City>>` from bypassing mode selection. The public component
+reference, `.create()` and `.create<SelectRootProps<City>>` accept common props. For standalone
+elements with a selection, import `baseui.createRoot` or `baseui.createMultipleRoot` and call
+`Select.createRoot<City> { … }` or `Select.createMultipleRoot<City> { … }`.
+Dynamic modes need two branches. Unrestricted props spreads can still inject inconsistent
+values or callbacks, as with other React components.
 
-For acceptance, check the pinned conditional aliases and callback signatures for drift.
-Compile positive and negative call sites. In a registered sample, test controlled and
-uncontrolled values, clearing to `null` versus an empty array, object equality, cancellation,
-keyboard interaction and the typed open event on the sample route and `#/all`.
-Review `items`, `Select.Item.value` and `Select.Value.children` separately where upstream uses
-`any`. Reassess the same split for Combobox with independent `Item` and `Value` parameters.
+**Remaining limits.** Upstream uses `any` for item values, trigger/value state values and
+the formatter argument. They are independent of the root's type. The `items` union retains
+its TypeScript shape in a comment on `Any?` with typed `items` and `groupedItems` setters.
+The portal container and popup final-focus unions also retain their TypeScript shapes in
+comments. Gap 19 still covers the inherited `id` on Label and Item, which upstream omits.
 
 ### Group 5 — FINAL — RETIREMENT: remove the old target after its consumers move
 

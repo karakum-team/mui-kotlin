@@ -19,6 +19,7 @@ private val DEFAULT_IMPORTS = listOf(
     // Bare name, not `unsafeCast(`: a call with an explicit type argument (`unsafeCast<T>(x)`) must import it
     // too. Comment-only mentions do not keep the import — see `retainReferencedImports`.
     "unsafeCast" to "js.reflect.unsafeCast",
+    ".create<" to "react.create",
     "Tuple2" to "js.array.Tuple2",
     "Void" to "js.core.Void",
 
@@ -1595,6 +1596,7 @@ private val BASE_UI_MODULES = setOf(
     "preview-card",
     "context-menu",
     "navigation-menu",
+    "select",
 )
 
 /**
@@ -1898,6 +1900,9 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         ?.parts?.singleOrNull { it.declaredName == "TooltipRoot" }?.file
     val previewCardRoot = modules.singleOrNull { it.id == "preview-card" }
         ?.parts?.singleOrNull { it.declaredName == "PreviewCardRoot" }?.file
+    val selectParts = modules.singleOrNull { it.id == "select" }?.parts.orEmpty()
+    val selectFiles = selectParts.mapTo(mutableSetOf()) { it.file }
+    val selectRoot = selectParts.singleOrNull { it.declaredName == "SelectRoot" }?.file
     val tooltipPayloadFiles = modules.singleOrNull { it.id == "tooltip" }
         ?.parts?.filter { it.declaredName in setOf("TooltipRoot", "TooltipTrigger") }
         ?.mapTo(mutableSetOf()) { it.file }.orEmpty()
@@ -1914,6 +1919,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             // These are ContextMenu's own state declarations. Its positioner state inherits the
             // non-plain MenuPositionerState and must not be annotated as a plain JS object.
             "context-menu" -> module.parts.filter { it.declaredName in setOf("ContextMenuRoot", "ContextMenuTrigger") }
+            // Trigger and Label inherit the existing non-plain FieldRootState family.
+            "select" -> module.parts.filter { it.declaredName !in setOf("SelectTrigger", "SelectLabel") }
             else -> emptyList()
         }
     }
@@ -1929,6 +1936,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             in tooltipPayloadFiles -> BASE_UI_TOOLTIP_KNOWN_TYPES
             in previewCardPayloadFiles -> BASE_UI_PREVIEW_CARD_KNOWN_TYPES
             navigationMenuContent -> BASE_UI_NAVIGATION_MENU_KNOWN_TYPES
+            in selectFiles -> BASE_UI_SELECT_KNOWN_TYPES
             else -> emptyMap()
         } + baseUiRootActionsRefKnownTypes(file, contextMenuRoot, navigationMenuRoot)
         generate(
@@ -1953,6 +1961,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                         adaptBaseUiAlertDialogRoot(it, typesDir.resolve("dialog/root/DialogRoot.d.ts").readText())
                     typesDir.resolve("alert-dialog/trigger/AlertDialogTrigger.d.ts") -> adaptBaseUiAlertDialogTrigger(it)
                     typesDir.resolve("popover/trigger/PopoverTrigger.d.ts") -> adaptBaseUiPopoverTrigger(it)
+                    selectRoot -> adaptBaseUiSelectRoot(it, reasonParts)
                     else -> it
                 }
                 val reasonsResolved = resolveBaseUiPopoverReasons(
@@ -1982,6 +1991,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     tooltipRoot -> adaptBaseUiTooltipChangeEventDetails(adapted)
                     previewCardRoot -> adaptBaseUiPreviewCardChangeEventDetails(adapted)
                     navigationMenuRoot -> adaptBaseUiNavigationMenuChangeEventDetails(adapted)
+                    selectRoot -> adaptBaseUiSelectChangeEventDetails(adapted)
                     else -> adapted
                 }
             },
@@ -2011,6 +2021,12 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         tooltipRoot?.let { "TooltipRootChangeEventBase" to BASE_UI_TOOLTIP_CHANGE_EVENT_BASE },
         previewCardRoot?.let { "PreviewCardRootChangeEventBase" to BASE_UI_PREVIEW_CARD_CHANGE_EVENT_BASE },
         navigationMenuRoot?.let { "NavigationMenuRootChangeEventBase" to BASE_UI_NAVIGATION_MENU_CHANGE_EVENT_BASE },
+        selectRoot?.let { "SelectRootChangeEventBase" to BASE_UI_SELECT_CHANGE_EVENT_BASE },
+        selectRoot?.let { "SelectRoot.types" to BASE_UI_SELECT_ROOT_TYPES },
+        selectRoot?.let { "SelectRoot.helpers" to BASE_UI_SELECT_ROOT_HELPERS },
+        selectRoot?.let {
+            "SelectSide" to baseUiSelectSide(typesDir.resolve("internals/useAnchorPositioning.d.ts").readText())
+        },
     )
 
     handWritten.forEach { (name, body) ->

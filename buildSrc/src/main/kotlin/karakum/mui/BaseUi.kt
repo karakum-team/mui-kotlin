@@ -100,6 +100,9 @@ private val BASE_UI_VALUE_PARAMETERS = mapOf(
     "Toggle" to setOf("Value extends string", "Value extends string = string"),
     "ToggleGroup" to setOf("Value extends string", "Value extends string = string"),
     "NavigationMenuRoot" to setOf("Value = any"),
+    // SelectRoot's two mode-specific carriers are emitted separately; the generated common
+    // receiver keeps the same unconstrained item type for label/serialization/equality callbacks.
+    "SelectRootCommon" to setOf("Value = unknown"),
 )
 
 private val BASE_UI_PAYLOAD_PARAMETERS = mapOf(
@@ -136,7 +139,7 @@ private fun requireBaseUiGenericParameters(
 }
 
 private fun baseUiComponentPropsType(componentName: String): String =
-    componentName + "Props" + if (componentName in BASE_UI_GENERIC_COMPONENTS) "<*>" else ""
+    componentName + "Props" + if (componentName in BASE_UI_GENERIC_COMPONENTS || componentName == "SelectRoot") "<*>" else ""
 
 /**
  * Reads the name of the module's namespace object from its `index.d.ts`:
@@ -549,6 +552,10 @@ internal fun baseUiFormattingChildrenHelper(
 ): String {
     val parameters = BASE_UI_FORMATTING_CHILD_PARAMETERS[componentName] ?: return ""
     val props = "${componentName}Props"
+    // Select accepts a plain node as well as a callback. Its inherited node prop remains useful;
+    // the setter installs the function through that property's JS slot without widening all children.
+    val result = if (componentName == "SelectValue") "react.ReactNode?" else "react.ReactNode"
+    val assignment = if (componentName == "SelectValue") "block.unsafeCast<react.ReactNode>()" else "block"
 
     return """
 /**
@@ -556,9 +563,9 @@ internal fun baseUiFormattingChildrenHelper(
  * Assign `children = null` directly to use the default display.
  */
 fun $props.children(
-block: ($parameters) -> react.ReactNode,
+block: ($parameters) -> $result,
 ) {
-children = block
+children = $assignment
 }
 """.trim()
 }
@@ -568,6 +575,8 @@ private val BASE_UI_FORMATTING_CHILD_PARAMETERS = mapOf(
             "formattedValues: js.array.ReadonlyArray<String>, values: js.array.ReadonlyArray<Double>",
     "MeterValue" to "formattedValue: String, value: Double",
     "ProgressValue" to "formattedValue: String?, value: Double?",
+    // Upstream does not connect this formatter to a particular root or selection mode.
+    "SelectValue" to "value: Any?",
 )
 
 /**

@@ -2,10 +2,9 @@
 
 ## Current handoff
 
-[BUI-033](#bui-033--select-api-study-2026-12-16) starts Group 4 design. Its
-[follow-up](#public-selectroot-follow-up) keeps the public component reference.
-Coverage remains at [37 of 43 runtime modules](#base-ui-status-check-2026-12-16).
-The [Select root proposal](../plans/base-ui.md#select-root-proposal) awaits a decision.
+[BUI-034](#bui-034--select-2026-12-16) integrates Select as the first Group 4 module.
+Coverage is 38 of 43 runtime modules. The next step is to agree on the
+[Combobox scope](../plans/base-ui.md#resume-here).
 
 ## Group 1 acceptance record (2026-10-01)
 
@@ -1255,8 +1254,7 @@ opened on `inline-end` with the 4 px gap supplied by its `sideOffset` callback.
 
 ## BUI-033 — Select API study (2026-12-16)
 
-Design study at `cbf440a0`. No module was enabled. The [proposed API and acceptance criteria](../plans/base-ui.md#select-root-proposal)
-remain open for review.
+Design study at `cbf440a0`. No module was enabled. The [root API](../plans/base-ui.md#select-root-api) was subsequently approved for BUI-034.
 
 ### Evidence from Kotlin wrappers
 
@@ -1332,3 +1330,43 @@ flag. A second experiment preserved the public `FC` by restricting its accepted 
   flags in spread props. These checks used Kotlin/JS 2.4.21 and wrappers 2026.11.4 outside the
   project. The clean build and both Kotlin/JS compilation tasks passed again. No generated
   changes or browser checks in this design follow-up.
+
+## BUI-034 — Select (2026-12-16)
+
+Based on `d929ca3e`, with pinned and installed `@base-ui/react@1.9.0`. The user approved
+the [public FC design](../plans/base-ui.md#select-root-api) including both standalone factories.
+The allow-list now covers 38/43 public runtime modules in 36 registered Base UI samples.
+
+- The generator checks Select's conditional aliases and mode-sensitive members before
+  splitting them. It converts the common props with their element parameter intact. Both
+  builders and both factories write the mode after the caller's block. The raw public FC
+  accepts common props. Only internal types combine it with a writable mode and a selection.
+- Value changes receive a typed reason and cancellation methods. Open changes additionally
+  expose `preventUnmountOnClose()`. Actions expose `close()` and `unmount()`.
+  The three floating state types preserve the extra `none` side. All 19 parts and 56 constants
+  across 13 metadata objects matched the installed JS exports.
+- `Select.Value.children` keeps its node property. The callback helper installs the function
+  in the same JS property using a local cast. The [sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/SelectSample.kt)
+  narrows its upstream `any` argument only for the known string-array formatter. The root
+  selection callbacks need no casts. The plan records the remaining union and inheritance limits.
+
+**Verification.** The clean build, both Kotlin/JS compilation tasks and the playground
+development bundle passed. All 99 generator tests (six new Select tests), 21 runtime
+verifier tests and 11,212 runtime bindings passed. All 1,219 existing generated files
+were unchanged. The 56 additions and all previous files matched the prepared candidate
+byte for byte after clean generation. The sorted path-to-SHA-256 JSON manifest for
+1,275 files had SHA-256 `0d7d8c1de85a9808a75a9ec2f251fc13f282a163c7805cc836959eace8a82b35`.
+
+- A separate Kotlin/JS consumer verified the public FC, standard DSL and `.create`
+  forms, both builders and both factories against the generated library. Node.js
+  confirmed component identity, mode flags after conflicting spreads and server rendering
+  with record, flat and grouped labels. Compilation rejected all 15 invalid usages.
+- Chrome DevTools CLI with `--headless=false` verified `#/baseui/select` (9/9) and
+  `#/all` (64 distinct mounts, 316/316 in the console and `#all-summary`, zero failures).
+  Checked the open popup screenshot, mouse and keyboard selection, scrolling, focus
+  return, disabled Sydney, cancellation and enabling Rome, clearing all four controls
+  and form serialization. DOM checks wait a frame for the portal to render to avoid
+  transient failures observed during development. The favicon returned 404 and the
+  existing Slider render warning appeared on `#/all`. No Select diagnostics remained.
+- Independent read-only review found no issues. The next step is to agree on the
+  [Combobox scope](../plans/base-ui.md#group-4--last--design-uncertain-work).

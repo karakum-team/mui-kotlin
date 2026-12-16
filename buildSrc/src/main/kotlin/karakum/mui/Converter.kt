@@ -1671,6 +1671,16 @@ private fun findAdditionalProps(
         }
 
         when (interfaceName) {
+            // Select splits its main root props into a generated common receiver and sealed
+            // mode-specific carriers. The common receiver is an additional interface in that file.
+            "SelectRootCommonProps",
+                -> {
+                require(body.startsWith("SelectRootCommonProps<Value = unknown>")) {
+                    "Unsupported SelectRootCommonProps parameters"
+                }
+                declaration = declaration.replaceFirst(":", "<Value>:")
+            }
+
             "UseAutocompleteProps",
                 -> declaration = declaration.replaceFirst(":", "<Value>:")
 
