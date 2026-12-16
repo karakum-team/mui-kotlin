@@ -1520,3 +1520,108 @@ import in `SelectValue.ext.kt`. Clean generation reproduced it.
 - Independent read-only review reported zero findings. The coordinator completed the build
   and browser checks. Human verification and commit remain pending. The next design is
   [Autocomplete](../plans/base-ui.md#group-4--last--design-uncertain-work).
+
+## BUI-037 — Autocomplete API study (2026-12-16)
+
+Study at `c6cf4f8f` after the Combobox commit. The user subsequently approved
+[variant C](../plans/base-ui.md#autocomplete-api) for BUI-038.
+
+**Upstream.** In `@base-ui/react@1.9.0`, `autocomplete/root/AutocompleteRoot.d.ts` removes
+24 of 42 private root members and declares 18 properties. Two replace inherited callbacks
+or flags (`onItemHighlighted` and `submitOnItemClick`), leaving 34 distinct properties.
+The JS root fixes selection to `'none'`, fills the input on item press and defaults to
+`mode = 'list'` and `openOnInputClick = false`. In `both` the query survives the inline
+preview. Pointer highlights skip preview. `inline` and `none` disable internal filtering.
+External `filteredItems` takes precedence. The public change details use the base event
+contract, while highlight details are shared with Combobox.
+
+The installed namespace has 21 components, two functions and 74 constants across 11
+metadata objects. Nineteen components share JS identity with Combobox. Only 15 pairs of
+props and state are explicit re-exports. `Trigger` and `InputGroup` omit `placeholder`,
+`Item` omits `selected` and `Separator` has a local declaration. `Value` calls its renderer
+with a string. `useFilter` binds `useCoreFilter`, without the Combobox selection options.
+
+**Alternatives and wrappers.** Checked JetBrains/kotlin-wrappers at
+[`d9e64ee289`](https://github.com/JetBrains/kotlin-wrappers/commit/d9e64ee289d0980dbd19727dc94d210d40e7ff11)
+(2026-12-14).
+
+- [Material Autocomplete](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-mui-material/src/jsMain/generated/mui/material/Autocomplete.kt)
+  exposes a star-projected FC. Using only React's generic props syntax works here but
+  requires spelling the whole props type. The short overloads follow local BUI-036 practice.
+  Both props subtypes can be public because the JS root owns the selection mode.
+- [React Select's OptionsOrGroups](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react-select/src/jsMain/kotlin/react/select/OptionsOrGroups.kt)
+  wraps arrays. Using that union independently for two props allows incompatible shapes.
+  The proposed receivers tie both arrays to the same row type with ordinary assignments.
+- [React input value](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react-dom/src/jsMain/generated/react/dom/html/InputHTMLAttributes.kt)
+  and [defaultValue](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react-dom/src/jsMain/generated/react/dom/html/HTMLAttributes.kt)
+  use commented `Any?` unions. Restricting both to `String?` would drop numeric and string-array inputs.
+  For `autoHighlight`, the [November boolean union change](https://github.com/JetBrains/kotlin-wrappers/commit/13d171b73a4e29ce7a37dd4e1a6ef41ff76efc72)
+  and [BlurOnSelect](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-mui-base/src/jsMain/generated/mui/base/useAutocomplete.ext.kt)
+  support a closed union with `@JsRawValue` booleans and `@JsValue` strings.
+
+**Isolated prototype.** A Kotlin/JS 2.4.21 binding subset and a separate consumer exercised
+the real JS module. Eight React DOM Server renders covered the FC, both DSL and factory
+forms, standard React creation, text renderers and filtered source rows. Verified component
+identity, the four mode literals, both JS booleans and `always`, and omitted versus null
+filters. The compiler rejected 35 incompatible examples. Explicit `<City, Region>` preserved
+metadata. With `<City, _>` the factory inferred `ComboboxGroupData<City>` and lost the title.
+`Root { }` sees common props, and `createRoot { }` without type arguments was ambiguous.
+The compiler accepted missing grouped items, a group passed as a flat leaf and an object
+assigned to the widened input value. No browser test of the proposed API was performed.
+
+**Baseline verification.** The first clean build of `c6cf4f8f` failed to resolve `Ref`
+in `ComboboxSample.kt` with the two wildcard imports. Restoring the explicit
+`playground.shell.Ref` import used during BUI-036 verification fixed compilation.
+The clean build, both Kotlin/JS compilation tasks and the development bundle passed.
+Both clean runs reproduced the BUI-036 manifest for all 1,340 files. The only generated
+difference from the commit is the previously recorded `js.reflect.unsafeCast` import
+in `SelectValue.ext.kt`. Chrome DevTools CLI with `--headless=false` verified the
+Combobox documentation link, `#/baseui/combobox` (11/11) and `#/all` (65 distinct mounts,
+327/327 in both console and DOM, zero failures). The existing Slider warning remained.
+
+## BUI-038 — Autocomplete (2026-12-16)
+
+Based on `c6cf4f8f` with the BUI-037 study, explicit Combobox sample import and generated
+Select import already in the working tree. The [approved API](../plans/base-ui.md#autocomplete-api)
+keeps the public FC and provides flat and grouped overloads for both `Root` and `createRoot`.
+Arrays are assigned inside the props block. Both receivers work with React's standard
+`.create<P>` because the JS root sets the selection mode.
+
+- The generator checks the shared AriaCombobox contract and Autocomplete's own overloads,
+  omissions and replacements. All 34 public properties matched the installed declarations
+  at `@base-ui/react@1.9.0`. The four modes, string renderer, nullable highlights and
+  core filter retain their own types. `autoHighlight` uses JS booleans and `always`.
+- The namespace covers 21 components and both functions. Thirty public aliases reuse
+  the shared Combobox props and state types. The six local part contracts include
+  `AutocompleteSeparator`. All 74 constants across 11 metadata objects matched the JS
+  exports. The metadata reader accepts a single relative re-export of the same kind
+  for `AutocompleteClearDataAttributes`. It rejects mixed declarations and chains.
+- [BaseAutocompleteSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/BaseAutocompleteSample.kt)
+  uses `#/baseui/base-autocomplete` to keep the existing Material sample ID unique.
+  The allow-list now covers 40/43 runtime modules in 38 Base UI samples.
+
+**Verification.** The clean build, library and playground Kotlin/JS compilation and
+development bundle passed. All 124 generator tests (12 new), 21 runtime verifier tests
+and 11,214 runtime bindings passed. Clean generation preserved the 1,340 starting files
+and added 25 Autocomplete files. All 1,365 files matched the prepared candidate byte
+for byte. The sorted path-to-SHA-256 JSON manifest had SHA-256
+`a50ed89ff26e385e28c6bd7a6a4452ff46fec16423bea44378ca65c4425e9110`.
+The only tracked generated difference from HEAD remains the Select import recorded in BUI-037.
+
+- A separate Kotlin/JS consumer exercised the public FC, both short builders and both
+  factories with exact return types, React creation with explicit props, shared aliases
+  and rendering alongside Select and Combobox. Node.js checked component identity, mode
+  and highlight literals, omitted versus null filters and eight server renders.
+  Compilation rejected 49 invalid examples.
+- Chrome DevTools CLI with `--headless=false` verified `#/baseui/base-autocomplete`
+  (3 API and 9 DOM checks) and `#/all` (66 distinct mounts, 339/339 in the console and
+  `#all-summary`, zero failures). Both routes covered cancellation, keyboard preview
+  without changing the query, grouped external filtering with form submission, static
+  grid navigation and in-page suggestions. The direct route also covered pointer
+  highlights and clicks, empty results, disabled controls, Escape, clear, imperative
+  close and deferred unmount. The final popup screenshot showed the focus outline and
+  positioning arrow. The existing Slider warning appeared on `#/all` and the favicon
+  returned 404 on reload. There were no Autocomplete diagnostics.
+- Independent read-only review reported zero findings. The coordinator completed the
+  build and browser checks. Human verification and commit remain pending. Next, agree
+  on the [Form API](../plans/base-ui.md#group-4--last--design-uncertain-work).

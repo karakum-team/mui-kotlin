@@ -52,12 +52,32 @@ internal fun baseUiMetadata(
     // Validate every unique source before returning any declarations. Shared parts may have several
     // public names (SeparatorDataAttributes, MenuSeparatorDataAttributes, OTPFieldSeparatorDataAttributes).
     val parsed = exports.map { it.second }.distinct().associateWith { file ->
-        parseBaseUiMetadata(file.name.removeSuffix(".d.ts"), file.readText())
+        val name = file.name.removeSuffix(".d.ts")
+        val source = file.readText()
+        val reexport = METADATA_STAR_EXPORT.matchEntire(source)
+        if (reexport == null) {
+            parseBaseUiMetadata(name, source)
+        } else {
+            // Autocomplete.Clear has one plain relative re-export, rather than its own constants.
+            // Keep this bounded to one metadata file; mixed declarations and re-export chains still
+            // fail the parser rather than silently broadening the discovered public API.
+            val path = reexport.groupValues[1]
+            require(path.startsWith(".") && path.endsWith(".js")) { "Unsupported Base UI metadata re-export: $path" }
+            val target = file.parentFile.resolve(path.removeSuffix(".js") + ".d.ts").canonicalFile
+            require(target.startsWith(root) && target.isFile && target != file) {
+                "Missing, external or recursive Base UI metadata re-export: $target"
+            }
+            val targetName = target.name.removeSuffix(".d.ts")
+            require(metadataKind(targetName) == metadataKind(name)) { "Inconsistent Base UI metadata re-export kind: $name from $path" }
+            parseBaseUiMetadata(targetName, target.readText())
+        }
     }
     return exports.distinctBy { it.first }.sortedBy { it.first }.map { (name, file) ->
         BaseUiMetadata(name, file, parsed.getValue(file).render(name))
     }
 }
+
+private val METADATA_STAR_EXPORT = Regex("""\s*export\s+\*\s+from\s+["']([^"']+)["']\s*;\s*""")
 
 private data class MetadataMember(val name: String, val value: String, val doc: String?)
 

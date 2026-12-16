@@ -141,6 +141,7 @@ private fun requireBaseUiGenericParameters(
 private fun baseUiComponentPropsType(componentName: String): String =
     componentName + "Props" + when {
         componentName == "ComboboxRoot" -> "<*, *>"
+        componentName == "AutocompleteRoot" -> "<*>"
         componentName in BASE_UI_GENERIC_COMPONENTS || componentName == "SelectRoot" -> "<*>"
         else -> ""
     }
@@ -379,17 +380,26 @@ internal fun baseUiNamespaceObject(
         .sortedBy { it.alias }
         .partition { "${it.declaredName}Props" in declaredTypes }
 
-    val comboboxMethods = if (module.id == "combobox") {
-        val functions = nonComponents.filter { it.alias in BASE_UI_COMBOBOX_NAMESPACE_EXPORTS }
-        require(functions.associate { it.alias to it.declaredName } == BASE_UI_COMBOBOX_NAMESPACE_EXPORTS) {
-            "Unsupported Base UI Combobox namespace functions: ${functions.map { it.alias to it.declaredName }}"
+    val collectionExports = when (module.id) {
+        "combobox" -> BASE_UI_COMBOBOX_NAMESPACE_EXPORTS
+        "autocomplete" -> BASE_UI_AUTOCOMPLETE_NAMESPACE_EXPORTS
+        else -> emptyMap()
+    }
+    val collectionMethods = if (collectionExports.isNotEmpty()) {
+        val functions = nonComponents.filter { it.alias in collectionExports }
+        require(functions.associate { it.alias to it.declaredName } == collectionExports) {
+            "Unsupported Base UI $namespace namespace functions: ${functions.map { it.alias to it.declaredName }}"
         }
-        baseUiComboboxNamespaceFunctions()
+        when (module.id) {
+            "combobox" -> baseUiComboboxNamespaceFunctions()
+            "autocomplete" -> baseUiAutocompleteNamespaceFunctions()
+            else -> error("Unsupported Base UI collection namespace: ${module.id}")
+        }
     } else null
-    val methods = nonComponents.mapNotNull { BASE_UI_NAMESPACE_METHODS[it.alias] } + listOfNotNull(comboboxMethods)
+    val methods = nonComponents.mapNotNull { BASE_UI_NAMESPACE_METHODS[it.alias] } + listOfNotNull(collectionMethods)
     val unexposed = nonComponents.filter {
         it.alias !in BASE_UI_NAMESPACE_METHODS &&
-                !(module.id == "combobox" && it.alias in BASE_UI_COMBOBOX_NAMESPACE_EXPORTS)
+                it.alias !in collectionExports
     }
 
     // Each omission is logged as well as documented in the object: a part missing from an otherwise
@@ -1143,8 +1153,8 @@ private fun String.resolveNamespaceStubs(): String =
     }
 
 // One level of nesting is tolerated in the argument list, as `COMPONENT_PROPS` does: the next entry due
-// here is Autocomplete's `AriaCombobox.Props` (`Combobox` validates and composes this parent in its
-// own root adapter). The lookbehind keeps a longer dotted
+// here is `AriaCombobox.Props` (Combobox and Autocomplete validate and compose this parent in their
+// root adapters). The lookbehind keeps a longer dotted
 // path from being rewritten through its tail (no such path exists in 1.6.0, but the table is meant to
 // grow), and the lookahead keeps `FloatingPortal.PropsSomething` from matching.
 private fun stubReference(reference: String): Regex =
@@ -1153,8 +1163,7 @@ private fun stubReference(reference: String): Regex =
                 """(?:<(?:[^<>]|<[^<>]*>)*>)?(?![A-Za-z0-9_])"""
     )
 
-// `<Namespace>.<Member>` → the stub in `BASE_UI_STUBS` that replaces it. Autocomplete's
-// `AriaCombobox.Props` dependency will need an adapter when that module is integrated.
+// `<Namespace>.<Member>` → the stub in `BASE_UI_STUBS` that replaces it.
 private val NAMESPACE_STUBS = mapOf(
     "FloatingPortal.Props" to "FloatingPortalProps",
 )

@@ -1598,6 +1598,7 @@ private val BASE_UI_MODULES = setOf(
     "navigation-menu",
     "select",
     "combobox",
+    "autocomplete",
 )
 
 /**
@@ -1866,6 +1867,12 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val comboboxManualFiles = comboboxParts.filter {
         it.declaredName == "ComboboxRoot" || it.alias in BASE_UI_COMBOBOX_NAMESPACE_EXPORTS
     }.mapTo(mutableSetOf()) { it.file }
+    val autocompleteParts = modules.singleOrNull { it.id == "autocomplete" }?.parts.orEmpty()
+    val autocompleteFiles = autocompleteParts.mapTo(mutableSetOf()) { it.file }
+    val autocompleteRoot = autocompleteParts.singleOrNull { it.declaredName == "AutocompleteRoot" }?.file
+    val autocompleteManualFiles = autocompleteParts.filter {
+        it.declaredName == "AutocompleteRoot" || it.alias in BASE_UI_AUTOCOMPLETE_NAMESPACE_EXPORTS
+    }.mapTo(mutableSetOf()) { it.file }
     val functions = modules.flatMap { it.functions }
     val entryNames = functions.filter { it.file.name == "index.d.ts" }
         .groupBy { it.file }.mapValues { (_, exports) -> exports.first().alias }
@@ -1883,8 +1890,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
 
     val publicFunctionFiles = functions.map { it.file }.filterNot { it.startsWith(typesDir.resolve("internals")) }
     val files = (modules.flatMap { it.parts }.map { it.file } + publicFunctionFiles + extraFiles)
-        // Combobox's mode/row correlation and projected keys are emitted as one validated contract.
-        .filterNot { it in comboboxManualFiles }
+        // These roots' correlated collections and namespace functions use validated contracts.
+        .filterNot { it in comboboxManualFiles || it in autocompleteManualFiles }
         // A part file can be referenced more than once: `store/MenuHandle.d.ts` backs both `Handle` and
         // `createHandle`, and shared parts (`../separator/Separator.d.ts`) are re-exported by several
         // modules. An entry of `BASE_UI_EXTRA_FILES` whose module has since been added is a duplicate of
@@ -1931,6 +1938,10 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             // Trigger and Label inherit the existing non-plain FieldRootState family.
             "select" -> module.parts.filter { it.declaredName !in setOf("SelectTrigger", "SelectLabel") }
             "combobox" -> module.parts.filter { it.declaredName !in BASE_UI_COMBOBOX_FIELD_STATE_PARTS }
+            "autocomplete" -> module.parts.filter {
+                it.declaredName !in BASE_UI_COMBOBOX_FIELD_STATE_PARTS &&
+                        it.declaredName !in BASE_UI_AUTOCOMPLETE_FIELD_STATE_PARTS
+            }
             else -> emptyList()
         }
     }
@@ -1948,6 +1959,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             navigationMenuContent -> BASE_UI_NAVIGATION_MENU_KNOWN_TYPES
             in selectFiles -> BASE_UI_SELECT_KNOWN_TYPES
             in comboboxFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
+            in autocompleteFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
             else -> emptyMap()
         } + baseUiRootActionsRefKnownTypes(file, contextMenuRoot, navigationMenuRoot)
         generate(
@@ -1974,6 +1986,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     typesDir.resolve("popover/trigger/PopoverTrigger.d.ts") -> adaptBaseUiPopoverTrigger(it)
                     selectRoot -> adaptBaseUiSelectRoot(it, reasonParts)
                     in comboboxFiles -> adaptBaseUiComboboxPart(it)
+                    in autocompleteFiles -> adaptBaseUiAutocompletePart(it)
                     else -> it
                 }
                 val reasonsResolved = resolveBaseUiPopoverReasons(
@@ -2054,6 +2067,19 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             )
         },
         comboboxRoot?.let { "ComboboxRoot.helpers" to baseUiComboboxRootExtensions() },
+        autocompleteRoot?.let { root ->
+            validateBaseUiAutocompleteFunctions(
+                typesDir.resolve("combobox/root/utils/useFilter.d.ts").readText(),
+                typesDir.resolve("combobox/root/utils/useFilteredItems.d.ts").readText(),
+                typesDir.resolve("internals/filter.d.ts").readText(),
+            )
+            "AutocompleteRoot" to baseUiAutocompleteRootDeclarations(
+                root.readText(),
+                typesDir.resolve("combobox/root/AriaCombobox.d.ts").readText(),
+                reasonParts,
+            )
+        },
+        autocompleteRoot?.let { "AutocompleteRoot.helpers" to baseUiAutocompleteRootExtensions() },
     )
 
     handWritten.forEach { (name, body) ->
@@ -2086,6 +2112,12 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     modules.singleOrNull { it.id == "alert-dialog" }?.let { module ->
         targetDir.resolve("AlertDialog.types.kt").writeGenerated(
             fileContent(body = baseUiAlertDialogTypeAliases(module, declaredTypes, aliases), pkg = Package.baseUi),
+        )
+    }
+
+    modules.singleOrNull { it.id == "autocomplete" }?.let { module ->
+        targetDir.resolve("Autocomplete.types.kt").writeGenerated(
+            fileContent(body = baseUiAutocompleteTypeAliases(module, declaredTypes), pkg = Package.baseUi),
         )
     }
 
@@ -2432,6 +2464,7 @@ private fun RuntimeBindings.generate(
             baseUiStateHelpers(componentName, body),
             baseUiFormattingChildrenHelper(componentName),
             baseUiComboboxChildrenHelper(componentName),
+            baseUiAutocompleteChildrenHelper(componentName),
         )
             .filter { it.isNotEmpty() }
             .joinToString("\n\n")

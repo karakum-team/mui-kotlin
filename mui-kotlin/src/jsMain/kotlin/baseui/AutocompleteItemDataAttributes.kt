@@ -1,0 +1,15 @@
+// Automatically generated - do not modify!
+
+package baseui
+
+object AutocompleteItemDataAttributes {
+    /**
+     * Present when the item is highlighted.
+     */
+    const val highlighted = "data-highlighted"
+
+    /**
+     * Present when the item is disabled.
+     */
+    const val disabled = "data-disabled"
+}

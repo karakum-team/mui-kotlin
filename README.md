@@ -14,8 +14,8 @@
 ## Base UI migration
 
 Migration to `@base-ui/react` is **in progress**, alongside the frozen `@mui/base` bindings.
-The generator exposes **39 of 43 public runtime modules** from `@base-ui/react` **1.9.0** in
-the `baseui` package. The playground covers them in 37 registered samples. Radio and Toggle
+The generator exposes **40 of 43 public runtime modules** from `@base-ui/react` **1.9.0** in
+the `baseui` package. The playground covers them in 38 registered samples. Radio and Toggle
 each share a sample with their group. The [Base UI plan](docs/plans/base-ui.md) lists the remaining
 modules, gaps in types and exports, and next steps. See the [playground guide](playground/README.md)
 to run the samples.

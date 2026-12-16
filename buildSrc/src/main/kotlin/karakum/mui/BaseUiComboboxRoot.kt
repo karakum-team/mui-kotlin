@@ -25,6 +25,25 @@ internal fun baseUiComboboxRootDeclarations(root: String, ariaCombobox: String, 
         "export type ComboboxRootProps<Value, Multiple extends boolean | undefined = false, Item = Value> = Omit<AriaCombobox.Props<Value, ModeFromMultiple<Multiple>, Item>, $omitted> & {",
         COMBOBOX_PUBLIC_ROOT_MEMBERS,
     )
+    requireComboboxMembers(root, "export interface ComboboxRootState extends AriaComboboxState {", emptyList())
+    for (name in listOf("Actions", "OpenChangeEventDetails", "ChangeEventReason", "ChangeEventDetails", "HighlightEventReason", "HighlightEventDetails"))
+        requireComboboxDeclaration(root, "export type ComboboxRoot$name = AriaCombobox.$name;")
+    requireComboboxMembers(
+        root, "export declare namespace ComboboxRoot {",
+        listOf(
+            "type Props<Value, Multiple extends boolean | undefined = false, Item = Value> = ComboboxRootProps<Value, Multiple, Item>",
+            "type State = ComboboxRootState", "type Actions = ComboboxRootActions",
+            "type ChangeEventReason = ComboboxRootChangeEventReason", "type ChangeEventDetails = ComboboxRootChangeEventDetails",
+            "type OpenChangeEventDetails = ComboboxRootOpenChangeEventDetails",
+            "type HighlightEventReason = ComboboxRootHighlightEventReason", "type HighlightEventDetails = ComboboxRootHighlightEventDetails",
+        ),
+    )
+    val (changeReason, highlightReason) = validateBaseUiAriaComboboxRoot(ariaCombobox, reasonParts)
+    return listOf(COMBOBOX_ROOT_DECLARATIONS, changeReason, highlightReason).joinToString("\n\n")
+}
+
+/** Validate the private contract shared by the public Combobox and Autocomplete roots. */
+internal fun validateBaseUiAriaComboboxRoot(ariaCombobox: String, reasonParts: String): Pair<String, String> {
     requireComboboxMembers(
         ariaCombobox,
         "interface ComboboxRootProps<ItemValue, Item = ItemValue> {",
@@ -44,20 +63,7 @@ internal fun baseUiComboboxRootDeclarations(root: String, ariaCombobox: String, 
     requireComboboxDeclaration(ariaCombobox, "type ComboboxItemValueType<ItemValue, Mode extends SelectionMode> = Mode extends 'multiple' ? ItemValue[] : ItemValue;")
     requireComboboxDeclaration(ariaCombobox, "type Props<Value, Mode extends SelectionMode = 'none', Item = Value> = AriaComboboxProps<Value, Mode, Item>;")
     requireComboboxDeclaration(ariaCombobox, "type State = AriaComboboxState;")
-    requireComboboxMembers(root, "export interface ComboboxRootState extends AriaComboboxState {", emptyList())
     requireComboboxMembers(ariaCombobox, "export interface AriaComboboxState {", emptyList())
-    for (name in listOf("Actions", "OpenChangeEventDetails", "ChangeEventReason", "ChangeEventDetails", "HighlightEventReason", "HighlightEventDetails"))
-        requireComboboxDeclaration(root, "export type ComboboxRoot$name = AriaCombobox.$name;")
-    requireComboboxMembers(
-        root, "export declare namespace ComboboxRoot {",
-        listOf(
-            "type Props<Value, Multiple extends boolean | undefined = false, Item = Value> = ComboboxRootProps<Value, Multiple, Item>",
-            "type State = ComboboxRootState", "type Actions = ComboboxRootActions",
-            "type ChangeEventReason = ComboboxRootChangeEventReason", "type ChangeEventDetails = ComboboxRootChangeEventDetails",
-            "type OpenChangeEventDetails = ComboboxRootOpenChangeEventDetails",
-            "type HighlightEventReason = ComboboxRootHighlightEventReason", "type HighlightEventDetails = ComboboxRootHighlightEventDetails",
-        ),
-    )
     requireComboboxMembers(ariaCombobox, "interface Actions {", listOf("unmount: () => void", "close: () => void"))
     requireComboboxMembers(
         ariaCombobox, "type HighlightEventDetails = BaseUIHighlightEventDetails<HighlightEventReason, {", listOf("index: number"),
@@ -90,7 +96,7 @@ internal fun baseUiComboboxRootDeclarations(root: String, ariaCombobox: String, 
         ),
     )
     val highlightReason = comboboxReason("HighlightEventReason", ariaCombobox, reasonParts, listOf("keyboard", "pointer", "none"))
-    return listOf(COMBOBOX_ROOT_DECLARATIONS, changeReason, highlightReason).joinToString("\n\n")
+    return changeReason to highlightReason
 }
 
 private fun comboboxSource(content: String): String = content
@@ -99,14 +105,14 @@ private fun comboboxSource(content: String): String = content
 
 private fun comboboxCanonical(content: String): String = comboboxSource(content).replace(Regex("\\s+"), "")
 
-private fun requireComboboxDeclaration(content: String, declaration: String) {
+internal fun requireComboboxDeclaration(content: String, declaration: String) {
     val source = comboboxCanonical(content)
     val expected = comboboxCanonical(declaration)
     val first = source.indexOf(expected)
     require(first >= 0 && source.lastIndexOf(expected) == first) { "Unsupported Combobox declaration: $declaration" }
 }
 
-private fun requireComboboxMembers(content: String, header: String, declarations: List<String>) {
+internal fun requireComboboxMembers(content: String, header: String, declarations: List<String>) {
     val source = comboboxCanonical(content)
     val expectedHeader = comboboxCanonical(header)
     val start = source.indexOf(expectedHeader)
