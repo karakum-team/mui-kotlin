@@ -141,8 +141,7 @@ private fun requireBaseUiGenericParameters(
 private fun baseUiComponentPropsType(componentName: String): String =
     componentName + "Props" + when {
         componentName == "ComboboxRoot" -> "<*, *>"
-        componentName == "AutocompleteRoot" -> "<*>"
-        componentName in BASE_UI_GENERIC_COMPONENTS || componentName == "SelectRoot" -> "<*>"
+        componentName in BASE_UI_GENERIC_COMPONENTS || componentName in setOf("AutocompleteRoot", "SelectRoot", "Form") -> "<*>"
         else -> ""
     }
 

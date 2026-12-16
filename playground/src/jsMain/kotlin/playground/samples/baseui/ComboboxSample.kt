@@ -23,6 +23,7 @@ import web.dom.ElementId
 import web.dom.document
 import web.form.FormData
 import web.html.*
+import playground.shell.Ref as SampleRef
 
 private data class ComboCity(val code: String, val name: String)
 
@@ -315,7 +316,7 @@ val ComboboxSample: Sample = Sample(
         "Typed value/input/open/highlight events, cancellation, actions.close / unmount",
     ),
     fileName = "ComboboxSample.kt",
-    refs = listOf(Ref("Base UI Combobox", "https://base-ui.com/react/components/combobox")),
+    refs = listOf(SampleRef("Base UI Combobox", "https://base-ui.com/react/components/combobox")),
     notes = "Type to filter. Use ArrowDown/Up, Home/End, Enter and Escape. The grid also accepts Left/Right. " +
             "Hover to highlight. Sydney is disabled. Use Allow Rome to enable that destination. " +
             "Remove chips with × or keyboard Backspace. The grouped projected example filters source objects externally. " +

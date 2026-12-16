@@ -123,6 +123,7 @@ val samples: List<Sample> = listOf(
     MenuSample,
     SliderSample,
     FieldSample,
+    FormSample,
     FieldsetSample,
     SwitchSample,
     CheckboxSample,

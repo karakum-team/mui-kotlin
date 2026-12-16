@@ -8,6 +8,7 @@
 package baseui
 
 import js.array.ReadonlyArray
+import react.RefObject
 
 external interface FieldRootProps :
     BaseUiDivProps {
@@ -31,7 +32,7 @@ external interface FieldRootProps :
      * Asynchronous functions are supported, but they do not prevent form submission
      * when using `validationMode="onSubmit"`.
      */
-    var validate: Any? /* (value: unknown, formValues: Form.Values) => string | string[] | null | void | Promise<string | string[] | null | void> */
+    var validate: ((value: Any?, formValues: FormValues) -> FieldValidationResult?)?
 
     /**
      * Determines when the field should be validated.
@@ -43,7 +44,7 @@ external interface FieldRootProps :
      *
      * @default 'onSubmit'
      */
-    var validationMode: Any? /* Form.ValidationMode */
+    var validationMode: FormValidationMode?
 
     /**
      * How long to wait between `validate` callbacks if
@@ -74,7 +75,7 @@ external interface FieldRootProps :
      * A ref to imperative actions.
      * - `validate`: Validates the field when called.
      */
-    var actionsRef: Any? /* React.RefObject<FieldRootActions | null> */
+    var actionsRef: RefObject<FieldRootActions>?
 }
 
 external interface FieldValidityData {

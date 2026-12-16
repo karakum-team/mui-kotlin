@@ -6,15 +6,15 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 
 ## Resume here
 
-**40 of 43 runtime modules** at `@base-ui/react` 1.9.0 have generated imports and
-38 registered samples. Radio and Toggle each share a sample with their group. Groups 1–3
-are complete. Group 4 includes Select, Combobox and [Autocomplete](../history/base-ui.md#bui-038--autocomplete-2026-12-16).
+**41 of 43 runtime modules** at `@base-ui/react` 1.9.0 have generated imports and
+39 registered samples. Radio and Toggle each share a sample with their group. Groups 1–3
+are complete. Group 4 includes Select, Combobox, Autocomplete and [Form](../history/base-ui.md#bui-040--form-2026-12-16).
 Existing API gaps include `Menu.useFilter`, seven pairs of `Handle` / `createHandle`
 exports and Toast promise and custom data typing (gap 20).
 
-1. Agree on the [Form API proposal](#form-api-proposal) before implementation.
-   Three modules remain. Resolve the [baseline discrepancies](../history/base-ui.md#bui-039--form-api-study-2026-12-16)
-   in the Combobox sample and generated Select import before accepting a new build.
+1. Agree on the [`use-render` API](#group-4--last--design-uncertain-work) next.
+   Check star re-exports, shared React props and the return type when rendering is disabled.
+   The remaining runtime module after that is `merge-props`.
 2. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -83,12 +83,12 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** forty modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** forty-one modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
 `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
 `meter`, `progress`, `scroll-area`, `otp-field`, `radio`, `radio-group`, `toggle`, `toggle-group`,
 `direction-provider`, `unstable-use-media-query`, `dialog`, `alert-dialog`, `drawer`, `popover`, `tooltip`,
-`preview-card`, `context-menu`, `navigation-menu`, `select`, `combobox` and `autocomplete`.
+`preview-card`, `context-menu`, `navigation-menu`, `select`, `combobox`, `autocomplete` and `form`.
 All have generated declarations, public runtime exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
@@ -96,7 +96,7 @@ API or type coverage; the open gaps below affect existing modules as well as fut
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Groups 1–3 are complete. Three Group 4 modules are integrated.
+Groups 1–3 are complete. Four Group 4 modules are integrated.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -145,6 +145,7 @@ enabled modules.
 | `select`                   | 19 components, public root FC and typed single and multiple selection                     | [SelectSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SelectSample.kt)                       | `#/baseui/select`             |
 | `combobox`                 | 26 components, `createItems`, `useFilter`, `useFilteredItems`                             | [ComboboxSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ComboboxSample.kt)                   | `#/baseui/combobox`           |
 | `autocomplete`             | 21 components, `useFilter`, `useFilteredItems`                                            | [BaseAutocompleteSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/BaseAutocompleteSample.kt)   | `#/baseui/base-autocomplete`  |
+| `form`                     | Direct `Form` with typed submission, validation, external errors and actions              | [FormSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FormSample.kt)                           | `#/baseui/form`               |
 
 Browser observations in "Done" are records from the implementation work. The 2026-10-01 toolchain
 update also has a separate browser smoke-test record below, including NumberField and Toast.
@@ -235,8 +236,8 @@ details still use the shared `reason: String` convention. Full type fidelity rem
 - Collapsible's panel IDs retain `String?`, and its changed setter becomes `StateSetter<String?>`,
   supporting both value and updater forms. Its internal return-value binding is compile-checked;
   the internal hook itself is not exported or exercised directly by the playground.
-- Existing limitations are not closed by this bump: Field's wider validation return type still uses
-  the callback fallback; anchor positioning's new internal `shift` object stays `Any?` with its TS
+- At this bump Field's wider validation return type used the callback fallback (resolved in BUI-040).
+  Anchor positioning's new internal `shift` object stays `Any?` with its TS
   shape recorded. General `undefined` nullability (including `ThumbMetadata.inputId`), utility-type
   selection, generics, and non-component exports remain backlog items.
 
@@ -460,7 +461,7 @@ The implementation history below describes the original integration unless it ex
     rather than merely harmless — and it is gone.
   - **What it did *not* fix, as decided rather than missed.** `FieldValidityState extends
     Omit<FieldValidityData, 'state'>` — `findParentType` unwraps the `Omit` and the omitted member comes
-    back, see gap 19. `Form.ValidationMode` / `Form.Values` stay widened (gap 6).
+    back, see gap 19. BUI-040 later resolved `Form.ValidationMode` and `Form.Values` (gap 6).
     `FieldError.match` (`boolean | keyof ValidityState`) and `FieldControl.defaultValue`
     (`React.ComponentProps<'input'>['defaultValue']`) retain their original TypeScript markers.
     General type resolution remains in Group 4.
@@ -477,7 +478,7 @@ The implementation history below describes the original integration unless it ex
     accessibility tree reports as the control's description.
   - `render { props, _ -> p.create { +props } }` on `Field.Description` carries through the `id` that
     `aria-describedby` points at, plus all four `data-*` state attributes.
-  - `FieldRootActions` works through the `Any?` `actionsRef`: clicking the button on a pristine,
+  - `FieldRootActions` works through `actionsRef` (typed in BUI-040). Clicking the button on a pristine,
     untouched field runs validation from scratch and both errors appear with nothing typed.
   - One upstream quirk, recorded rather than chased: the control inside `Field.Item` gets
     `aria-labelledby` from the item's own label but **no** `aria-describedby` from the item's own
@@ -564,6 +565,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    **Autocomplete (BUI-038).** The [root overloads](#autocomplete-api) preserve the leaf and
    group types. Input changes and the Value renderer receive strings. Independent List and
    Collection callbacks share the Combobox row types.
+
+   **Form (BUI-040).** [Form props](#form-api) preserve the record bound through submission.
+   A field validator uses the upstream default record independently of its parent.
 5. ~~**`TransitionStatus` widens to `Any?`**~~ — done, and `baseui/TransitionStatus.kt` stopped being a
    dead declaration reachable only from inside a `/* … */` marker. `MenuRootOrientation` (the per-part
    alias of `Orientation`) was resolved in the Group 2 follow-up.
@@ -604,8 +608,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    **Follow-up completed in `f6958fa9`.** `harvestBaseUiExportedTypes` collects named aliases
    and literal unions before conversion. `MenuRootProps.orientation` is now `MenuRootOrientation?`.
 
-6. **The alias map covers selected part and extra files.** Field still widens
-   `Form.ValidationMode` and the validation callback using `Form.Values`. BUI-036 resolves
+6. **The alias map covers selected part and extra files.** BUI-040 resolves
+   `Form.ValidationMode` and the validation callback using `Form.Values` in Field. BUI-036 resolves
    `AriaCombobox.Props`, actions and events for Combobox. BUI-038 applies Autocomplete's
    own exclusions and replacements. Toast, Tooltip and Preview Card portals already inherit
    `BaseUiDivProps` through the direct upstream `BaseUIComponentProps` parent.
@@ -779,7 +783,7 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
   a module either; shared event-details types currently come from stubs.
   `internals/useAnchorPositioning.d.ts` explicitly supplies the positioning declarations;
   `internals/reason-parts.d.ts` supplies constant values for the generated NumberField, OTPField,
-  Popover, Tooltip, Preview Card, Context Menu, Navigation Menu, Select, Combobox and Autocomplete reason unions.
+  Popover, Tooltip, Preview Card, Context Menu, Navigation Menu, Select, Combobox, Autocomplete and Form reason unions.
   Toast no longer needs a `FloatingPortalLite.Props` parent in 1.8. Note `store/` is *not* excluded: `menu/store/MenuHandle.d.ts` is
   listed in `index.parts.d.ts` and does reach `generate()`; it produces no file only because
   `declare class` converts to an empty body.
@@ -798,8 +802,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 
 ### Approved execution protocol
 
-Groups 1–3 are complete. The approved Group 4 scope covers Select, Combobox and Autocomplete,
-including their element factories. Agree on subsequent module designs separately. Group 5 remains deferred.
+Groups 1–3 are complete. The approved Group 4 scope covers Select, Combobox, Autocomplete
+and Form with the related Field properties. Agree on subsequent module designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
@@ -827,8 +831,8 @@ design work until last. This supersedes the earlier recommendation to start with
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
 unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules and all eight Group 3
-module integrations are complete. The current allow-list covers 40 of the 43 runtime modules, leaving
-three in Group 4. Counts describe module integration,
+module integrations are complete. The current allow-list covers 41 of the 43 runtime modules, leaving
+two in Group 4. Counts describe module integration,
 not effort or full API completion. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
@@ -976,8 +980,8 @@ The proposed sequence keeps each module in a separate integration task.
   [Acceptance record](../history/base-ui.md#bui-036--combobox-2026-12-16).
 - [x] `autocomplete` (BUI-038). [Typed flat and grouped suggestions](#autocomplete-api), 21 parts
   and both hooks. [Acceptance record](../history/base-ui.md#bui-038--autocomplete-2026-12-16).
-- [ ] `form` next, pending agreement on [variant B](#form-api-proposal).
-  Cover submission, validation, errors, actions and the related Field properties.
+- [x] `form` (BUI-040). [Variant B](#form-api) covers submission, validation, errors, actions
+  and the related Field properties. [Acceptance record](../history/base-ui.md#bui-040--form-2026-12-16).
 - [ ] `use-render` and `merge-props` require star re-exports and generic React props. Model
   `useRender`'s conditional return for disabled rendering. Check `mergeProps` overloads,
   `mergePropsN`, `makeEventPreventable` and `mergeClassNames` separately.
@@ -1193,11 +1197,11 @@ Autocomplete.Root<City, Region> {
   (gap 19). The two hooks are `useFilter` (core matching with `BaseUiFilterOptions`)
   and `useFilteredItems<T>(): ReadonlyArray<T>`. Choose the source row type for `T`.
 
-#### Form API proposal
+#### Form API
 
 [BUI-039 study and alternatives](../history/base-ui.md#bui-039--form-api-study-2026-12-16).
 Variant B uses the named export from `@base-ui/react/form` directly, like `RadioGroup`.
-The proposed declarations preserve the record bound and React's standard builders.
+The declarations preserve the record bound and React's standard builders.
 
 ```kotlin
 typealias FormValues = ReadonlyRecord<String, Any?>
@@ -1263,13 +1267,9 @@ val Login = FC<Props> {
   `((value: Any?, formValues: FormValues) -> FieldValidationResult?)?`.
   Use `typealias FieldValidationResult = PromiseResult<FormError?>` with inline factories for
   single and multiple messages. Return `null` for success or a `js.promise.Promise<FormError?>`
-  for asynchronous validation. A pending promise cannot block submission. Migrate the raw mode
-  and string return in `FieldSample`. Leave the `FieldValidityState` utility type to gap 19.
-
-For implementation, test the record default and bound, nested namespace aliases, indexed
-`FormContext['errors']` and Field references against the installed types. Register a Form sample.
-Verify `#/baseui/form`, `#/baseui/field` and `#/all`, including invalid focus, successful submission,
-external error clearing, validation timing, field overrides and both action refs.
+  for asynchronous validation. A pending promise cannot block submission. Existing call sites
+  should replace raw modes such as `"onChange"` with `FormValidationMode.onChange` and wrap
+  error messages in `FieldValidationResult(...)`. The `FieldValidityState` utility type remains gap 19.
 
 ### Group 5 — FINAL — RETIREMENT: remove the old target after its consumers move
 
@@ -1324,11 +1324,10 @@ interaction; compiling the sample alone does not verify them:
 `Slider.Track` a `render` callback without a `className` produced a zero-width, invisible track. Take a
 screenshot, not only a `querySelector` dump.
 
-`field` added a fifth thing only the sample can see: **that an imperative handle behind an `Any?` ref
-matches the interface generated for it.** `FieldRootProps.actionsRef` is
-`Any? /* React.RefObject<FieldRootActions | null> */`, so nothing type-checks what Base UI puts in the
-ref against `FieldRootActions` — only calling `validate()` on it and watching the field validate does.
-The sample reports which of the two happened rather than calling it and hoping.
+**Check imperative actions at runtime.** BUI-040 types both `FieldRootProps.actionsRef`
+and `FormProps.actionsRef`. The samples also exercise the handles populated by Base UI.
+Check that `validate()` triggers validation and that `FormActions.validate(name)` limits it
+to the named field.
 
 Two caveats for whoever extends the sample. `Menu.Viewport` is not decoration — mounting it sets
 `hasViewport`, which switches the positioner to its `adaptiveOrigin` middleware, and it is meant to wrap

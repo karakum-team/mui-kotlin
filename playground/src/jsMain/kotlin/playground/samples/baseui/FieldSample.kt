@@ -1,37 +1,19 @@
 package playground.samples.baseui
 
-import baseui.Field
-import baseui.FieldControlChangeEventDetails
-import baseui.FieldRootActions
-import baseui.TransitionStatus
-import baseui.className
-import baseui.render
-import baseui.style
+import baseui.*
 import emotion.react.Global
 import emotion.react.styles
 import js.objects.unsafeJso
-import playground.shell.Kind
-import playground.shell.Libraries
+import playground.shell.*
 import playground.shell.Ref
-import playground.shell.Sample
-import playground.shell.StatusLine
-import react.CSSProperties
-import react.FC
-import react.Props
-import react.create
+import react.*
 import react.dom.html.ReactHTML.button
 import react.dom.html.ReactHTML.p
 import react.dom.html.ReactHTML.span
-import react.useRef
-import react.useState
-import web.cssom.Border
-import web.cssom.ClassName
-import web.cssom.Color
-import web.cssom.Display
-import web.cssom.FlexDirection
+import web.autofill.AutoFillContactField
+import web.autofill.email
+import web.cssom.*
 import web.cssom.LineStyle.Companion.solid
-import web.cssom.number
-import web.cssom.px
 import web.html.InputType
 import web.html.email
 
@@ -46,8 +28,7 @@ import web.html.email
 //    has to call it.
 //  - `FieldControlProps.onValueChange` came out typed too, `FieldControlChangeEventDetails` and all —
 //    the first Base UI event-details type reached from a type position rather than from a marker.
-//  - `FieldRootActions` is an imperative handle behind an `actionsRef` that is still `Any?`. The
-//    button below is the only proof the members line up with what Base UI puts in the ref.
+//  - The typed `FieldRootActions` ref must receive the real imperative validation handle.
 //  - The four state types that upstream declares as nothing but `extends FieldRootState`
 //    (`FieldControlState`, `FieldDescriptionState`, `FieldItemState`, `FieldLabelState`) — every
 //    `state.valid` / `.filled` / `.touched` / `.disabled` below is reaching through one of them.
@@ -96,7 +77,7 @@ val FieldSample: Sample = Sample(
     notes = "Mounts every `Field` part. Typing a non-@example.com address shows the error and the " +
         "`Field.Validity` callback output, with `leaving=true` while the error transitions out — a comparison " +
         "against `TransitionStatus.ending` that only runs in a browser. \"Validate imperatively\" reports " +
-        "`action=validate() called` only if what Base UI puts behind the `Any?` `actionsRef` really is a " +
+            "`action=validate() called` only if what Base UI puts behind the typed `actionsRef` really is a " +
         "`FieldRootActions`. `Field.Label` must come out with a `for` pointing at the control, and the control " +
         "with an `aria-describedby` pointing at the description and the error.",
     content = FC<Props> {
@@ -158,22 +139,18 @@ val FieldSample: Sample = Sample(
 
             name = "email"
 
-            // `Form.ValidationMode` is still widened (docs/plans/base-ui.md gap 6), so the raw string is what a
-            // call site writes. `onChange` rather than the default `onSubmit` because there is no `<Form>`
-            // here and the error has to be reachable by typing.
-            validationMode = "onChange"
+            // Standalone fields share Form's validation modes. Validate while typing without a Form.
+            validationMode = FormValidationMode.onChange
             validationDebounceTime = 0
 
-            // `validate` is `Any?`: its parameters are `unknown` and `Form.Values`, neither of which
-            // translates, so the whole callback is widened (gap 14) and the types are stated here.
-            validate = { value: Any?, _: Any? ->
+            validate = { value, _ ->
                 val text = value as? String
-                if (!text.isNullOrEmpty() && !text.endsWith("@example.com")) "Must be an @example.com address"
+                if (!text.isNullOrEmpty() && !text.endsWith("@example.com")) {
+                    FieldValidationResult("Must be an @example.com address")
+                }
                 else null
             }
 
-            // `actionsRef` is `Any? /* React.RefObject<FieldRootActions | null> */` — the ref assigns, and
-            // what comes back out of it is `FieldRootActions`.
             actionsRef = actions
 
             Field.Label {
@@ -191,6 +168,7 @@ val FieldSample: Sample = Sample(
             Field.Control {
                 required = true
                 type = InputType.email
+                autoComplete = AutoFillContactField.email
                 placeholder = "you@example.com"
                 value = address
 
@@ -258,8 +236,7 @@ val FieldSample: Sample = Sample(
 
             button {
                 className = ClassName("bui-field-validate")
-                // Reported rather than fire-and-forget: `actionsRef` is `Any?`, so nothing checks that
-                // what Base UI puts in the ref is a `FieldRootActions` — only calling it does.
+                // Calling the typed handle proves that Base UI fills it at runtime.
                 onClick = {
                     val handle = actions.current
                     lastAction = if (handle == null) "actionsRef never filled" else {
@@ -277,7 +254,8 @@ val FieldSample: Sample = Sample(
             className = ClassName("bui-field-root")
             name = "nickname"
 
-            Field.Label {
+            // The control belongs to Field.Item and has its own label below.
+            span {
                 className = ClassName("bui-field-label")
                 +"Nickname"
             }

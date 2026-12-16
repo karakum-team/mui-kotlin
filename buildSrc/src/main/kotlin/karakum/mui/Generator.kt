@@ -10,6 +10,7 @@ private val DEFAULT_IMPORTS = listOf(
     "Modifier" to "popper.core.Modifier",
 
     "Promise" to "js.promise.Promise",
+    "PromiseResult" to "js.promise.PromiseResult",
     "SlideDirection" to "mui.material.SlideDirection",
 
     "ReadonlyArray" to "js.array.ReadonlyArray",
@@ -1599,6 +1600,7 @@ private val BASE_UI_MODULES = setOf(
     "select",
     "combobox",
     "autocomplete",
+    "form",
 )
 
 /**
@@ -1861,6 +1863,9 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
 
     val modules = baseUiModules(typesDir, BASE_UI_MODULES)
     val metadata = baseUiMetadata(typesDir, modules)
+    val form = modules.singleOrNull { it.id == "form" }?.parts?.single { it.declaredName == "Form" }?.file
+    val fieldRoot = typesDir.resolve("field/root/FieldRoot.d.ts")
+    if (form != null) validateBaseUiFieldFormTypes(fieldRoot.readText())
     val comboboxParts = modules.singleOrNull { it.id == "combobox" }?.parts.orEmpty()
     val comboboxFiles = comboboxParts.mapTo(mutableSetOf()) { it.file }
     val comboboxRoot = comboboxParts.singleOrNull { it.declaredName == "ComboboxRoot" }?.file
@@ -1891,7 +1896,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val publicFunctionFiles = functions.map { it.file }.filterNot { it.startsWith(typesDir.resolve("internals")) }
     val files = (modules.flatMap { it.parts }.map { it.file } + publicFunctionFiles + extraFiles)
         // These roots' correlated collections and namespace functions use validated contracts.
-        .filterNot { it in comboboxManualFiles || it in autocompleteManualFiles }
+        .filterNot { it in comboboxManualFiles || it in autocompleteManualFiles || it == form }
         // A part file can be referenced more than once: `store/MenuHandle.d.ts` backs both `Handle` and
         // `createHandle`, and shared parts (`../separator/Separator.d.ts`) are re-exported by several
         // modules. An entry of `BASE_UI_EXTRA_FILES` whose module has since been added is a duplicate of
@@ -1900,7 +1905,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
 
     // Built over the whole file set up front: namespace references cross files (`MenuSubmenuRoot.d.ts`
     // extends `MenuRoot.Props`), so a per-file map would leave those unresolved.
-    val aliases = buildBaseUiAliases(files, modules)
+    val aliases = buildBaseUiAliases(files + listOfNotNull(form), modules)
     val harvestedTypes = harvestBaseUiExportedTypes(files)
     val baseUiKnownTypes = BASE_UI_KNOWN_TYPES + harvestedTypes + ("TextDirection" to "TextDirection")
     val scrollAreaParts = modules.singleOrNull { it.id == "scroll-area" }?.parts.orEmpty()
@@ -1960,6 +1965,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             in selectFiles -> BASE_UI_SELECT_KNOWN_TYPES
             in comboboxFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
             in autocompleteFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
+            fieldRoot -> BASE_UI_FIELD_FORM_KNOWN_TYPES
             else -> emptyMap()
         } + baseUiRootActionsRefKnownTypes(file, contextMenuRoot, navigationMenuRoot)
         generate(
@@ -2032,6 +2038,14 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         "BaseUIMouseEvent" to BASE_UI_MOUSE_EVENT,
         "Stubs" to BASE_UI_STUBS,
     ) + listOfNotNull(
+        form?.let {
+            "Form.types" to baseUiFormDeclarations(
+                it.readText(),
+                typesDir.resolve("internals/form-context/FormContext.d.ts").readText(),
+                reasonParts,
+            )
+        },
+        form?.let { "Form.helpers" to baseUiFormExtensions() },
         scrollAreaRoot?.let { "ScrollAreaOverflowEdgeThreshold" to BASE_UI_SCROLL_AREA_THRESHOLD },
         tooltipRoot?.let { "TooltipTrackCursorAxis" to BASE_UI_TOOLTIP_TRACK_CURSOR_AXIS },
         navigationMenuRoot?.let { "NavigationMenuActivationDirection" to BASE_UI_NAVIGATION_MENU_ACTIVATION_DIRECTION },

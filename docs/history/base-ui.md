@@ -1628,8 +1628,9 @@ The only tracked generated difference from HEAD remains the Select import record
 
 ## BUI-039 — Form API study (2026-12-16)
 
-Study at `ad31e617`, the Autocomplete commit. The [Form proposal](../plans/base-ui.md#form-api-proposal)
-awaits agreement. Coverage remains 40 of 43 runtime modules and 38 Base UI samples.
+Study at `ad31e617`, the Autocomplete commit. The user subsequently approved
+[variant B](../plans/base-ui.md#form-api) for BUI-040. Coverage at the time was
+40 of 43 runtime modules and 38 Base UI samples.
 
 **Upstream.** In `@base-ui/react@1.9.0`, `form/index.d.ts` exports the named component
 and types. `Form.d.ts` bounds and defaults the submitted values to `Record<string, any>`.
@@ -1692,3 +1693,47 @@ passed and 11,214 runtime bindings resolved. Both generations reproduced the BUI
 manifest for 1,365 files. The sole generated difference from `ad31e617` was the
 `js.reflect.unsafeCast` import in `SelectValue.ext.kt`. The checked-in baseline still
 needs the sample ambiguity resolved and the generated import preserved.
+
+## BUI-040 — Form (2026-12-16)
+
+Based on `47e44947`. The [approved variant B](../plans/base-ui.md#form-api) exposes
+`Form: FC<FormProps<*>>` from `@base-ui/react/form`. Standard React builders accept
+the default record or a caller's `FormProps<Values>`. The native form ref and
+`onSubmit` coexist with `onFormSubmit`, whose details carry the native event and
+the sole reason `none`. The generator checks the record bound, props, aliases,
+validation modes, actions and the indexed errors declaration against 1.9.0.
+
+- `FormError` preserves strings and arrays. `FieldValidationResult` supports synchronous
+  results and promises. The existing Field sample now uses the shared validation mode,
+  typed validator and action ref. The validator receives the default values record
+  because upstream declares it independently of the parent form.
+- [FormSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/FormSample.kt)
+  brings coverage to 41 of 43 runtime modules in 39 Base UI samples.
+- The Combobox sample imports the shell's `Ref` as `SampleRef` to avoid the wildcard
+  conflict recorded in BUI-039. Regeneration also restored the previously recorded
+  `js.reflect.unsafeCast` import in `SelectValue.ext.kt`.
+
+**Verification.** The clean build, both Kotlin/JS compilation tasks and the playground
+development bundle passed. All 130 generator tests (six new), 21 verifier tests and
+11,215 runtime bindings passed. Against the clean BUI-038 baseline, generation changed
+only `FieldRoot.kt` and added three Form files. All 1,368 files matched the prepared
+candidate byte for byte. The sorted path-to-SHA-256 JSON manifest had SHA-256
+`928fa33905deee20386a9d6da0680050917313f99b4756b6337743f0edbfbe20`.
+
+- A separate Kotlin/JS consumer checked FC identity, both React builders, typed creation,
+  indexed and named values, mixed errors, native rendering and immediate and promised
+  validation. React DOM Server rendered five forms. The compiler rejected 23 invalid uses.
+- Chrome DevTools CLI with `--headless=false` verified `#/baseui/form` (2 API and 6 DOM
+  checks), `#/baseui/field` (imperative validation, invalid and valid input) and
+  `#/baseui/combobox` (11/11 and the documentation link). Form and Field scenarios also
+  passed on `#/all` with 67 distinct mounts and 347/347 checks in the console and DOM.
+  The aggregate retained the Slider render warning and a DevTools issue about two
+  controls without an ID or name. Neither direct Form nor Field showed these diagnostics.
+- Form checks covered all three modes, a field override, validation of one or all fields,
+  focus on the first invalid control, submit order, default prevention, clearing each
+  external error independently and completion of pending validators after submission.
+  Chrome normalized the original color assertion to RGB, so the sample checks the
+  inline display property instead. The final pass verified autofill attributes and
+  label associations after replacing an orphaned outer Field caption with a span.
+- Independent read-only review and follow-up review found no issues. Human verification
+  and commit remain pending. Next, agree on the [use-render API](../plans/base-ui.md#group-4--last--design-uncertain-work).
