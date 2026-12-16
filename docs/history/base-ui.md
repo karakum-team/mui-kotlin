@@ -2,9 +2,9 @@
 
 ## Current handoff
 
-[BUI-034](#bui-034--select-2026-12-16) integrates Select as the first Group 4 module.
-Coverage is 38 of 43 runtime modules. The next step is to agree on the
-[Combobox scope](../plans/base-ui.md#resume-here).
+Group 4 now includes [Select](#bui-034--select-2026-12-16) and
+[Combobox](#bui-036--combobox-2026-12-16). Coverage is 39 of 43 runtime modules.
+The next step is to agree on [Autocomplete](../plans/base-ui.md#group-4--last--design-uncertain-work).
 
 ## Group 1 acceptance record (2026-10-01)
 
@@ -1370,3 +1370,153 @@ byte for byte after clean generation. The sorted path-to-SHA-256 JSON manifest f
   existing Slider render warning appeared on `#/all`. No Select diagnostics remained.
 - Independent read-only review found no issues. The next step is to agree on the
   [Combobox scope](../plans/base-ui.md#group-4--last--design-uncertain-work).
+
+## BUI-035 — Combobox API study (2026-12-16)
+
+Design study at `55d67e63`. No Combobox code was added to the generator, library or
+playground during the study. The user subsequently approved the
+[collection property design](#combobox-collection-property) for BUI-036.
+
+### Upstream and alternatives
+
+The installed `@base-ui/react@1.9.0` namespace contains 26 components and three functions.
+The module also exports 79 constants in 12 metadata objects. In `combobox/root`,
+`ComboboxRoot.d.ts` omits 18 members from the 42 in the composed `AriaCombobox.Props`,
+then adds 14. Of the omitted members, eight have no same-name public replacement,
+including `selectionMode`, `selectedValue`, `keepHighlight` and `formAutoComplete`.
+The public `autoHighlight` is boolean and `autoComplete` is a browser autofill string.
+`ComboboxRoot.js` translates the public props to the internal selection API.
+
+`AriaCombobox.js` filters source items and derives a separate flat array of selection
+values for navigation. `useFilteredItems.js` and `ComboboxCollection.js` read the original
+row structure. A single generic loses this distinction for projected keys. Two freely
+chosen generics allow a projected root with no projection. Requiring the collection
+argument for that overload keeps both types tied to the actual accessors. The
+[Select study](#bui-033--select-api-study-2026-12-16) covers the separate problem of
+correlating the mode flag with the callback.
+
+Checked JetBrains/kotlin-wrappers through
+[`d9e64ee289`](https://github.com/JetBrains/kotlin-wrappers/commit/d9e64ee289d0980dbd19727dc94d210d40e7ff11)
+(2026-12-14). These are precedents for individual choices.
+
+- [Material Autocomplete](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-mui-material/src/jsMain/generated/mui/material/Autocomplete.kt)
+  exposes a public star-projected FC.
+  Its [base props](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-mui-base/src/jsMain/generated/mui/base/useAutocomplete.kt)
+  widen conditional selection to `Any?`. The [Tree View and React Select evidence](#evidence-from-kotlin-wrappers)
+  also leaves narrowing to the caller.
+- [React's November context extension](https://github.com/JetBrains/kotlin-wrappers/commit/6988ca941a3fd94b63a19993aea6bdae00a6ee5f)
+  and [useOptimistic](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/useOptimistic.kt)
+  support typed Kotlin entry points around JS bindings. The [November CSSOM change](https://github.com/JetBrains/kotlin-wrappers/commit/c9db31d7d34817c41f4de92f39a76ff96dddc918)
+  ties a method's value type to a typed argument through overloads.
+  [TanStack Table](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-tanstack-table-core/src/webMain/generated/tanstack/table/core/AccessorFnColumnDef.kt)
+  carries source and projected types separately. The specific Combobox overloads are a local proposal.
+
+### Isolated checks and limits
+
+A temporary Kotlin/JS 2.4.21 binding and a separate consumer used wrappers `2026.11.4`
+alongside the actual Select declarations. Node.js and React DOM Server verified the public
+FC, single and multiple roots, both factories, final mode and collection after conflicting
+spreads, omitted loading data, explicit null filtering and both hooks. Five renders read
+source cities or groups, including collections keyed by strings. The compiler rejected 27
+invalid usages, including wrong source and selection types, raw mode writes, bypassing the
+mode via `.create`, object keys, nullable items and invalid event operations.
+
+An unrestricted `Value : Any` accepted object keys. Ten external overloads (two data shapes
+times five key types) compiled under the same JS name. Explicit options type arguments or
+a typed accessor parameter were needed for nested inference. Kotlin still accepted a group
+as a leaf with deliberately mismatched accessors, and grouped external filtering on a flat
+collection. The [array property follow-up](#combobox-array-properties) addresses mismatched
+filter results. Key uniqueness and the hook's type argument remain caller contracts.
+
+Two clean builds and both Kotlin/JS compilation tasks passed. The 1,275-file manifests
+matched each other and the BUI-034 candidate. Relative to `55d67e63`, both runs restored
+only `import js.reflect.unsafeCast` in `baseui/SelectValue.ext.kt`. The generated diff against
+HEAD therefore contains one line. No browser checks were run for this design study.
+
+### Combobox array properties
+
+The user questioned the four setter functions proposed in BUI-035. Rechecked the
+[React Select props](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react-select/src/jsMain/kotlin/react/select/SelectProps.kt)
+and [OptionsOrGroups](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react-select/src/jsMain/kotlin/react/select/OptionsOrGroups.kt).
+The current API uses a property and overloaded factories for arrays of options or groups.
+That pattern predates the November 2026 changes. An equivalent prototype preserved array
+identity but allowed a flat source and grouped filter result to be assigned together.
+Overloads taking either array as the same named root argument were ambiguous for groups.
+
+The [revised proposal](../plans/base-ui.md#combobox-api) uses ordinary array
+properties. One type argument selects flat data and a second bounded argument identifies
+the group. Both properties use the same row type. A projected collection binds that type
+at creation and supplies it to the root along with the item and key types. This extra
+type parameter is specific to the Kotlin proposal. With no data argument, explicit type
+arguments disambiguate flat and grouped loading.
+
+On 2026-12-16 at `55d67e63`, the isolated binding and consumer compiled with the same
+toolchain. React DOM Server rendered six cases. Checked JS identity, a custom group with
+label metadata, projected keys, both loading forms, standard FC access and both factories.
+All 21 invalid examples were rejected, including mixing plain rows and groups with and
+without projection. The type system still cannot detect an arbitrary leaf with a reserved
+`items` array. No production API changes or browser tests in this follow-up.
+
+### Combobox collection property
+
+The next BUI-035 prototype at `55d67e63` (2026-12-16) moved projected collections into
+the same props block as arrays. The previous argument form guaranteed a collection and
+inferred its types before the block. The [updated proposal](../plans/base-ui.md#combobox-api)
+uses a non-null `items` property for projections. This follows the property convention for
+[Autocomplete options](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-mui-base/src/jsMain/generated/mui/base/useAutocomplete.kt)
+and [renderInput](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-mui-material/src/jsMain/generated/mui/material/Autocomplete.kt).
+The specific three-parameter overload is local to this design.
+
+Two overloads with `<Item, Group>` and `<Item, Value>` made `Root<City, Region>`
+ambiguous. Using `<Item, Value, Row>` for all projections resolved the conflict.
+`<City, String, _>` inferred the correct row from flat and grouped collections. Omitting
+all type arguments was ambiguous for `MultipleRoot`. The compiler rejected null collection
+assignments but accepted a missing assignment with an explicit row or a row inferred from
+`filteredItems`. In those cases JS received `undefined`. Keep normal props spread order
+for `items` and set the mode after the block.
+
+The isolated Kotlin/JS consumer passed seven React DOM Server cases with explicit row
+types and again with inferred rows. The compiler rejected 29 invalid examples including
+the wrong key, mismatched rows, swapped modes and bypassing the mode via `.create`.
+No generator or playground changes and no browser tests in this design follow-up.
+
+## BUI-036 — Combobox (2026-12-16)
+
+Based on `55d67e63` with the BUI-035 studies in the working tree. The approved
+[Combobox API](../plans/base-ui.md#combobox-api) covers the public namespace of
+`@base-ui/react/combobox` at 1.9.0. Menu and Autocomplete remain separate work.
+
+- The root FC accepts common props. Each DSL builder and standalone factory supports
+  flat arrays, groups and projected collections. All three forms take one props block.
+  The collection carries its row type through to `filteredItems`. The mode is set last.
+- The [playground sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/ComboboxSample.kt)
+  is registered at `#/baseui/combobox`.
+- The root adapter checks the private `AriaCombobox` contract and the public replacements.
+  All 38 composed props, 15 change reasons and three highlight reasons matched the installed
+  declarations. The JS namespace and metadata checks covered 26 components, three functions
+  and 79 constants across 12 objects. The allow-list now covers 39/43 public runtime modules
+  in 37 Base UI samples.
+
+**Verification.** The clean build, library and playground Kotlin/JS compilation and development
+bundle passed. All 112 generator tests (13 new), 21 runtime verifier tests and 11,213 runtime
+bindings passed. Clean regeneration added 65 files and preserved all 1,275 files from the
+starting tree. All 1,340 files matched the prepared candidate byte for byte. The sorted
+path-to-SHA-256 JSON manifest had SHA-256
+`a4c6e562d48840abd158322d93c85eb6d01bb79c6c100c580a5bf6ff7dc28f1a`.
+The tracked generated diff against HEAD still contains the pre-existing `js.reflect.unsafeCast`
+import in `SelectValue.ext.kt`. Clean generation reproduced it.
+
+- A separate Kotlin/JS consumer exercised the public FC, all 12 builder and factory overloads,
+  the five primitive key types and loading without data. It checked conflicting mode spreads,
+  component identity and seven server renders. Compilation rejected all 46 invalid examples.
+- Chrome DevTools CLI with `--headless=false` verified `#/baseui/combobox` (4 API and 7 DOM
+  checks) and `#/all` (65 distinct mounts, 327/327 in the console and `#all-summary`, zero
+  failures). Both routes covered cancelling and accepting Rome, external filtering, removal
+  by chip and Backspace, grouped and grid keyboard selection and repeated form values.
+  The direct route also covered pointer highlighting and selection, disabled Sydney, empty
+  results, Escape, held closure via `actions.close()`, explicit unmount and clearing all
+  four controls. The favicon returned 404 on reload and the existing Slider warning appeared
+  on `#/all`. No Combobox diagnostics remained.
+- Independent read-only review reported zero findings. The coordinator completed the build
+  and browser checks. Human verification and commit remain pending. The next design is
+  [Autocomplete](../plans/base-ui.md#group-4--last--design-uncertain-work).

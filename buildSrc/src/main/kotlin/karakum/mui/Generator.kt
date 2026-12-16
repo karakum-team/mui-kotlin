@@ -1597,6 +1597,7 @@ private val BASE_UI_MODULES = setOf(
     "context-menu",
     "navigation-menu",
     "select",
+    "combobox",
 )
 
 /**
@@ -1859,6 +1860,12 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
 
     val modules = baseUiModules(typesDir, BASE_UI_MODULES)
     val metadata = baseUiMetadata(typesDir, modules)
+    val comboboxParts = modules.singleOrNull { it.id == "combobox" }?.parts.orEmpty()
+    val comboboxFiles = comboboxParts.mapTo(mutableSetOf()) { it.file }
+    val comboboxRoot = comboboxParts.singleOrNull { it.declaredName == "ComboboxRoot" }?.file
+    val comboboxManualFiles = comboboxParts.filter {
+        it.declaredName == "ComboboxRoot" || it.alias in BASE_UI_COMBOBOX_NAMESPACE_EXPORTS
+    }.mapTo(mutableSetOf()) { it.file }
     val functions = modules.flatMap { it.functions }
     val entryNames = functions.filter { it.file.name == "index.d.ts" }
         .groupBy { it.file }.mapValues { (_, exports) -> exports.first().alias }
@@ -1876,6 +1883,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
 
     val publicFunctionFiles = functions.map { it.file }.filterNot { it.startsWith(typesDir.resolve("internals")) }
     val files = (modules.flatMap { it.parts }.map { it.file } + publicFunctionFiles + extraFiles)
+        // Combobox's mode/row correlation and projected keys are emitted as one validated contract.
+        .filterNot { it in comboboxManualFiles }
         // A part file can be referenced more than once: `store/MenuHandle.d.ts` backs both `Handle` and
         // `createHandle`, and shared parts (`../separator/Separator.d.ts`) are re-exported by several
         // modules. An entry of `BASE_UI_EXTRA_FILES` whose module has since been added is a duplicate of
@@ -1921,6 +1930,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             "context-menu" -> module.parts.filter { it.declaredName in setOf("ContextMenuRoot", "ContextMenuTrigger") }
             // Trigger and Label inherit the existing non-plain FieldRootState family.
             "select" -> module.parts.filter { it.declaredName !in setOf("SelectTrigger", "SelectLabel") }
+            "combobox" -> module.parts.filter { it.declaredName !in BASE_UI_COMBOBOX_FIELD_STATE_PARTS }
             else -> emptyList()
         }
     }
@@ -1937,6 +1947,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             in previewCardPayloadFiles -> BASE_UI_PREVIEW_CARD_KNOWN_TYPES
             navigationMenuContent -> BASE_UI_NAVIGATION_MENU_KNOWN_TYPES
             in selectFiles -> BASE_UI_SELECT_KNOWN_TYPES
+            in comboboxFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
             else -> emptyMap()
         } + baseUiRootActionsRefKnownTypes(file, contextMenuRoot, navigationMenuRoot)
         generate(
@@ -1962,6 +1973,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     typesDir.resolve("alert-dialog/trigger/AlertDialogTrigger.d.ts") -> adaptBaseUiAlertDialogTrigger(it)
                     typesDir.resolve("popover/trigger/PopoverTrigger.d.ts") -> adaptBaseUiPopoverTrigger(it)
                     selectRoot -> adaptBaseUiSelectRoot(it, reasonParts)
+                    in comboboxFiles -> adaptBaseUiComboboxPart(it)
                     else -> it
                 }
                 val reasonsResolved = resolveBaseUiPopoverReasons(
@@ -2027,6 +2039,21 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         selectRoot?.let {
             "SelectSide" to baseUiSelectSide(typesDir.resolve("internals/useAnchorPositioning.d.ts").readText())
         },
+        comboboxRoot?.let { root ->
+            validateBaseUiComboboxFunctions(
+                typesDir.resolve("combobox/root/utils/useFilter.d.ts").readText(),
+                typesDir.resolve("combobox/root/utils/useFilteredItems.d.ts").readText(),
+                typesDir.resolve("internals/filter.d.ts").readText(),
+                typesDir.resolve("combobox/items/createItems.d.ts").readText(),
+                typesDir.resolve("combobox/items/itemCollection.d.ts").readText(),
+            )
+            "ComboboxRoot" to baseUiComboboxRootDeclarations(
+                root.readText(),
+                typesDir.resolve("combobox/root/AriaCombobox.d.ts").readText(),
+                reasonParts,
+            )
+        },
+        comboboxRoot?.let { "ComboboxRoot.helpers" to baseUiComboboxRootExtensions() },
     )
 
     handWritten.forEach { (name, body) ->
@@ -2404,6 +2431,7 @@ private fun RuntimeBindings.generate(
             extensionsBody,
             baseUiStateHelpers(componentName, body),
             baseUiFormattingChildrenHelper(componentName),
+            baseUiComboboxChildrenHelper(componentName),
         )
             .filter { it.isNotEmpty() }
             .joinToString("\n\n")

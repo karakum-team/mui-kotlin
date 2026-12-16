@@ -156,6 +156,7 @@ val samples: List<Sample> = listOf(
     ContextMenuSample,
     NavigationMenuSample,
     SelectSample,
+    ComboboxSample,
 
     // pickers
     PickersClassesSample,

@@ -139,7 +139,11 @@ private fun requireBaseUiGenericParameters(
 }
 
 private fun baseUiComponentPropsType(componentName: String): String =
-    componentName + "Props" + if (componentName in BASE_UI_GENERIC_COMPONENTS || componentName == "SelectRoot") "<*>" else ""
+    componentName + "Props" + when {
+        componentName == "ComboboxRoot" -> "<*, *>"
+        componentName in BASE_UI_GENERIC_COMPONENTS || componentName == "SelectRoot" -> "<*>"
+        else -> ""
+    }
 
 /**
  * Reads the name of the module's namespace object from its `index.d.ts`:
@@ -375,8 +379,18 @@ internal fun baseUiNamespaceObject(
         .sortedBy { it.alias }
         .partition { "${it.declaredName}Props" in declaredTypes }
 
-    val methods = nonComponents.mapNotNull { BASE_UI_NAMESPACE_METHODS[it.alias] }
-    val unexposed = nonComponents.filter { it.alias !in BASE_UI_NAMESPACE_METHODS }
+    val comboboxMethods = if (module.id == "combobox") {
+        val functions = nonComponents.filter { it.alias in BASE_UI_COMBOBOX_NAMESPACE_EXPORTS }
+        require(functions.associate { it.alias to it.declaredName } == BASE_UI_COMBOBOX_NAMESPACE_EXPORTS) {
+            "Unsupported Base UI Combobox namespace functions: ${functions.map { it.alias to it.declaredName }}"
+        }
+        baseUiComboboxNamespaceFunctions()
+    } else null
+    val methods = nonComponents.mapNotNull { BASE_UI_NAMESPACE_METHODS[it.alias] } + listOfNotNull(comboboxMethods)
+    val unexposed = nonComponents.filter {
+        it.alias !in BASE_UI_NAMESPACE_METHODS &&
+                !(module.id == "combobox" && it.alias in BASE_UI_COMBOBOX_NAMESPACE_EXPORTS)
+    }
 
     // Each omission is logged as well as documented in the object: a part missing from an otherwise
     // plausible-looking namespace object is not visible in the generated output.
@@ -428,7 +442,7 @@ private val BASE_UI_NAMESPACE_METHODS = mapOf(
  * that made it into Kotlin, which is what [baseUiNamespaceObject] checks a part against.
  *
  * Read off the emitted bodies rather than the `.d.ts`: a props type can be declared upstream and still
- * not be emitted (`ComboboxRootProps` is an `Omit<…> &` intersection, which has no Kotlin equivalent),
+ * not be emitted (an unadapted `Omit<…> &` intersection has no Kotlin equivalent),
  * and a namespace member referring to a type that does not exist would not compile. The hand-written
  * bodies count too, so that a part whose props type is supplied as a stub is still exposed.
  */
@@ -1129,8 +1143,8 @@ private fun String.resolveNamespaceStubs(): String =
     }
 
 // One level of nesting is tolerated in the argument list, as `COMPONENT_PROPS` does: the next entry due
-// here is `AriaCombobox.Props`, whose only use site is
-// `Omit<AriaCombobox.Props<Value, ModeFromMultiple<Multiple>>, …>`. The lookbehind keeps a longer dotted
+// here is Autocomplete's `AriaCombobox.Props` (`Combobox` validates and composes this parent in its
+// own root adapter). The lookbehind keeps a longer dotted
 // path from being rewritten through its tail (no such path exists in 1.6.0, but the table is meant to
 // grow), and the lookahead keeps `FloatingPortal.PropsSomething` from matching.
 private fun stubReference(reference: String): Regex =
@@ -1139,8 +1153,8 @@ private fun stubReference(reference: String): Regex =
                 """(?:<(?:[^<>]|<[^<>]*>)*>)?(?![A-Za-z0-9_])"""
     )
 
-// `<Namespace>.<Member>` → the stub in `BASE_UI_STUBS` that replaces it. `AriaCombobox.Props` and
-// `.Actions` have the same shape and will need entries here when combobox / autocomplete are added.
+// `<Namespace>.<Member>` → the stub in `BASE_UI_STUBS` that replaces it. Autocomplete's
+// `AriaCombobox.Props` dependency will need an adapter when that module is integrated.
 private val NAMESPACE_STUBS = mapOf(
     "FloatingPortal.Props" to "FloatingPortalProps",
 )
@@ -1187,9 +1201,9 @@ private val BASE_UI_IDENTIFIER = Regex("""[A-Za-z_][A-Za-z0-9_]*""")
  * which is not something the Kotlin compiler can say. [declaredTypes] is already collected for the
  * namespace objects, so checking against it costs a pass over the bodies.
  *
- * In 1.6.0 the one module set that would trip this is `combobox` / `autocomplete`, whose
- * `AriaComboboxState` lives in a file `index.parts.d.ts` does not list — i.e. exactly what
- * `BASE_UI_EXTRA_FILES` is for.
+ * In 1.6.0 the module set that would trip this was `combobox` / `autocomplete`, whose
+ * `AriaComboboxState` lives in a file `index.parts.d.ts` does not list. Combobox now validates that
+ * dependency in its root adapter; other missing parents need a selected dependency or adapter.
  *
  * Qualified names are skipped: they are the `react.` / `web.` / `mui.` types the converter emits
  * directly, and nothing here declares them.

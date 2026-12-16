@@ -6,15 +6,15 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 
 ## Resume here
 
-**38 of 43 runtime modules** at `@base-ui/react` 1.9.0 have generated imports and
-36 registered samples. Radio and Toggle each share a sample with their group. Groups 1–3
-are complete. [Select](../history/base-ui.md#bui-034--select-2026-12-16) is the first Group 4
-integration. Existing API gaps include `Menu.useFilter`, seven pairs of `Handle` / `createHandle`
+**39 of 43 runtime modules** at `@base-ui/react` 1.9.0 have generated imports and
+37 registered samples. Radio and Toggle each share a sample with their group. Groups 1–3
+are complete. Group 4 includes Select and [Combobox](../history/base-ui.md#bui-036--combobox-2026-12-16).
+Existing API gaps include `Menu.useFilter`, seven pairs of `Handle` / `createHandle`
 exports and Toast promise and custom data typing (gap 20).
 
-1. Agree on the [Combobox scope](#group-4--last--design-uncertain-work) before implementation.
-   Start with the [Select root API](#select-root-api), then distinguish `Item` from `Value`
-   and review `AriaCombobox` and the public hooks. Five runtime modules remain.
+1. Agree on the [Autocomplete scope](#group-4--last--design-uncertain-work) before implementation.
+   Compare its `'none'` mode, public overrides and shared parts with the [Combobox API](#combobox-api).
+   Four modules remain.
 2. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -69,6 +69,8 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
 - **Committed:** BUI-030 integrates the remaining four Group 3 modules in separate component commits.
   The work is compiled, clean-generated, browser-verified, and independently reviewed. See the
   [BUI-030 acceptance record](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12).
+- **Committed in `55d67e63`:** [BUI-034](../history/base-ui.md#bui-034--select-2026-12-16)
+  integrates all 19 Select parts and both typed selection modes.
 
 ### Module coverage
 
@@ -77,19 +79,19 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** thirty-eight modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** thirty-nine modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
 `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
 `meter`, `progress`, `scroll-area`, `otp-field`, `radio`, `radio-group`, `toggle`, `toggle-group`,
 `direction-provider`, `unstable-use-media-query`, `dialog`, `alert-dialog`, `drawer`, `popover`, `tooltip`,
-`preview-card`, `context-menu`, `navigation-menu`, and `select`. All have generated declarations, public runtime exports, and samples under
+`preview-card`, `context-menu`, `navigation-menu`, `select` and `combobox`. All have generated declarations, public runtime exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage; the open gaps below affect existing modules as well as future additions.
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Groups 1–3 are complete. Group 4 started with Select.
+Groups 1–3 are complete. Select and Combobox are the first two Group 4 integrations.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
@@ -136,6 +138,7 @@ enabled modules.
 | `context-menu`             | 19 components and typed change reason; shares Menu root props                             | [ContextMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ContextMenuSample.kt)             | `#/baseui/context-menu`       |
 | `navigation-menu`          | 13 components, generic root value and typed change reason                                 | [NavigationMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/NavigationMenuSample.kt)       | `#/baseui/navigation-menu`    |
 | `select`                   | 19 components, public root FC and typed single and multiple selection                     | [SelectSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SelectSample.kt)                       | `#/baseui/select`             |
+| `combobox`                 | 26 components, `createItems`, `useFilter`, `useFilteredItems`                             | [ComboboxSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ComboboxSample.kt)                   | `#/baseui/combobox`           |
 
 Browser observations in "Done" are records from the implementation work. The 2026-10-01 toolchain
 update also has a separate browser smoke-test record below, including NumberField and Toast.
@@ -269,8 +272,7 @@ The implementation history below describes the original integration unless it ex
   (an `interface` declared inside a namespace, in the ungenerated `floating-ui-react/`) to the
   hand-written `FloatingPortalProps : BaseUiDivProps` stub, dropping the use-site type argument the way
   `EVENT_DETAILS_ALIAS` does. `MenuPortalProps` gets `children`, `container` and the div attributes back,
-  and the canonical `Root > Trigger + Portal > Positioner > Popup` tree can finally be written. The table
-  is where `AriaCombobox.Props` / `.Actions` go when combobox and autocomplete are added. A rewrite that
+  and the canonical `Root > Trigger + Portal > Positioner > Popup` tree can finally be written. A rewrite that
   silently stops matching would put the parent straight back in the bin, so `unusedNamespaceStubs`
   reported unused namespace stubs; the broader `unusedBaseUiStubs` guard now covers all hand-written
   stubs (see group 1 above).
@@ -549,6 +551,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    **Select (BUI-034).** [Mode-specific builders](#select-root-api) preserve the item type,
    callback nullability and event details for the pinned Select conditional types. Gaps 4 and 14
    remain open for general conversion.
+
+   **Combobox (BUI-036).** The [root overloads](#combobox-api) also preserve the source item,
+   projected selection key and row type. Independent children retain upstream `any`.
 5. ~~**`TransitionStatus` widens to `Any?`**~~ — done, and `baseui/TransitionStatus.kt` stopped being a
    dead declaration reachable only from inside a `/* … */` marker. `MenuRootOrientation` (the per-part
    alias of `Orientation`) was resolved in the Group 2 follow-up.
@@ -590,9 +595,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    and literal unions before conversion. `MenuRootProps.orientation` is now `MenuRootOrientation?`.
 
 6. **The alias map covers selected part and extra files.** Field still widens
-   `Form.ValidationMode` and the validation callback using `Form.Values`. Combobox and Autocomplete
-   will need `AriaCombobox.Props`, change and highlight event types, and the nested `Actions`
-   interface for Combobox (gap 7). Toast, Tooltip and Preview Card portals already inherit
+   `Form.ValidationMode` and the validation callback using `Form.Values`. BUI-036 resolves
+   `AriaCombobox.Props`, actions and events for Combobox. Autocomplete has its own exclusions
+   and replacements. Toast, Tooltip and Preview Card portals already inherit
    `BaseUiDivProps` through the direct upstream `BaseUIComponentProps` parent.
    
    The two-level form `Menu.Root.Props` (`context-menu`) and `Field.Control.Props` (`input`) is now resolved:
@@ -606,8 +611,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    block, and `NAMESPACE_ALIAS` only understands `type` members — so an `interface` declared inside a
    namespace is dropped silently rather than flattened. That is what cost `MenuPortal` its parent (now
    closed, see Done), and `resolveNamespaceStubs` works around it one entry at a time rather than fixing
-   the flattening. Outside `internals/` and `floating-ui-react/` there is exactly one such namespace
-   (`AriaCombobox`), so it is latent for now. Still unlogged: `unusedBaseUiStubs` only notices
+   the flattening. Outside `internals/` and `floating-ui-react/` there is exactly one such namespace (`AriaCombobox`). BUI-036 handles its nested actions specifically. Still unlogged:
+   `unusedBaseUiStubs` only notices
    when a *known* stub stops being referenced, not when a namespace member is dropped in the first place,
    which is the failure that has to be found by hand today.
 8. ~~**`instant` is typed `mui.system.Union`**~~ — done. Added inline literal union properties
@@ -664,8 +669,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 13. **Separator filename collision superseded in the pinned typings.** An earlier Combobox
     re-export via `../separator/index.js` could emit `separator.kt` alongside Menu's
     `Separator.kt`. In 1.9.0 the Combobox and Autocomplete part indexes re-export their own
-    `ComboboxSeparator` and `AutocompleteSeparator` files. Check those parts when integrating
-    the modules. The old index re-export requires no generator change for these entries.
+    `ComboboxSeparator` and `AutocompleteSeparator` files. BUI-036 verified the Combobox part
+    and shared separator metadata. Check Autocomplete on integration.
 
 14. **A function type is widened whole, not per parameter.** When `toFunctionType` cannot translate one
    parameter, the guard added for `slider` throws the entire callback away and emits `Any?` with the
@@ -764,7 +769,7 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
   a module either; shared event-details types currently come from stubs.
   `internals/useAnchorPositioning.d.ts` explicitly supplies the positioning declarations;
   `internals/reason-parts.d.ts` supplies constant values for the generated NumberField, OTPField,
-  Popover, Tooltip, Preview Card, Context Menu and Navigation Menu reason unions.
+  Popover, Tooltip, Preview Card, Context Menu, Navigation Menu, Select and Combobox reason unions.
   Toast no longer needs a `FloatingPortalLite.Props` parent in 1.8. Note `store/` is *not* excluded: `menu/store/MenuHandle.d.ts` is
   listed in `index.parts.d.ts` and does reach `generate()`; it produces no file only because
   `declare class` converts to an empty body.
@@ -783,8 +788,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 
 ### Approved execution protocol
 
-Groups 1–3 are complete. The approved first Group 4 scope covers Select, including both
-element factories. Agree on subsequent module designs separately. Group 5 remains deferred.
+Groups 1–3 are complete. The approved Group 4 scope covers Select and Combobox, including
+both element factories for each. Agree on subsequent module designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
@@ -812,8 +817,8 @@ design work until last. This supersedes the earlier recommendation to start with
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
 unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules and all eight Group 3
-module integrations are complete. The current allow-list covers 38 of the 43 runtime modules, leaving
-five in Group 4. Counts describe module integration,
+module integrations are complete. The current allow-list covers 39 of the 43 runtime modules, leaving
+four in Group 4. Counts describe module integration,
 not effort or full API completion. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
@@ -823,7 +828,7 @@ passed.
 | 1     | **DONE — COMMITTED**   | High; existing compound-component shapes                  | 3 integrated               | Human checkpoint passed in `32dc8f4a`                              |
 | 2     | **DONE**               | Medium to high; known, bounded converter work             | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
 | 3     | **DONE**               | Medium; composition and substantial browser verification  | 8 integrated; 0 remaining  | Toast and positioning verified in BUI-031 and BUI-032              |
-| 4     | **LAST — DESIGN**      | Low; Kotlin API or conversion strategy still needs design | 1 integrated; 5 remaining  | Review the accumulated examples before choosing a general solution |
+| 4     | **LAST — DESIGN**      | Low; Kotlin API or conversion strategy still needs design | 2 integrated, 4 remaining  | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT** | Compatibility-dependent final step                        | No new modules             | Coverage, type fidelity, and consumer migration verified           |
 
 ### Group 1 — DONE: predictable additions
@@ -957,10 +962,9 @@ The proposed sequence keeps each module in a separate integration task.
 
 - [x] `select` (BUI-034). All 19 parts and both [selection modes](#select-root-api) with typed
   event details. [Acceptance record](../history/base-ui.md#bui-034--select-2026-12-16).
-- [ ] `combobox` next. Reuse the selection design, distinguish `Item` from `Value` and resolve
-  `AriaCombobox.Props`, `Actions`, events and `Omit` exclusions (gaps 6, 7 and 19). Include
-  `useFilter`, `useFilteredItems` and `createItems` in the API review.
-- [ ] `autocomplete` after Combobox. Reuse its shared parts and check each module's own
+- [x] `combobox` (BUI-036). [Root and collection API](#combobox-api) and all three functions.
+  [Acceptance record](../history/base-ui.md#bui-036--combobox-2026-12-16).
+- [ ] `autocomplete` next. Reuse the shared Combobox parts and check its own
   `Separator` (gap 13). The upstream mode is `'none'`. The input change callback receives a
   string while the highlight callback receives `ItemValue | undefined`.
 - [ ] `form` can proceed independently once scoped. Preserve the record bound on `FormValues`
@@ -1032,6 +1036,91 @@ the formatter argument. They are independent of the root's type. The `items` uni
 its TypeScript shape in a comment on `Any?` with typed `items` and `groupedItems` setters.
 The portal container and popup final-focus unions also retain their TypeScript shapes in
 comments. Gap 19 still covers the inherited `id` on Label and Item, which upstream omits.
+
+#### Combobox API
+
+[BUI-036](../history/base-ui.md#bui-036--combobox-2026-12-16) implements the
+[BUI-035 design](../history/base-ui.md#bui-035--combobox-api-study-2026-12-16) for all 26 parts,
+the three namespace functions and 12 metadata objects. Import the builders and factories
+from `baseui` alongside `Combobox`, as for Select.
+
+`Combobox.Root: FC<ComboboxRootProps<*, *>>` retains sealed common-only FC props and the
+[Select](#select-root-api) mode split. The [collection property study](../history/base-ui.md#combobox-collection-property)
+supports three overloads each for `Root`, `MultipleRoot`, `createRoot` and `createMultipleRoot`.
+All accept only a props block. Assign `items` and `filteredItems` inside it. The projected
+overload takes type parameters `<Item, Value, Row>`. Use `_` for `Row` to infer it from the
+collection, or give its exact type.
+
+| Call                         | Row in the arrays | Item passed to the filter | Selection element |
+|------------------------------|-------------------|---------------------------|-------------------|
+| `Root<City>`                 | `City`            | `City`                    | `City`            |
+| `Root<City, Region>`         | `Region`          | `City`                    | `City`            |
+| `Root<City, String, City>`   | `City`            | `City`                    | `String`          |
+| `Root<City, String, Region>` | `Region`          | `City`                    | `String`          |
+
+```kotlin
+Combobox.Root<City> {
+    items = cities
+    filteredItems = matchingCities
+    itemToStringLabel = { it.name }
+    onValueChange = { city, _ -> selectCity(city) } // City?
+}
+
+// Region implements ComboboxGroupData<City> and can add metadata such as a label.
+Combobox.Root<City, Region> {
+    items = regions
+    filteredItems = matchingRegions
+    onValueChange = { city, _ -> selectCity(city) } // City?
+}
+
+// Keep static collections at module scope. Memoize dynamic ones by their source data.
+val regionsByCode = Combobox.createItems(
+    regions,
+    CreateComboboxItemsOptions<City, String>(getValue = { it.code }, getLabel = { it.name }),
+)
+Combobox.MultipleRoot<City, String, _> {
+    items = regionsByCode
+    filter = { city, query, _ -> city.name.contains(query, ignoreCase = true) }
+    onItemHighlighted = { code, details -> highlight(code, details.index) } // String?
+    onValueChange = { codes, _ -> selectCodes(codes) } // ReadonlyArray<String>
+}
+```
+
+- `Item` and `Value` are non-null. Single inputs and changes use `Value?`. Multiple inputs
+  accept `ReadonlyArray<Value>?` and changes deliver `ReadonlyArray<Value>`. Selection equality,
+  serialization and fallback labels use `Value`. Input changes always receive `String`.
+- Both mode receivers expose `var filteredItems: ReadonlyArray<Row>?`. The array overloads
+  also expose `var items: ReadonlyArray<Row>?`. For grouped arrays require
+  `Group : ComboboxGroupData<Item>`. The projected overload exposes a non-null
+  `var items: ComboboxItemCollection<Item, Value, Row>`. An explicit assignment is required
+  by convention. Kotlin cannot enforce it in every props block. A later props spread can
+  replace `items`, so assign it after any spreads. The builder sets `multiple` last.
+  Omit `filteredItems` to use internal filtering. Omitting `filter` enables the built-in
+  matcher. Explicit `filter = null` disables it.
+- `createItems` has overloads for flat and grouped data and keys of type `String`,
+  `Int`, `Double`, `Boolean` or `js.numbers.BigInt`. The invariant, opaque
+  `ComboboxItemCollection<Item, Value, Row>` preserves a concrete group subtype through
+  projection. The key constraint applies at the factory call.
+  When data is unavailable, use `createItems<City>(options = options)` or
+  `createItems<City, Region>(options = options)` so JS receives `undefined` for the data.
+  Use unique keys. An array-valued `items` field marks a group at runtime.
+- `ComboboxFilter` aliases `BaseUiFilter`. Its generic `contains`, `startsWith` and `endsWith`
+  methods and the shared collator options can support Menu and Autocomplete.
+  Combobox's `useFilter` adds `multiple` and
+  upstream `value?: any`. `useFilteredItems<T>()` returns a read-only view of the current
+  top-level rows. The caller chooses `T` (source item or group). List renderers receive
+  source rows and `Combobox.Item.value` takes the derived key for projected collections.
+  `List` and `Value` support node or callback children. `Collection` requires a callback.
+- The root adapter validates the private `AriaCombobox` declarations, omissions and public
+  replacements (gaps 6, 7, 14 and 19). Change details include optional `isItemPress` and cancellation. Only open
+  details add `preventUnmountOnClose()`. Highlight details carry a reason, native event and
+  `index: Int` (`-1` on clear), without cancellation. The root limit and item index use `Int`.
+
+**Remaining limits.** Independent child renderers, item values and the hook's current
+selection keep upstream `any`. React input value and default input value accept a string,
+string array or number. Their Kotlin properties retain the union as a comment on `Any?`,
+as do locale arguments, popup focus targets and the portal container. The input change
+callback receives a string. Gap 19 covers the inherited `id` on Label and Item.
 
 ### Group 5 — FINAL — RETIREMENT: remove the old target after its consumers move
 
