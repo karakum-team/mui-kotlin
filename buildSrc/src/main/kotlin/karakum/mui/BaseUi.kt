@@ -188,9 +188,15 @@ internal fun baseUiModules(
 
             val index = dir.resolve("index.d.ts")
             if (!index.exists()) {
+                require(id != "use-render") { "Missing Base UI use-render entry point: $index" }
                 println("Skipping Base UI module '$id': no index.d.ts")
                 return@mapNotNull null
             }
+
+            // Only use-render's local value star is supported. In particular, merge-props does not
+            // join the generated surface merely because it also uses a star re-export.
+            if (id == "use-render")
+                return@mapNotNull BaseUiModule(id, null, emptyList(), parseBaseUiUseRenderExports(index))
 
             val namespace = parseBaseUiNamespace(index)
             if (namespace != null)
@@ -209,6 +215,41 @@ internal fun baseUiModules(
             BaseUiModule(id, null, parts.filterNot { it.file.startsWith(reactDir.resolve("internals")) }, functions)
         }
         .filter { it.parts.isNotEmpty() || it.functions.isNotEmpty() }
+
+/** Resolve the one supported local value star independently of the entry point's type exports. */
+private fun parseBaseUiUseRenderExports(indexFile: File): List<BaseUiPart> {
+    val content = Regex("""/\*.*?\*/|//[^\n]*""", RegexOption.DOT_MATCHES_ALL)
+        .replace(indexFile.readText(), " ")
+    val valueExport = Regex("""export\s+\*\s+from\s+["'](\./useRender\.js)["']\s*;""")
+    val typeExport = Regex("""export\s+type\s*\{([^}]*)}\s*from\s+["']\.\./internals/types\.js["']\s*;""")
+    val value = requireNotNull(valueExport.findAll(content).singleOrNull()) {
+        "Missing or unsupported Base UI use-render local value star export"
+    }
+    val types = requireNotNull(typeExport.findAll(content).singleOrNull()) {
+        "Missing or unsupported Base UI use-render type-only exports"
+    }
+    require(
+        types.groupValues[1].split(',').map(String::trim).filter(String::isNotEmpty).sorted() ==
+                listOf("ComponentRenderFn", "HTMLProps")
+    ) {
+        "Unsupported Base UI use-render type-only exports: ${types.groupValues[1]}"
+    }
+    require(typeExport.replace(valueExport.replace(content, ""), "").isBlank()) {
+        "Unsupported Base UI use-render entry point exports"
+    }
+    val file = indexFile.parentFile.resolve(value.groupValues[1].removeSuffix(".js") + ".d.ts").normalize()
+    require(file.isFile) { "Missing Base UI use-render value declaration: $file" }
+    val declaration = file.readText()
+    val values = Regex("""(?m)^export\s+(?:declare\s+)?(function|const|let|var|class|enum|namespace)\s+(\w+)""")
+        .findAll(declaration).map { it.groupValues[1] to it.groupValues[2] }.toList()
+    require(
+        values == listOf("function" to "useRender", "namespace" to "useRender") &&
+                !Regex("""(?m)^export\s*(?:\*|\{)""").containsMatchIn(declaration)
+    ) {
+        "Unsupported Base UI use-render value exports: $values"
+    }
+    return listOf(BaseUiPart("useRender", "useRender", file))
+}
 
 /**
  * Resolves outer export renames from a module's `index.d.ts` when the module exports its values

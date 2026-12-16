@@ -1737,3 +1737,124 @@ candidate byte for byte. The sorted path-to-SHA-256 JSON manifest had SHA-256
   label associations after replacing an orphaned outer Field caption with a span.
 - Independent read-only review and follow-up review found no issues. Human verification
   and commit remain pending. Next, agree on the [use-render API](../plans/base-ui.md#group-4--last--design-uncertain-work).
+
+## BUI-041 — useRender API study (2026-12-16)
+
+Study at `9c9457d6`, the Form commit. The [useRender proposal](../plans/base-ui.md#userender-api)
+was approved for BUI-042. Coverage at the time was 41 of 43 runtime modules in 39 Base UI samples.
+
+**Upstream.** In 1.9.0, `use-render/index.d.ts` re-exports `./useRender.js` via a star
+and exports `HTMLProps` and `ComponentRenderFn` as types. The single JS export takes
+one object. The function signature bounds state to a record and the ref target to
+`Element`. The default tag is `div`. Only `enabled === false` returns null. The internal
+hook still runs to preserve hook order. The callback receives the supplied state or
+an empty object. A fixed element is cloned with merged props. A callback owns its result.
+The internal mapping converts true to an empty attribute, other truthy values to strings,
+and omits falsy values. A custom mapping replaces this behavior for its key.
+
+**Alternatives.**
+
+- A single public options object (A) follows the JS signature. A safe common result is
+  nullable even for unconditional calls. With no state argument, Kotlin cannot infer
+  the generic state from an empty factory call. With an explicitly specified state
+  type and no state object, the callback can assume fields that are missing at runtime.
+- Separate parameter objects (B) can encode the return types with sibling interfaces.
+  This adds types and factories. Extending unconditional parameters with an `enabled`
+  member is unsafe. An upcast hides `false` while retaining it in the JS object.
+- Kotlin overloads over a single internal binding (C, recommended) keep the JS layout
+  private. Requiring state in the two typed overloads enables inference and prevents
+  the missing-state case. The two overloads accepting a Boolean return nullable elements,
+  including for explicit `true`. Implement the conditional return in the signatures.
+  Use the concrete React props type plus a render mixin for the upstream intersection.
+  The marker `UseRenderState` permits a closed plain-object hierarchy. Arbitrary records
+  can enter through a conversion, which does not infer named members.
+
+**Wrappers evidence.** Checked [JetBrains/kotlin-wrappers at `d9e64ee289`](https://github.com/JetBrains/kotlin-wrappers/commit/d9e64ee289d0980dbd19727dc94d210d40e7ff11)
+(2026-12-14). The proposed overload matrix is specific to Base UI.
+
+- [September's useMatch change](https://github.com/JetBrains/kotlin-wrappers/commit/051eea44907d2ec14594d4d7931e8973d60c9daf),
+  [its public overloads](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-tanstack-react-router/src/jsMain/kotlin/tanstack/react/router/useMatch.ext.kt)
+  and [internal JSO options](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-tanstack-react-router/src/jsMain/kotlin/tanstack/react/router/UseMatchOptions.kt)
+  separate the Kotlin call from the JS
+  object. [useBlocker](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-tanstack-react-router/src/jsMain/kotlin/tanstack/react/router/useBlocker.ext.kt)
+  and [useBlockerResolver](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-tanstack-react-router/src/jsMain/kotlin/tanstack/react/router/useBlockerResolver.kt)
+  specialize flag-dependent behavior.
+- [IntrinsicType](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/IntrinsicType.kt) covers
+  [HTML](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react-dom/src/jsMain/generated/react/dom/html/ReactHTML.kt)
+  and [SVG](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react-dom/src/jsMain/generated/react/dom/svg/ReactSVG.kt).
+  [DOMAttributes](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react-dom/src/jsMain/generated/react/dom/DOMAttributes.kt)
+  includes refs. The [November React props change](https://github.com/JetBrains/kotlin-wrappers/commit/6988ca941a3fd94b63a19993aea6bdae00a6ee5f)
+  preserves the `+props` call site. [ReactNode](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/ReactNode.kt)
+  and [OptionsOrGroups](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react-select/src/jsMain/kotlin/react/select/OptionsOrGroups.kt)
+  illustrate overloaded conversions that preserve JS values.
+
+**Prototype.** Separate temporary bindings and consumers used Kotlin/JS 2.4.21,
+wrappers 2026.11.4 and the real JS hook. React DOM Server rendered the plan example,
+default div, button, SVG, dynamic records, both render arms, class merging, default
+attributes, custom mappings and suppression. Disabled calls returned null and skipped
+the callback. Both ref shapes compiled. Negative compilation covered non-null result
+assumptions, invalid tags and refs, mixed ref targets, mismatched state, invalid render
+returns and non-string attribute values. Misspelled mapping keys and a div ref passed
+alongside a button tag compiled. A separate options prototype confirmed the upcast
+and missing-state issues. No DOM ref or browser lifecycle checks were performed.
+
+**Baseline.** In an isolated copy of the tracked files the clean build and both
+Kotlin/JS compilation tasks passed with 11,215 runtime bindings. All 1,368 regenerated
+files matched the BUI-040 manifest. Relative to `9c9457d6`, clean generation again added
+only the `js.reflect.unsafeCast` import in `SelectValue.ext.kt`. Preserve the generated
+import when preparing the integration. This study changed documentation only.
+
+## BUI-042 — useRender (2026-12-16)
+
+Based on `9c9457d6` and the BUI-041 study. [Variant C](../plans/base-ui.md#userender-api)
+adds four public Kotlin overloads over a single internal named import from
+`@base-ui/react/use-render`. The generator resolves the local star separately from
+the two type-only exports, checks the hook and its dependencies against 1.9.0,
+and includes internal external declarations in runtime verification.
+
+- Supplying state preserves the callback type. Supplying `enabled` makes the result
+  nullable, even for explicit `true`. Each overload calls the hook once, including
+  when disabled. The seven-property plain object stays internal.
+- Use concrete React props with `UseRenderComponentProps` for component composition.
+  The caller must check string mapping keys and the ref target when overriding
+  the element. Mapping callbacks receive a single value as `Any?`.
+- [UseRenderSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/UseRenderSample.kt)
+  brings coverage to 42 of 43 runtime modules in 40 Base UI samples.
+
+**Consumer verification.** A separate Kotlin/JS consumer compiled the plan example,
+typed component props, HTML and SVG tags, record conversions and both ref shapes.
+React DOM Server exercised both render alternatives, class merging, default and
+custom attributes, suppression and disabled callbacks. A trace of 13 calls to the
+real hook matched the arguments of all 13 Kotlin calls, including omitted properties
+and two disabled calls. Compilation rejected 16 invalid uses, including attempts to
+construct the internal options. Misspelled mapping keys and mismatched tag/ref pairs
+still compile as recorded in BUI-041.
+
+**Build and generation.** The clean build, both Kotlin/JS compilation tasks and the
+playground bundle passed. All 141 generator tests (11 new), 21 verifier tests and
+11,216 runtime bindings passed. Both runtime reports contain exactly one entry for
+the new module, `useRender`. Compared with the BUI-041 clean baseline, generation
+added only `useRender.kt`, `UseRender.types.kt` and `UseRender.helpers.kt`. Relative
+to HEAD, regeneration also restored the `js.reflect.unsafeCast` import in
+`SelectValue.ext.kt`. All 1,371 files matched the prepared candidate byte for byte.
+The sorted path-to-SHA-256 JSON manifest had SHA-256
+`543fd3d6411b06580b0ae92271ff9564d87dd5c4b40c169a7898ba8604a6d36e`.
+
+**Browser and review.** Chrome DevTools CLI with `--headless=false` verified
+`#/baseui/use-render` (1 API and 11 DOM checks) and `#/all` (68 distinct mounts,
+359/359 checks in the settled console and DOM). Both routes had zero failing checks.
+
+- The fixed element won ordinary props, children and conflicting styles. Classes
+  and click handlers followed element-first order. The callback forwarded props
+  and both refs. Switching to inactive state omitted default false and zero
+  attributes, retained the custom zero value and suppressed the tone attribute.
+- Disabling removed both optional buttons and cleared all three refs. Re-enabling
+  reattached them. Tested keyboard activation on the direct route and a state
+  change while hidden followed by fresh clicks on the aggregate route.
+- Chrome serialized green as RGB. The initial browser pass and independent review
+  identified the same fragile assertion. The rebuilt sample compares padding
+  precedence and separate border properties. Follow-up review found no issues.
+  The aggregate retained the Slider render warning and DevTools' issue about two
+  fields without an ID or name. The direct route had neither diagnostic.
+
+Human verification and commit remain pending. Next, agree on the `merge-props` API.

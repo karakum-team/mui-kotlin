@@ -34,6 +34,15 @@ internal fun baseUiFunctionDeclaration(
     require(part.alias == name) { "Unsupported renamed function $location as ${part.alias}" }
     val header = FUNCTION_HEADER.findAll(content).singleOrNull { it.groupValues[1] == name }
     requireNotNull(header) { "Missing or overloaded function $location" }
+    if (moduleId == "use-render") {
+        require(name == "useRender") { "Unsupported function $location" }
+        // The correlated public API and upstream contract are validated by baseUiUseRenderDeclarations.
+        // Keep this single runtime import private to the Kotlin overloads in UseRender.helpers.kt.
+        return listOfNotNull(
+            extractComponentKDoc(part.file, name),
+            "internal external fun useRender(params: UseRenderParameters<*>): react.ReactElement<*>?",
+        ).joinToString("\n")
+    }
     val signature = SIMPLE_SIGNATURE.matchAt(content, header.range.last + 1)
     requireNotNull(signature) { "Unsupported signature for $location" }
 

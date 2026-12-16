@@ -148,6 +148,7 @@ val samples: List<Sample> = listOf(
     ToggleGroupSample,
     DirectionProviderSample,
     UseMediaQuerySample,
+    UseRenderSample,
     DialogSample,
     AlertDialogSample,
     DrawerSample,

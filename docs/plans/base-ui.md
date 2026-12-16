@@ -6,16 +6,18 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 
 ## Resume here
 
-**41 of 43 runtime modules** at `@base-ui/react` 1.9.0 have generated imports and
-39 registered samples. Radio and Toggle each share a sample with their group. Groups 1–3
-are complete. Group 4 includes Select, Combobox, Autocomplete and [Form](../history/base-ui.md#bui-040--form-2026-12-16).
+**42 of 43 runtime modules** at `@base-ui/react` 1.9.0 have generated imports and
+40 registered samples. Radio and Toggle each share a sample with their group. Groups 1–3
+are complete. Group 4 includes Select, Combobox, Autocomplete, Form and
+[useRender](../history/base-ui.md#bui-042--userender-2026-12-16).
 Existing API gaps include `Menu.useFilter`, seven pairs of `Handle` / `createHandle`
 exports and Toast promise and custom data typing (gap 20).
 
-1. Agree on the [`use-render` API](#group-4--last--design-uncertain-work) next.
-   Check star re-exports, shared React props and the return type when rendering is disabled.
-   The remaining runtime module after that is `merge-props`.
-2. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
+1. Verify and commit BUI-042. Preserve the generated import in `SelectValue.ext.kt`
+   recorded in the [BUI-041 baseline](../history/base-ui.md#bui-041--userender-api-study-2026-12-16).
+2. Agree on the Kotlin API for the last runtime module, `merge-props`. Check its local
+   star export and generic overloads against 1.9.0 and the [useRender API](#userender-api).
+3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
 Follow the [execution protocol](#approved-execution-protocol) and append results to the
@@ -75,6 +77,8 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   integrates all 26 Combobox parts, two hooks and the projected collection factory.
 - **Committed in `ad31e617`:** [BUI-038](../history/base-ui.md#bui-038--autocomplete-2026-12-16)
   integrates 21 Autocomplete components and two hooks with flat and grouped suggestions.
+- **Committed in `9c9457d6`:** [BUI-040](../history/base-ui.md#bui-040--form-2026-12-16)
+  integrates the named Form component, typed submission and validation shared with Field.
 
 ### Module coverage
 
@@ -83,12 +87,12 @@ filtering components (`FilterProvider`, `Input`, `List`, `Clear`, `Empty`) via `
 with generator adaptations and browser verification recorded below. The version remains pinned because Base UI
 has changed declaration shapes across 1.x.
 
-**Where this stands:** forty-one modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
+**Where this stands:** forty-two modules are in `BASE_UI_MODULES` in `Generator.kt`: `menu`, `slider`,
 `field`, `fieldset`, `switch`, `checkbox`, `accordion`, `number-field`, `toast`, `separator`, `button`,
 `csp-provider`, `checkbox-group`, `menubar`, `avatar`, `tabs`, `collapsible`, `input`, `toolbar`,
 `meter`, `progress`, `scroll-area`, `otp-field`, `radio`, `radio-group`, `toggle`, `toggle-group`,
 `direction-provider`, `unstable-use-media-query`, `dialog`, `alert-dialog`, `drawer`, `popover`, `tooltip`,
-`preview-card`, `context-menu`, `navigation-menu`, `select`, `combobox`, `autocomplete` and `form`.
+`preview-card`, `context-menu`, `navigation-menu`, `select`, `combobox`, `autocomplete`, `form` and `use-render`.
 All have generated declarations, public runtime exports, and samples under
 `playground/src/jsMain/kotlin/playground/samples/baseui/`, registered in
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
@@ -96,56 +100,57 @@ API or type coverage; the open gaps below affect existing modules as well as fut
 
 **Execution order:** start with predictable additions; defer work requiring new type-conversion
 design until the last implementation group. See [the ordered backlog](#execution-order-by-predictability).
-Groups 1–3 are complete. Four Group 4 modules are integrated.
+Groups 1–3 are complete. Five Group 4 modules are integrated.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
 "44 modules" count included `types`; it was not a count of 44 component/runtime modules. Shared
 declarations pulled in through `BASE_UI_EXTRA_FILES` and `Menu.Separator` do not count as independently
 enabled modules.
 
-| Module                     | Generated runtime API                                                                     | Playground sample                                                                                                     | Route                         |
-|----------------------------|-------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|-------------------------------|
-| `menu`                     | 25 components including shared `Separator`. Missing `Handle`, `createHandle`, `useFilter` | [MenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt)                           | `#/baseui/menu`               |
-| `slider`                   | 7 components                                                                              | [SliderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SliderSample.kt)                       | `#/baseui/slider`             |
-| `field`                    | 7 components                                                                              | [FieldSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FieldSample.kt)                         | `#/baseui/field`              |
-| `fieldset`                 | 2 components: Root / Legend                                                               | [FieldsetSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FieldsetSample.kt)                   | `#/baseui/fieldset`           |
-| `switch`                   | 2 components: Root / Thumb                                                                | [SwitchSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SwitchSample.kt)                       | `#/baseui/switch`             |
-| `checkbox`                 | 2 components: Root / Indicator                                                            | [CheckboxSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CheckboxSample.kt)                   | `#/baseui/checkbox`           |
-| `accordion`                | 5 components                                                                              | [AccordionSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/AccordionSample.kt)                 | `#/baseui/accordion`          |
-| `number-field`             | 7 components                                                                              | [NumberFieldSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/NumberFieldSample.kt)             | `#/baseui/number-field`       |
-| `toast`                    | 11 components + `createToastManager` / `useToastManager`                                  | [ToastSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToastSample.kt)                         | `#/baseui/toast`              |
-| `separator`                | Direct component `Separator`                                                              | [SeparatorSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SeparatorSample.kt)                 | `#/baseui/separator`          |
-| `button`                   | Direct component `Button`                                                                 | [ButtonSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ButtonSample.kt)                       | `#/baseui/button`             |
-| `csp-provider`             | Direct component `CSPProvider`                                                            | [CSPProviderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CSPProviderSample.kt)             | `#/baseui/csp-provider`       |
-| `checkbox-group`           | Direct component `CheckboxGroup`                                                          | [CheckboxGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CheckboxGroupSample.kt)         | `#/baseui/checkbox-group`     |
-| `menubar`                  | Direct component `Menubar`                                                                | [MenubarSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenubarSample.kt)                     | `#/baseui/menubar`            |
-| `avatar`                   | 3 components                                                                              | [AvatarSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/AvatarSample.kt)                       | `#/baseui/avatar`             |
-| `tabs`                     | 5 components                                                                              | [TabsSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/TabsSample.kt)                           | `#/baseui/tabs`               |
-| `collapsible`              | 3 components                                                                              | [CollapsibleSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CollapsibleSample.kt)             | `#/baseui/collapsible`        |
-| `input`                    | Direct component `Input`                                                                  | [InputSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/InputSample.kt)                         | `#/baseui/input`              |
-| `toolbar`                  | 6 components                                                                              | [ToolbarSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToolbarSample.kt)                     | `#/baseui/toolbar`            |
-| `meter`                    | 5 components                                                                              | [MeterSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MeterSample.kt)                         | `#/baseui/meter`              |
-| `progress`                 | 5 components                                                                              | [ProgressSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ProgressSample.kt)                   | `#/baseui/progress`           |
-| `scroll-area`              | 6 components                                                                              | [ScrollAreaSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ScrollAreaSample.kt)               | `#/baseui/scroll-area`        |
-| `otp-field`                | 3 components including shared `Separator`                                                 | [OTPFieldSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/OTPFieldSample.kt)                   | `#/baseui/otp-field`          |
-| `radio`                    | 2 components: Root / Indicator                                                            | [RadioGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/RadioGroupSample.kt)               | `#/baseui/radio-group`        |
-| `radio-group`              | Direct component `RadioGroup`                                                             | [RadioGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/RadioGroupSample.kt)               | `#/baseui/radio-group`        |
-| `toggle`                   | Direct component `Toggle`                                                                 | [ToggleGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToggleGroupSample.kt)             | `#/baseui/toggle-group`       |
-| `toggle-group`             | Direct component `ToggleGroup`                                                            | [ToggleGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToggleGroupSample.kt)             | `#/baseui/toggle-group`       |
-| `direction-provider`       | Direct `DirectionProvider` and `useDirection()`                                           | [DirectionProviderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DirectionProviderSample.kt) | `#/baseui/direction-provider` |
-| `unstable-use-media-query` | Direct `useMediaQuery(query, options)`                                                    | [UseMediaQuerySample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/UseMediaQuerySample.kt)         | `#/baseui/use-media-query`    |
-| `dialog`                   | 9 components and typed root actions                                                       | [DialogSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DialogSample.kt)                       | `#/baseui/dialog`             |
-| `alert-dialog`             | Root, Trigger and 7 shared Dialog parts                                                   | [AlertDialogSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/AlertDialogSample.kt)             | `#/baseui/alert-dialog`       |
-| `drawer`                   | 15 components, typed root actions and swipe direction                                     | [DrawerSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DrawerSample.kt)                       | `#/baseui/drawer`             |
-| `popover`                  | 11 components, typed root actions and change reason                                       | [PopoverSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/PopoverSample.kt)                     | `#/baseui/popover`            |
-| `tooltip`                  | 8 components, typed root actions and change reason                                        | [TooltipSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/TooltipSample.kt)                     | `#/baseui/tooltip`            |
-| `preview-card`             | 8 components, typed root actions and change reason                                        | [PreviewCardSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/PreviewCardSample.kt)             | `#/baseui/preview-card`       |
-| `context-menu`             | 19 components and typed change reason; shares Menu root props                             | [ContextMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ContextMenuSample.kt)             | `#/baseui/context-menu`       |
-| `navigation-menu`          | 13 components, generic root value and typed change reason                                 | [NavigationMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/NavigationMenuSample.kt)       | `#/baseui/navigation-menu`    |
-| `select`                   | 19 components, public root FC and typed single and multiple selection                     | [SelectSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SelectSample.kt)                       | `#/baseui/select`             |
-| `combobox`                 | 26 components, `createItems`, `useFilter`, `useFilteredItems`                             | [ComboboxSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ComboboxSample.kt)                   | `#/baseui/combobox`           |
-| `autocomplete`             | 21 components, `useFilter`, `useFilteredItems`                                            | [BaseAutocompleteSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/BaseAutocompleteSample.kt)   | `#/baseui/base-autocomplete`  |
-| `form`                     | Direct `Form` with typed submission, validation, external errors and actions              | [FormSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FormSample.kt)                           | `#/baseui/form`               |
+| Module                     | Generated runtime API                                                                      | Playground sample                                                                                                     | Route                         |
+|----------------------------|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|-------------------------------|
+| `menu`                     | 25 components including shared `Separator`. Missing `Handle`, `createHandle`, `useFilter`  | [MenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt)                           | `#/baseui/menu`               |
+| `slider`                   | 7 components                                                                               | [SliderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SliderSample.kt)                       | `#/baseui/slider`             |
+| `field`                    | 7 components                                                                               | [FieldSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FieldSample.kt)                         | `#/baseui/field`              |
+| `fieldset`                 | 2 components: Root / Legend                                                                | [FieldsetSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FieldsetSample.kt)                   | `#/baseui/fieldset`           |
+| `switch`                   | 2 components: Root / Thumb                                                                 | [SwitchSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SwitchSample.kt)                       | `#/baseui/switch`             |
+| `checkbox`                 | 2 components: Root / Indicator                                                             | [CheckboxSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CheckboxSample.kt)                   | `#/baseui/checkbox`           |
+| `accordion`                | 5 components                                                                               | [AccordionSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/AccordionSample.kt)                 | `#/baseui/accordion`          |
+| `number-field`             | 7 components                                                                               | [NumberFieldSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/NumberFieldSample.kt)             | `#/baseui/number-field`       |
+| `toast`                    | 11 components + `createToastManager` / `useToastManager`                                   | [ToastSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToastSample.kt)                         | `#/baseui/toast`              |
+| `separator`                | Direct component `Separator`                                                               | [SeparatorSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SeparatorSample.kt)                 | `#/baseui/separator`          |
+| `button`                   | Direct component `Button`                                                                  | [ButtonSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ButtonSample.kt)                       | `#/baseui/button`             |
+| `csp-provider`             | Direct component `CSPProvider`                                                             | [CSPProviderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CSPProviderSample.kt)             | `#/baseui/csp-provider`       |
+| `checkbox-group`           | Direct component `CheckboxGroup`                                                           | [CheckboxGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CheckboxGroupSample.kt)         | `#/baseui/checkbox-group`     |
+| `menubar`                  | Direct component `Menubar`                                                                 | [MenubarSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenubarSample.kt)                     | `#/baseui/menubar`            |
+| `avatar`                   | 3 components                                                                               | [AvatarSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/AvatarSample.kt)                       | `#/baseui/avatar`             |
+| `tabs`                     | 5 components                                                                               | [TabsSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/TabsSample.kt)                           | `#/baseui/tabs`               |
+| `collapsible`              | 3 components                                                                               | [CollapsibleSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CollapsibleSample.kt)             | `#/baseui/collapsible`        |
+| `input`                    | Direct component `Input`                                                                   | [InputSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/InputSample.kt)                         | `#/baseui/input`              |
+| `toolbar`                  | 6 components                                                                               | [ToolbarSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToolbarSample.kt)                     | `#/baseui/toolbar`            |
+| `meter`                    | 5 components                                                                               | [MeterSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MeterSample.kt)                         | `#/baseui/meter`              |
+| `progress`                 | 5 components                                                                               | [ProgressSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ProgressSample.kt)                   | `#/baseui/progress`           |
+| `scroll-area`              | 6 components                                                                               | [ScrollAreaSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ScrollAreaSample.kt)               | `#/baseui/scroll-area`        |
+| `otp-field`                | 3 components including shared `Separator`                                                  | [OTPFieldSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/OTPFieldSample.kt)                   | `#/baseui/otp-field`          |
+| `radio`                    | 2 components: Root / Indicator                                                             | [RadioGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/RadioGroupSample.kt)               | `#/baseui/radio-group`        |
+| `radio-group`              | Direct component `RadioGroup`                                                              | [RadioGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/RadioGroupSample.kt)               | `#/baseui/radio-group`        |
+| `toggle`                   | Direct component `Toggle`                                                                  | [ToggleGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToggleGroupSample.kt)             | `#/baseui/toggle-group`       |
+| `toggle-group`             | Direct component `ToggleGroup`                                                             | [ToggleGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToggleGroupSample.kt)             | `#/baseui/toggle-group`       |
+| `direction-provider`       | Direct `DirectionProvider` and `useDirection()`                                            | [DirectionProviderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DirectionProviderSample.kt) | `#/baseui/direction-provider` |
+| `unstable-use-media-query` | Direct `useMediaQuery(query, options)`                                                     | [UseMediaQuerySample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/UseMediaQuerySample.kt)         | `#/baseui/use-media-query`    |
+| `dialog`                   | 9 components and typed root actions                                                        | [DialogSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DialogSample.kt)                       | `#/baseui/dialog`             |
+| `alert-dialog`             | Root, Trigger and 7 shared Dialog parts                                                    | [AlertDialogSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/AlertDialogSample.kt)             | `#/baseui/alert-dialog`       |
+| `drawer`                   | 15 components, typed root actions and swipe direction                                      | [DrawerSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DrawerSample.kt)                       | `#/baseui/drawer`             |
+| `popover`                  | 11 components, typed root actions and change reason                                        | [PopoverSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/PopoverSample.kt)                     | `#/baseui/popover`            |
+| `tooltip`                  | 8 components, typed root actions and change reason                                         | [TooltipSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/TooltipSample.kt)                     | `#/baseui/tooltip`            |
+| `preview-card`             | 8 components, typed root actions and change reason                                         | [PreviewCardSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/PreviewCardSample.kt)             | `#/baseui/preview-card`       |
+| `context-menu`             | 19 components and typed change reason; shares Menu root props                              | [ContextMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ContextMenuSample.kt)             | `#/baseui/context-menu`       |
+| `navigation-menu`          | 13 components, generic root value and typed change reason                                  | [NavigationMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/NavigationMenuSample.kt)       | `#/baseui/navigation-menu`    |
+| `select`                   | 19 components, public root FC and typed single and multiple selection                      | [SelectSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SelectSample.kt)                       | `#/baseui/select`             |
+| `combobox`                 | 26 components, `createItems`, `useFilter`, `useFilteredItems`                              | [ComboboxSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ComboboxSample.kt)                   | `#/baseui/combobox`           |
+| `autocomplete`             | 21 components, `useFilter`, `useFilteredItems`                                             | [BaseAutocompleteSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/BaseAutocompleteSample.kt)   | `#/baseui/base-autocomplete`  |
+| `form`                     | Direct `Form` with typed submission, validation, external errors and actions               | [FormSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FormSample.kt)                           | `#/baseui/form`               |
+| `use-render`               | `useRender` with typed state, refs, element and callback overrides, and conditional output | [UseRenderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/UseRenderSample.kt)                 | `#/baseui/use-render`         |
 
 Browser observations in "Done" are records from the implementation work. The 2026-10-01 toolchain
 update also has a separate browser smoke-test record below, including NumberField and Toast.
@@ -648,11 +653,10 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
     have Menu-specific helpers, `Separator` uses its own and `Input`, `Clear` and `Empty` inherit
     `FilterDropdown` helpers. `Root`, `SubmenuRoot` and `FilterProvider` render no element.
     The value arm needs no helper: `className = ClassName("popup")` already
-   assigns to `Any?`. `render`'s `props` parameter is typed `HTMLAttributes<HTMLElement>`, which is
-   exactly Base UI's own
-   `HTMLProps = HTMLAttributes<any> & { ref }` — the per-tag third argument of `BaseUIComponentProps` is
-   never used anywhere in the package, so even `MenuLinkItem`'s `<a>` gets plain `HTMLAttributes`
-   upstream. Three limits worth knowing:
+    assigns to `Any?`. Most `render` helpers use `HTMLAttributes<HTMLElement>` for the upstream
+    `HTMLProps = HTMLAttributes<any> & { ref }`. React's `DOMAttributes` already inherits
+    `PropsWithRef`. [Form](#form-api) supplies the third argument of `BaseUIComponentProps`
+    and its helper uses `FormHTMLAttributes<HTMLFormElement>`. Three limits worth knowing:
    - **The marker is looked for in the part's own `extends` list only**, against a hand-maintained
      pattern (`ELEMENT_PROPS_MARKER` matches `BaseUi\w+Props` or `FloatingPortalProps`). There is
      no transitive resolution, because `declarationParents` reads one file's body and that body does not
@@ -771,7 +775,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
     `TextDirection` union. `useMediaQuery` requires `UseMediaQueryOptions`. Its `ssrMatchMedia`
     callback returns a plain object with a required Boolean `matches` field.
     [BUI-021](../history/base-ui.md#bui-021--directionprovider-and-usemediaquery-2026-12-01) records verification.
-    Star re-exports and generic functions in `merge-props` / `use-render` remain in Group 4.
+    BUI-042 resolves the local star in `use-render` and checks the two type-only exports
+    separately. The star and generic functions in `merge-props` still need their own mapping.
     Namespace methods still use the existing explicit mappings.
 
 ## Deliberately not generated
@@ -802,8 +807,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 
 ### Approved execution protocol
 
-Groups 1–3 are complete. The approved Group 4 scope covers Select, Combobox, Autocomplete
-and Form with the related Field properties. Agree on subsequent module designs separately. Group 5 remains deferred.
+Groups 1–3 are complete. The approved Group 4 scope covers Select, Combobox, Autocomplete,
+Form with the related Field properties and useRender. Agree on `merge-props` separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
@@ -831,9 +836,8 @@ design work until last. This supersedes the earlier recommendation to start with
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
 unfinished work in the nine then-enabled modules. All 20 planned Group 2 modules and all eight Group 3
-module integrations are complete. The current allow-list covers 41 of the 43 runtime modules, leaving
-two in Group 4. Counts describe module integration,
-not effort or full API completion. Classification
+module integrations are complete. The current allow-list covers 42 of the 43 runtime modules, leaving
+one in Group 4. Counts measure module integration. Classification
 comes from the pinned `.d.ts` and current generator; it is not a claim that a trial generation has
 passed.
 
@@ -842,7 +846,7 @@ passed.
 | 1     | **DONE — COMMITTED**   | High; existing compound-component shapes                  | 3 integrated               | Human checkpoint passed in `32dc8f4a`                              |
 | 2     | **DONE**               | Medium to high; known, bounded converter work             | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
 | 3     | **DONE**               | Medium; composition and substantial browser verification  | 8 integrated; 0 remaining  | Toast and positioning verified in BUI-031 and BUI-032              |
-| 4     | **LAST — DESIGN**      | Low; Kotlin API or conversion strategy still needs design | 3 integrated, 3 remaining  | Review the accumulated examples before choosing a general solution |
+| 4     | **LAST — DESIGN**      | Low; Kotlin API or conversion strategy still needs design | 5 integrated, 1 remaining  | Review the accumulated examples before choosing a general solution |
 | 5     | **FINAL — RETIREMENT** | Compatibility-dependent final step                        | No new modules             | Coverage, type fidelity, and consumer migration verified           |
 
 ### Group 1 — DONE: predictable additions
@@ -982,8 +986,9 @@ The proposed sequence keeps each module in a separate integration task.
   and both hooks. [Acceptance record](../history/base-ui.md#bui-038--autocomplete-2026-12-16).
 - [x] `form` (BUI-040). [Variant B](#form-api) covers submission, validation, errors, actions
   and the related Field properties. [Acceptance record](../history/base-ui.md#bui-040--form-2026-12-16).
-- [ ] `use-render` and `merge-props` require star re-exports and generic React props. Model
-  `useRender`'s conditional return for disabled rendering. Check `mergeProps` overloads,
+- [x] `use-render` (BUI-042). [Variant C](#userender-api) covers the star re-export, React props,
+  state, refs and conditional return. [Acceptance record](../history/base-ui.md#bui-042--userender-2026-12-16).
+- [ ] `merge-props` requires a local star re-export and generic React props. Check `mergeProps` overloads,
   `mergePropsN`, `makeEventPreventable` and `mergeClassNames` separately.
 
 The following changes also affect integrated modules.
@@ -1270,6 +1275,85 @@ val Login = FC<Props> {
   for asynchronous validation. A pending promise cannot block submission. Existing call sites
   should replace raw modes such as `"onChange"` with `FormValidationMode.onChange` and wrap
   error messages in `FieldValidationResult(...)`. The `FieldValidityState` utility type remains gap 19.
+
+#### useRender API
+
+[BUI-041 study and alternatives](../history/base-ui.md#bui-041--userender-api-study-2026-12-16).
+Variant C keeps one internal JS import of `useRender` and an internal `@JsPlainObject`
+`UseRenderParameters<S>` with seven read-only properties. The generator builds four public Kotlin
+overloads from the same parameter list. Each calls the hook exactly once, even when disabled.
+
+| State argument | `enabled` argument | Callback state   | Kotlin result      |
+|----------------|--------------------|------------------|--------------------|
+| omitted        | omitted            | `UseRenderState` | `ReactElement<*>`  |
+| `state: S`     | omitted            | `S`              | `ReactElement<*>`  |
+| omitted        | `enabled: Boolean` | `UseRenderState` | `ReactElement<*>?` |
+| `state: S`     | `enabled: Boolean` | `S`              | `ReactElement<*>?` |
+
+The typed overloads require `S : UseRenderState`. The empty base and consumer state
+interfaces use `@JsPlainObject`. Keep omitted arguments undefined. An explicit `true`
+still selects the nullable overload since Kotlin has no Boolean literal types. Omit
+the flag for an unconditional element. Use the normal React `+` operator inside an FC.
+
+```kotlin
+@JsPlainObject
+external interface BadgeState : UseRenderState {
+    val active: Boolean
+}
+
+val Badge = FC<Props> {
+    var visible by useState(true)
+    val buttonRef = useRef<HTMLButtonElement>()
+    val element: ReactElement<*> = useRender(
+        defaultTagName = ReactHTML.button,
+        ref = UseRenderRef(buttonRef),
+        props = unsafeJso<ButtonHTMLAttributes<HTMLButtonElement>> {
+            children = ReactNode("Toggle badge")
+            onClick = { visible = !visible }
+        },
+    )
+    +element
+
+    +useRender(
+        state = BadgeState(active = true),
+        enabled = visible,
+        props = UseRenderProps(recordOf("children" to "Status")),
+        render = RenderProp { props, state ->
+            ReactHTML.span.create {
+                +props
+                title = if (state.active) "Active" else "Idle"
+            }
+        },
+    )
+}
+```
+
+- `defaultTagName: IntrinsicType<*>?` accepts React HTML and SVG tags. The default is
+  `div`. Keep `ref: UseRenderRef<*>?` with inline factories for `Ref<E>` and
+  `ReadonlyArray<Ref<E>>`, where `E : Element`. Upstream allows `render` to change
+  the final node. The caller must keep the actual element and ref compatible.
+- Accept React `Props` directly. Provide `UseRenderProps(record)` and `UseRenderState(record)`
+  for JS dictionaries. Use concrete React props interfaces for `UseRenderElementProps` at call sites.
+  Compose the desired React props with a `UseRenderComponentProps<S, P>` mixin
+  containing `var render: RenderProp<S, P>?`. Kotlin cannot derive an interface
+  from `ComponentPropsWithRef<T>` or extend a type parameter.
+- Preserve the two type-only exports as `HTMLProps<E>` (React `HTMLAttributes<E>`)
+  and `ComponentRenderFn<P, S>` (`(P, S) -> ReactElement<*>`). The sealed union
+  `RenderProp<S, P>` has inline factories for an element and a callback.
+  `UseRenderRenderProp<S>` specializes it to `HTMLProps<HTMLElement>`. Base UI merges
+  a fixed element's props. A callback forwards the supplied props itself, including
+  ref and children. See [gap 11](#open-gaps-in-the-generated-output).
+- With state, expose `stateAttributesMapping` as a read-only string-keyed record of
+  `(Any?) -> ReadonlyRecord<String, String>?`. Each function receives one property
+  value. Returning `null` suppresses that attribute. Kotlin cannot correlate a string
+  key with `State[Property]` in this record. Misspelled keys still compile.
+
+**Regression checks.** Resolve the local value star export separately from the
+type-only re-export. Check the installed aliases, mapping and conditional return,
+and verify exactly one runtime binding. On `#/baseui/use-render`, exercise
+both render arms, prop precedence, state attributes, ref attachment and cleanup,
+and enabled changes across renders. Repeat on `#/all`. Keep the existing
+component helpers stable. Scope `merge-props` separately.
 
 ### Group 5 — FINAL — RETIREMENT: remove the old target after its consumers move
 

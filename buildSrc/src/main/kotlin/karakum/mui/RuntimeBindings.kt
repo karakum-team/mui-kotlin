@@ -87,7 +87,7 @@ internal data class RuntimeDeclaration(
 )
 
 private val MODULE = Regex("""@file:JsModule\("([^"]+)"\)""")
-private val RUNTIME = Regex("""(?m)^(?:@JsName\("([^"]+)"\)\n)?external (val|var|fun|object|class)[\t ]+""")
+private val RUNTIME = Regex("""(?m)^(?:@JsName\("([^"]+)"\)\n)?(?:internal )?external (val|var|fun|object|class)[\t ]+""")
 
 private fun runtimeName(text: String, start: Int): Pair<String, Int> {
     var cursor = start
