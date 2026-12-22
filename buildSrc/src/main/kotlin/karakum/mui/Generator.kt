@@ -1870,7 +1870,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         ?.mapTo(mutableSetOf()) { it.file }.orEmpty()
     val menuSubmenuRoot = menu?.parts?.singleOrNull { it.declaredName == "MenuSubmenuRoot" }?.file
     val popupTypes = baseUiPopupDeclarations(modules, typesDir)
-    val popupHandleFiles = modules.filter { it.id in BASE_UI_ANCHORED_POPUPS }
+    val popupHandleFiles = modules.filter { it.id in BASE_UI_POPUPS }
         .mapTo(mutableSetOf()) { module -> module.parts.single { it.alias == "Handle" }.file }
     val form = modules.singleOrNull { it.id == "form" }?.parts?.single { it.declaredName == "Form" }?.file
     val fieldRoot = typesDir.resolve("field/root/FieldRoot.d.ts")
@@ -1928,6 +1928,14 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val popoverParts = modules.singleOrNull { it.id == "popover" }?.parts.orEmpty()
     val popoverRoot = popoverParts.singleOrNull { it.declaredName == "PopoverRoot" }?.file
     val popoverTrigger = popoverParts.singleOrNull { it.declaredName == "PopoverTrigger" }?.file
+    val dialogPayloadNamespaces = modules.filter { it.id in BASE_UI_DIALOG_POPUPS }.flatMap { module ->
+        val namespace = BASE_UI_DIALOG_POPUPS.getValue(module.id)
+        module.parts.filter { it.declaredName in setOf("${namespace}Root", "${namespace}Trigger") }
+            .map { it.file to namespace }
+    }.toMap()
+    val alertDialogParts = modules.singleOrNull { it.id == "alert-dialog" }?.parts.orEmpty()
+    val alertDialogRoot = alertDialogParts.singleOrNull { it.declaredName == "AlertDialogRoot" }?.file
+    val alertDialogTrigger = alertDialogParts.singleOrNull { it.declaredName == "AlertDialogTrigger" }?.file
     val navigationMenuRoot = modules.singleOrNull { it.id == "navigation-menu" }
         ?.parts?.singleOrNull { it.declaredName == "NavigationMenuRoot" }?.file
     val contextMenuRoot = modules.singleOrNull { it.id == "context-menu" }
@@ -1978,6 +1986,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             in tooltipPayloadFiles -> BASE_UI_TOOLTIP_KNOWN_TYPES
             in previewCardPayloadFiles -> BASE_UI_PREVIEW_CARD_KNOWN_TYPES
             popoverRoot, popoverTrigger -> baseUiPopupKnownTypes("Popover")
+            in dialogPayloadNamespaces -> baseUiPopupKnownTypes(dialogPayloadNamespaces.getValue(file))
             navigationMenuContent -> BASE_UI_NAVIGATION_MENU_KNOWN_TYPES
             in selectFiles -> BASE_UI_SELECT_KNOWN_TYPES
             in comboboxFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
@@ -2004,9 +2013,11 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     mediaQueryEntry -> adaptBaseUiMediaQuery(it)
                     menuSubmenuRoot -> adaptBaseUiMenuSubmenuRoot(it, menuRootDeclaration)
                     contextMenuRoot -> adaptBaseUiContextMenuRoot(it, menuRootDeclaration)
-                    typesDir.resolve("alert-dialog/root/AlertDialogRoot.d.ts") ->
+                    alertDialogRoot ->
                         adaptBaseUiAlertDialogRoot(it, typesDir.resolve("dialog/root/DialogRoot.d.ts").readText())
-                    typesDir.resolve("alert-dialog/trigger/AlertDialogTrigger.d.ts") -> adaptBaseUiAlertDialogTrigger(it)
+                    alertDialogTrigger -> adaptBaseUiAlertDialogTrigger(
+                        it, typesDir.resolve("dialog/trigger/DialogTrigger.d.ts").readText(),
+                    )
                     popoverTrigger -> adaptBaseUiPopoverTrigger(it)
                     selectRoot -> adaptBaseUiSelectRoot(it, reasonParts)
                     in comboboxFiles -> adaptBaseUiComboboxPart(it)
@@ -2055,7 +2066,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         "TransitionStatus" to BASE_UI_TRANSITION_STATUS,
         "BaseUIMouseEvent" to BASE_UI_MOUSE_EVENT,
         "Stubs" to BASE_UI_STUBS,
-    ) + popupTypes + listOfNotNull(
+    ) + popupTypes.filterNot { it.first == "AlertDialog.types" } + listOfNotNull(
         form?.let {
             "Form.types" to baseUiFormDeclarations(
                 it.readText(),
@@ -2147,7 +2158,13 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
 
     modules.singleOrNull { it.id == "alert-dialog" }?.let { module ->
         targetDir.resolve("AlertDialog.types.kt").writeGenerated(
-            fileContent(body = baseUiAlertDialogTypeAliases(module, declaredTypes, aliases), pkg = Package.baseUi),
+            fileContent(
+                body = listOf(
+                    popupTypes.single { it.first == "AlertDialog.types" }.second,
+                    baseUiAlertDialogTypeAliases(module, declaredTypes, aliases),
+                ).joinToString("\n\n"),
+                pkg = Package.baseUi,
+            ),
         )
     }
 

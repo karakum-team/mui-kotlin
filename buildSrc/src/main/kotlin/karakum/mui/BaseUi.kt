@@ -131,6 +131,12 @@ private val BASE_UI_PAYLOAD_PARAMETERS = mapOf(
     "PreviewCardTrigger" to setOf("Payload = unknown"),
     "PopoverRoot" to setOf("Payload = unknown"),
     "PopoverTrigger" to setOf("Payload = unknown"),
+    "DialogRoot" to setOf("Payload = unknown"),
+    "DialogTrigger" to setOf("Payload = unknown"),
+    "AlertDialogRoot" to setOf("Payload = unknown"),
+    "AlertDialogTrigger" to setOf("Payload = unknown"),
+    "DrawerRoot" to setOf("Payload = unknown"),
+    "DrawerTrigger" to setOf("Payload = unknown"),
 )
 
 private val BASE_UI_GENERIC_PARAMETERS = BASE_UI_VALUE_PARAMETERS + BASE_UI_PAYLOAD_PARAMETERS
@@ -459,7 +465,7 @@ internal fun baseUiNamespaceObject(
         .partition { "${it.declaredName}Props" in declaredTypes }
 
     val namespaceExports = when (module.id) {
-        in BASE_UI_ANCHORED_POPUPS -> baseUiPopupExports(namespace)
+        in BASE_UI_POPUPS -> baseUiPopupExports(namespace)
         "combobox" -> BASE_UI_COMBOBOX_NAMESPACE_EXPORTS
         "autocomplete" -> BASE_UI_AUTOCOMPLETE_NAMESPACE_EXPORTS
         else -> emptyMap()
@@ -470,7 +476,7 @@ internal fun baseUiNamespaceObject(
             "Unsupported Base UI $namespace namespace exports: ${exports.map { it.alias to it.declaredName }}"
         }
         when (module.id) {
-            in BASE_UI_ANCHORED_POPUPS -> baseUiPopupHandleMembers(namespace)
+            in BASE_UI_POPUPS -> baseUiPopupHandleMembers(namespace)
             "combobox" -> baseUiComboboxNamespaceFunctions()
             "autocomplete" -> baseUiAutocompleteNamespaceFunctions()
             else -> error("Unsupported Base UI namespace: ${module.id}")
@@ -572,7 +578,9 @@ internal fun baseUiStateHelpers(
     val genericParameter = BASE_UI_GENERIC_PARAMETER_NAMES[componentName]
     val props = propsName + (genericParameter?.let { "<$it>" } ?: "")
     val typeParameters = genericParameter?.let { "<$it> " } ?: ""
-    val state = "${componentName}State"
+    val declaredState = "${componentName}State"
+    // AlertDialog omits only Dialog's handle; its button callback contract still uses the parent state.
+    val state = if (componentName == "AlertDialogTrigger") "DialogTriggerState" else declaredState
 
     // No props declaration at all: the file holds no part props (`MenuHandle.d.ts`). Not worth a line of
     // log — unlike the two cases below, where a part that looks like it should get helpers does not.
@@ -588,8 +596,8 @@ internal fun baseUiStateHelpers(
         return ""
     }
 
-    if (!DECLARED_INTERFACE.findAll(body).any { it.groupValues[1] == state }) {
-        println("Base UI: no generated $state, no state helpers for $props")
+    if (!DECLARED_INTERFACE.findAll(body).any { it.groupValues[1] == declaredState }) {
+        println("Base UI: no generated $declaredState, no state helpers for $props")
         return ""
     }
 
@@ -1108,8 +1116,8 @@ private val FOREIGN_ALIASES = mapOf(
  *
  * Explicitly supported value- and payload-generic props are the exception: their parameter is kept,
  * not substituted. The header is normalized to `<T = unknown>`, the generic shape the converter already
- * preserves, so `RadioGroupProps<Value>` keeps `value: Value?` and Menu, Tooltip, PreviewCard and Popover
- * keep their trigger `payload: Payload?`. A `string` bound (`ToggleProps<Value extends string>`) is
+ * preserves, so `RadioGroupProps<Value>` keeps `value: Value?` and popup triggers keep their
+ * `payload: Payload?`. A `string` bound (`ToggleProps<Value extends string>`) is
  * dropped from the header the same way and recorded in
  * the component's documentation instead ([baseUiValueBound]). `readonly Value[]` as a whole member type
  * (`ToggleGroupProps.value`) is rewritten to `Value[]`, which the shared conversion already emits as

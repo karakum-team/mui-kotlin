@@ -12,7 +12,7 @@ import react.PropsWithChildren
 import react.ReactNode
 import react.RefObject
 
-external interface DialogRootProps : PropsWithChildren {
+external interface DialogRootProps<Payload> : PropsWithChildren {
     /**
      * Whether the dialog is currently open.
      */
@@ -69,13 +69,13 @@ external interface DialogRootProps : PropsWithChildren {
      * If specified, allows external triggers to control the dialog's open state.
      * Can be created with the Dialog.createHandle() method.
      */
-    var handle: Any? /* DialogHandle<Payload> */
+    var handle: DialogHandle<Payload>?
 
     /**
      * The content of the dialog.
      * This can be a regular React node or a render function that receives the `payload` of the active trigger.
      */
-    override var children: ReactNode? /* React.ReactNode | PayloadChildRenderFunction<Payload> */
+    override var children: ReactNode?
 
     /**
      * ID of the trigger that the dialog is associated with.

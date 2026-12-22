@@ -2605,5 +2605,223 @@ payloads, projected writes, anchor refs, invalid children and read-only writes.
   existing Slider warning and two form field ID/name issues.
 
 Independent read-only review found no issues, including on the follow-up
-after the hover fix. Human review and commit are pending. The three remaining
-handle pairs belong to the [Dialog family](../plans/base-ui.md#dialog-family-api-study).
+after the hover fix. Committed in `d852c1c8`. The three remaining handle
+pairs belong to the [Dialog family](../plans/base-ui.md#dialog-family-api-study).
+
+## BUI-054 — Dialog family API study (2026-12-22)
+
+Studied `d852c1c8` with installed `@base-ui/react@1.9.0`. The original
+[Dialog](#bui-026--dialog-2026-12-01), [AlertDialog](#bui-027--alertdialog-2026-12-01)
+and [Drawer](#bui-028--drawer-2026-12-12) integrations remain in place.
+Only the plan and history changed during the study. The user approved
+[variant B](../plans/base-ui.md#dialog-family-api-study) for BUI-055 through BUI-057.
+All prototypes ran outside the working tree.
+
+**Options**
+
+- A. Reuse one `DialogHandle<P>` type for all three. This loses the two private
+  TypeScript brands and permits an ordinary Dialog handle on AlertDialog or
+  Drawer. Three unrelated classes would also lose the valid upcast to Dialog.
+- B (recommended). Keep the real nested classes and factories, type aliases
+  and projected component values. Let both specialized handles extend
+  `Dialog.Handle<P>`. Generate independent writable trigger props from the
+  upstream declarations. For AlertDialog, select Dialog's button parents,
+  `payload` and `id` and add AlertDialog's own `handle`. This implements
+  `Omit<DialogTriggerProps<Payload>, 'handle'>` without allowing a write
+  through a wider parent. Preserve `AlertDialogTriggerState : DialogTriggerState`
+  and the inherited callback parameter type on the new helper receivers.
+- C. Keep the same classes and introduce a shared generic button props
+  interface without `handle` for Dialog and AlertDialog. The two concrete
+  props declare their own handle. This compiles and supports common helpers
+  that use `payload`. It adds a public type and special handling for the
+  shared state helpers. The current samples need neither.
+
+**Upstream.** In `dialog/store/DialogHandle.d.ts`, `open(string | null)` and
+`openWithPayload(Payload)` each require one argument. The other public members
+are `close()` and a getter for `isOpen`. Both `alert-dialog/handle.d.ts` and
+`drawer/handle.d.ts` extend Dialog with distinct private brands. An ESM probe
+counted 11 exports each for Dialog and AlertDialog and 17 for Drawer.
+It verified that each factory returns an instance of its own constructor,
+both subclasses extend Dialog's handle, all three triggers share one JS
+value and handle calls before attachment have no effect.
+
+- Dialog's root is a generic callable constant. AlertDialog and Drawer use
+  generic functions, with a default `unknown` on Drawer. AlertDialog inherits
+  payload children through the existing five-member root `Omit`. Its runtime
+  forces modality and disables outside dismissal. Keep its own change details.
+  Drawer passes its children through the common `useRenderDialogRoot` path.
+- The Dialog and Drawer trigger call signatures add `React.RefAttributes<HTMLElement>`.
+  AlertDialog's callable accepts its props directly. All three render the same
+  button by default. An inline trigger uses context when `handle` is omitted.
+  Explicit `null` can fail because `usePopupHandleStore` checks for `undefined`.
+- In `utils/popups/popupHandle.mjs` the missing-trigger exception belongs to
+  anchored popups. Dialog opens unassociated and issues a development warning.
+  In `DialogHandle.mjs`, `openWithPayload` writes to the store before
+  `DialogStore.setOpen` checks for cancellation. Closing can carry the old
+  trigger in `eventDetails`. React context, handle identity and trigger
+  registration still require runtime checks.
+
+**Wrappers.** Checked [JetBrains/kotlin-wrappers `21007fa3fc`](https://github.com/JetBrains/kotlin-wrappers/commit/21007fa3fc6f5d575047dc5f7cb3d902f20bc122)
+on 2026-12-22. [BaseRootRoute](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-tanstack-router-core/src/jsMain/kotlin/tanstack/router/core/BaseRootRoute.kt)
+shows generic external class inheritance. [RichTreeView](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-muix-tree-view/src/jsMain/generated/muix/tree/view/RichTreeView.kt)
+uses a projected FC. [InputBaseProps](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-mui-base/src/jsMain/generated/mui/base/Input.types.kt)
+illustrates the extra common interface in C. The [Popover study](#bui-052--popover-api-study-2026-12-22)
+also applies to `ChildrenBuilder`, `create`, mutable `ReactNode?` children,
+the same-name callback extension and button refs.
+
+**Generator work for B**
+
+- Share export dispatch, callback validation and a single payload argument
+  and function type across all seven namespaces. Validate the two handle
+  contracts separately in [BaseUiPopup.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPopup.kt),
+  including subclass sources, brands and re-exports. Exclude each validated
+  handle source from ordinary part conversion. Restrict payload mappings and
+  generic parameters to each Root and Trigger and retain generic helper receivers.
+- Replace the trigger type argument erasure in
+  [BaseUiAlertDialog.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiAlertDialog.kt)
+  when introducing generic Dialog props. In [Generator.kt](../../buildSrc/src/main/kotlin/karakum/mui/Generator.kt)
+  write `AlertDialog.types.kt` once with the new handle alias, all 14 shared
+  part aliases and `AlertDialogRootActions = DialogRootActions`.
+- [RuntimeBindings.kt](../../buildSrc/src/main/kotlin/karakum/mui/RuntimeBindings.kt)
+  recognizes nested `class` but skips `open class`. Cover the latter and check
+  the exact namespace members, excluding instance methods and getters. Move
+  unsupported-export fixtures in `BaseUiDiagnosticsTest` and `BaseUiMenuTest`
+  off Dialog. Replace the old `Any?` and parent expectations in `BaseUiAlertDialogTest`.
+
+**Kotlin/JS probes.** With Kotlin 2.4.21 and wrappers 2026.11.4, a temporary
+library and a separate consumer compiled B, the controlled plan example,
+the existing three sample bodies with adjusted imports, and a common props
+prototype for C. B compiled without the override suppressions. Valid uses
+included both upcasts, concrete `.create` calls, state helpers, nullable
+payloads and button and element refs. The compiler rejected all 44 invalid
+uses, including narrowing a mutable `handle`, sibling and reverse assignments,
+wrong payloads, projected writes, anchor refs, omitted arguments, invalid
+children and writes to read-only values.
+
+**Chrome DevTools MCP**
+
+- The isolated Kotlin/JS consumer mounted all three controlled roots with
+  detached buttons. Each switched from a trigger to an explicit payload
+  and back by ID while open. The active ID, title, trigger state and
+  `isOpen` agreed. The roles were `dialog`, `alertdialog` and `dialog`.
+  Close, Escape, the handle and the root action restored focus in the
+  exercised flows. The production prototype console was empty.
+- On each root a trigger without payload cleared the old value. Cancelling
+  `openWithPayload` kept the root closed, yet the callback received the
+  cancelled value. A subsequent `open(null)` displayed it. A missing ID
+  also opened without a trigger and retained the last payload.
+- On the unchanged playground, `#/baseui/dialog` passed 1/1 and Escape
+  returned focus from the input. `#/baseui/alert-dialog` passed 8/8,
+  focused Cancel and confirmed once via the root action. `#/baseui/drawer`
+  passed 2/2 and closed via its root action. On `#/all`, Escape returned
+  focus to each trigger. Console totals and `#all-summary` agreed before
+  and after interaction at 69 distinct samples and 382/382 checks. The
+  known Slider warning and two form field ID/name issues remained.
+
+**Baseline.** An isolated clean build passed library and playground
+compilation, development bundle sync, 168 generator tests, 21 verifier tests
+and 11,220 runtime binding checks. All 1,379 generated files matched the
+checkout byte for byte. The following records cover implementation and verification.
+
+## BUI-055 — Dialog payload API (2026-12-22)
+
+Implemented [variant B](../plans/base-ui.md#dialog-family-api-study) on `d852c1c8`
+with `@base-ui/react@1.9.0`. Dialog introduces the second handle contract in
+the [popup adapter](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPopup.kt).
+The four anchored components retain their required string ID. The nested
+`Dialog.Handle<Payload>` is open for the two JS subclasses and exposes
+`open(String?)`, `openWithPayload(Payload)`, `close()` and the read-only
+`isOpen` getter. The namespace verifier counts the class and factory alongside
+the nine components and excludes the instance members.
+
+Root and Trigger retain the payload parameter through their handle properties,
+the trigger's optional payload and its state helpers. All seven modules share
+one payload argument and callback type. Only the roots add the callback form
+of `children`. The existing actions refs keep their own close and unmount methods.
+
+The [Dialog sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/DialogSample.kt)
+keeps the inline editor. The second controlled dialog uses detached record
+buttons, on-demand data, ID switching and an explicit `open(null)` action.
+
+## BUI-056 — AlertDialog payload API (2026-12-22)
+
+[AlertDialog](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiAlertDialog.kt)
+selects the Dialog trigger's button parents, ID and payload from the upstream
+`Omit` and adds its own writable `AlertDialogHandle<Payload>?` property.
+This removes the unsafe parent assignment described in [BUI-054](#bui-054--dialog-family-api-study-2026-12-22).
+The new trigger helpers keep `DialogTriggerState` as their callback parameter.
+The root still omits `modal` and `disablePointerDismissal`. The new handle
+alias shares a file with the existing 14 shared part aliases and root actions.
+
+The [AlertDialog sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/AlertDialogSample.kt)
+tracks the selected layout independently of Base UI's retained payload.
+Only the current selection can enable confirmation and determine which layout
+is reset. Closing clears the selection.
+
+## BUI-057 — Drawer payload API (2026-12-22)
+
+Drawer exposes its own `Dialog.Handle<Payload>` subclass and factory alongside
+15 component exports. Its generic root retains its own action, swipe direction
+and snap point properties. `SwipeArea` remains independent of the payload.
+The [Drawer sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/DrawerSample.kt)
+keeps the original swipe area and editor and adds a separate controlled drawer
+with typed Inbox and Activity buttons.
+
+### Verification for BUI-055 through BUI-057
+
+**Build and output.** Both Kotlin/JS compilations, development executable
+sync and the clean production build passed. All 172 generator tests and 21
+runtime verifier tests passed. Of 11,220 binding requests, only the three
+namespace member lists changed. Each gained `Handle` and `createHandle`,
+bringing the counts to 11, 11 and 17. All resolved modules and names matched
+the original report. The 18 changed generated files comprise six per component.
+The remaining output, including all four anchored components, stayed unchanged.
+All 1,385 generated paths and contents matched the prepared candidate after
+clean generation. The sorted JSON manifest of relative paths and file hashes
+had SHA-256 `7238726dde004e094c98890bd5f1e9fd985efa6fde2f4c5546e9255a48ad0f98`.
+
+**Consumer.** A separate Kotlin/JS 2.4.21 consumer with wrappers 2026.11.4
+compiled the plan example and concrete `.create` calls, button and element refs,
+state helpers, both upcasts and nullable payloads against the generated library.
+The linked JS verified all three constructors and factories, class identities
+and inert calls without a mounted root. The compiler rejected all 64 invalid
+uses. These covered reverse and sibling handle assignments, mismatched payloads,
+projected writes, omitted type and method arguments, wrong refs, read-only
+writes, AlertDialog dismissal options and passing a payload to `SwipeArea`.
+
+**Chrome DevTools MCP.** Each standalone route mounted once and passed its
+API and button-ref checks. The three popup screenshots showed readable content
+and visible controls. Hit tests reached the enabled buttons.
+
+- `#/baseui/dialog` passed 4/4. Saving an edited name through the root action
+  returned focus to the original trigger. Switching from Ada to Lin by ID
+  kept the dialog open. `open(null)` cleared the association and retained Lin.
+  Closing through the handle returned focus to Lin. A trigger with no record
+  cleared the payload. The explicit payload opened with no trigger.
+- `#/baseui/alert-dialog` passed 11/11. Tab moved from Cancel to the original
+  confirmation button, which reset the saved layout once. Switching from
+  Overview to Analysis and confirming reset Analysis once. Reopening without a
+  selection retained Analysis in the status, displayed “Select a layout” and
+  disabled confirmation. A simulated backdrop press left the alert open.
+  Escape returned focus to the opener. A fresh explicit Overview selection
+  allowed a second reset. An empty trigger disabled confirmation again.
+- `#/baseui/drawer` passed 5/5. Switching Inbox to Activity and detaching
+  retained Activity. Closing through the handle restored focus. Pointer events
+  dispatched through DevTools opened the inline drawer from the swipe area
+  and dismissed it from the grip. A downward swipe also closed the second
+  drawer with `reason=swipe` and retained its explicit payload.
+- `#/all` mounted all 69 distinct samples. The settled console and
+  `#all-summary` agreed at 391/391 before and after interactions. The three
+  imperative openers restored focus after Escape. Tab and Enter opened the
+  explicit Drawer payload. The inline drawer closed via its root action.
+  The existing Slider warning and two form field ID/name issues remained.
+
+**Browser diagnostic.** Calling DOM `focus()` and `click()` together in a
+DevTools evaluation produced a Chrome warning on each standalone route about
+applying `aria-hidden` while the opener still held focus. Focus then moved
+into the popup. After reload, DevTools `click` on each same opener and
+`press_key` for Escape reproduced the expected focus transitions without
+the warning. The aggregate run with DevTools clicks and keyboard input also
+had no such warning. No browser errors occurred.
+
+Independent read-only review found no issues. Human review and commit are pending.

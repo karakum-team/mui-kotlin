@@ -12,7 +12,7 @@ import react.PropsWithChildren
 import react.ReactNode
 import react.RefObject
 
-external interface AlertDialogRootProps : PropsWithChildren {
+external interface AlertDialogRootProps<Payload> : PropsWithChildren {
     /**
      * Whether the dialog is currently open.
      */
@@ -35,7 +35,7 @@ external interface AlertDialogRootProps : PropsWithChildren {
      * The content of the dialog.
      * This can be a regular React node or a render function that receives the `payload` of the active trigger.
      */
-    override var children: ReactNode? /* React.ReactNode | PayloadChildRenderFunction<Payload> */
+    override var children: ReactNode?
 
     /**
      * ID of the trigger that the dialog is associated with.
@@ -69,7 +69,7 @@ external interface AlertDialogRootProps : PropsWithChildren {
      * If specified, allows external triggers to control the alert dialog's open state.
      * Can be created with the AlertDialog.createHandle() method.
      */
-    var handle: Any? /* AlertDialogHandle<Payload> */
+    var handle: AlertDialogHandle<Payload>?
 }
 
 @JsPlainObject

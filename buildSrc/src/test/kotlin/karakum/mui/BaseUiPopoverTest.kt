@@ -31,7 +31,7 @@ class BaseUiPopoverTest {
         assertContains(children, "fun <P> PopoverRootProps<P>.children(")
         assertContains(children, "block: PayloadChildRenderFunction<P>")
         assertContains(children, "children = unsafeCast(block)")
-        for (part in listOf("PopoverTrigger", "PopoverPopup", "DialogRoot", "AlertDialogRoot")) {
+        for (part in listOf("PopoverTrigger", "PopoverPopup", "ExampleRoot")) {
             assertEquals("", baseUiPopupChildrenHelper(part))
         }
 

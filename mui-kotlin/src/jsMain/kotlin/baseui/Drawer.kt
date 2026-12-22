@@ -11,8 +11,6 @@ import react.FC
  *
  * The package's `exports` map has no wildcard entry, so a part's own subpath is not importable: this
  * object is the only way to reach a part at runtime.
- *
- * Omitted, having no generated props type: `Handle`, `createHandle`.
  */
 external object Drawer {
     val Backdrop: FC<DrawerBackdropProps>
@@ -24,10 +22,16 @@ external object Drawer {
     val Popup: FC<DrawerPopupProps>
     val Portal: FC<DrawerPortalProps>
     val Provider: FC<DrawerProviderProps>
-    val Root: FC<DrawerRootProps>
+    val Root: FC<DrawerRootProps<*>>
     val SwipeArea: FC<DrawerSwipeAreaProps>
     val Title: FC<DrawerTitleProps>
-    val Trigger: FC<DrawerTriggerProps>
+    val Trigger: FC<DrawerTriggerProps<*>>
     val Viewport: FC<DrawerViewportProps>
     val VirtualKeyboardProvider: FC<DrawerVirtualKeyboardProviderProps>
+
+    /** A distinct drawer handle with Dialog's imperative opening methods. */
+    class Handle<Payload>() : Dialog.Handle<Payload>
+
+    /** Keep the same handle on the root and each of its detached triggers across renders. */
+    fun <Payload> createHandle(): DrawerHandle<Payload>
 }

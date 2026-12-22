@@ -93,30 +93,29 @@ class BaseUiDiagnosticsTest {
     }
 
     @Test
-    fun keepsOmissionDiagnosticsForUnsupportedDialogExports() {
+    fun keepsOmissionDiagnosticsForUnknownHandleExports() {
         val module = BaseUiModule(
-            id = "dialog",
-            namespace = "Dialog",
+            id = "example",
+            namespace = "Example",
             parts = listOf(
-                part("Root", "DialogRoot"),
-                part("Handle", "DialogHandle"),
-                part("createHandle", "createDialogHandle"),
+                part("Root", "ExampleRoot"),
+                part("Handle", "ExampleHandle"),
+                part("createHandle", "createExampleHandle"),
             ),
         )
         val diagnostics = mutableListOf<String>()
 
-        val body = assertNotNull(baseUiNamespaceObject(module, setOf("DialogRootProps"), diagnostics::add))
+        val body = assertNotNull(baseUiNamespaceObject(module, setOf("ExampleRootProps"), diagnostics::add))
 
         assertEquals(
             listOf(
-                "Base UI Dialog: no generated DialogHandleProps, 'Handle' not exposed",
-                "Base UI Dialog: no generated createDialogHandleProps, 'createHandle' not exposed",
+                "Base UI Example: no generated ExampleHandleProps, 'Handle' not exposed",
+                "Base UI Example: no generated createExampleHandleProps, 'createHandle' not exposed",
             ),
             diagnostics,
         )
         assertTrue("Omitted, having no generated props type: `Handle`, `createHandle`." in body)
-        assertFalse("val Handle" in body)
-        assertFalse("fun createHandle" in body)
+        assertEquals(listOf("Root"), runtimeDeclarations(body).single().members)
     }
 
     private fun part(alias: String, declaredName: String = alias): BaseUiPart =

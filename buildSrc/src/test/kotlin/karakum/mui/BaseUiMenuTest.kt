@@ -34,18 +34,20 @@ class BaseUiMenuTest {
     }
 
     @Test
-    fun anchoredPopupsShareOnlyOneCallbackDeclaration() = withMenu { directory, menu ->
+    fun anchoredPopupsAndDialogsShareOnlyOneCallbackDeclaration() = withMenu { directory, menu ->
         val tooltip = directory.tooltipFixture()
         val previewCard = directory.previewCardFixture()
         val popover = directory.popoverFixture()
-        val combined = baseUiPopupDeclarations(listOf(menu, tooltip, previewCard, popover), directory)
-        assertEquals(listOf("PayloadChildRenderFunction", "Menu.types", "Tooltip.types", "PreviewCard.types", "Popover.types"), combined.map { it.first })
+        val modules = listOf(menu, tooltip, previewCard, popover) + directory.dialogFamilyFixture()
+        val combined = baseUiPopupDeclarations(modules, directory)
+        val namespaces = listOf("Menu", "Tooltip", "PreviewCard", "Popover", "Dialog", "AlertDialog", "Drawer")
+        assertEquals(listOf("PayloadChildRenderFunction") + namespaces.map { "$it.types" }, combined.map { it.first })
         assertEquals(1, combined.count { "typealias PayloadChildRenderFunction" in it.second })
-        assertEquals("typealias MenuHandle<Payload> = Menu.Handle<Payload>", combined[1].second)
-        assertEquals("typealias TooltipHandle<Payload> = Tooltip.Handle<Payload>", combined[2].second)
-        assertEquals("typealias PreviewCardHandle<Payload> = PreviewCard.Handle<Payload>", combined[3].second)
-        assertEquals("typealias PopoverHandle<Payload> = Popover.Handle<Payload>", combined[4].second)
-        assertTrue(baseUiPopupDeclarations(listOf(BaseUiModule("dialog", "Dialog", emptyList())), directory).isEmpty())
+        for (namespace in namespaces) {
+            val alias = combined.single { it.first == "$namespace.types" }.second
+            assertEquals("typealias ${namespace}Handle<Payload> = $namespace.Handle<Payload>", alias)
+        }
+        assertTrue(baseUiPopupDeclarations(listOf(BaseUiModule("example", "Example", emptyList())), directory).isEmpty())
     }
 
     @Test

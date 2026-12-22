@@ -5,12 +5,16 @@ import emotion.react.Global
 import emotion.react.styles
 import playground.shell.*
 import react.FC
+import react.Fragment
+import react.Key
 import react.Props
+import react.create
 import react.dom.html.ReactHTML.button
 import react.dom.html.ReactHTML.div
 import react.dom.html.ReactHTML.input
 import react.dom.html.ReactHTML.label
 import react.dom.html.ReactHTML.p
+import react.useEffectOnce
 import react.useRef
 import react.useState
 import web.cssom.*
@@ -18,11 +22,20 @@ import web.cssom.Auto.Companion.auto
 import web.cssom.LineStyle.Companion.solid
 import web.cssom.None.Companion.none
 import web.dom.ElementId
+import web.dom.document
 import web.html.ButtonType
+import web.html.HTMLButtonElement
 import web.html.button
 
 private val DRAWER_SWIPE_MOVEMENT_Y: CustomPropertyName<Length> =
     CustomPropertyName(DrawerPopupCssVariables.swipeMovementY)
+
+private data class DrawerPanel(val triggerId: String, val title: String)
+
+private val drawerPanels = listOf(
+    DrawerPanel("drawer-panel-inbox", "Inbox"),
+    DrawerPanel("drawer-panel-activity", "Activity"),
+)
 
 val DrawerSample: Sample = Sample(
     id = "drawer",
@@ -34,17 +47,45 @@ val DrawerSample: Sample = Sample(
         "Drawer.Root/Trigger/SwipeArea/Portal/Backdrop/Viewport/Popup",
         "Drawer.Content/Title/Description/Close/VirtualKeyboardProvider",
         "DrawerRootProps.onOpenChange / DrawerRootActions.close / swipe gesture dismissal",
+        "Drawer.Handle / createHandle / typed detached button refs and payload children",
+        "Controlled trigger switching, open(id or null) / openWithPayload / close / isOpen",
     ),
     fileName = "DrawerSample.kt",
     refs = listOf(Ref("Base UI Drawer", "https://base-ui.com/react/components/drawer")),
     notes = "Opens a modal bottom drawer from its trigger or the swipe area. Escape, the close button, " +
-            "an outside press, and a downward swipe dismiss it; focus returns to the trigger.",
+            "an outside press, and a downward swipe dismiss it; focus returns to the trigger. " +
+            "A separate drawer shares typed panels between detached buttons. Switch panels by ID while open, " +
+            "supply a fresh payload, or detach the trigger and retain the displayed panel.",
     content = FC<Props> {
         val actions = useRef<DrawerRootActions>()
         var isOpen by useState(false)
         var lastReason by useState("none")
         var lastCompletion by useState("none")
         var displayName by useState("Guest")
+        val (panelHandle) = useState { Drawer.createHandle<DrawerPanel>() }
+        val (handleChecks) = useState {
+            val direct: DrawerHandle<DrawerPanel> = Drawer.Handle()
+            val inherited: Dialog.Handle<DrawerPanel> = panelHandle
+            val runtimeHandle: Any = inherited
+            listOf(
+                Check("Drawer constructor and factory produce distinct handles", direct !== panelHandle),
+                Check("Drawer handles start closed and inherit Dialog.Handle",
+                    !direct.isOpen && !panelHandle.isOpen && runtimeHandle is Dialog.Handle<*>),
+            )
+        }
+        val panelButton = useRef<HTMLButtonElement>()
+        var panelOpen by useState(false)
+        var panelTrigger by useState<String?>(null)
+        var panelReason by useState("none")
+        var domChecks by useState<List<Check>?>(null)
+
+        useEffectOnce {
+            domChecks = listOf(Check(
+                "Detached Drawer trigger forwards its button ref",
+                panelButton.current != null && panelButton.current?.tagName == "BUTTON" &&
+                    panelButton.current == document.getElementById(ElementId(drawerPanels.first().triggerId)),
+            ))
+        }
 
         Global {
             styles {
@@ -101,13 +142,13 @@ val DrawerSample: Sample = Sample(
                     backgroundColor = Color("rgb(23 92 211 / 10%)")
                     cursor = Cursor.grab
                 }
-                "#drawer-backdrop" {
+                "#drawer-backdrop, #drawer-panel-backdrop" {
                     position = Position.fixed
                     inset = 0.px
                     zIndex = integer(1000)
                     backgroundColor = Color("rgb(15 23 42 / 45%)")
                 }
-                "#drawer-viewport" {
+                "#drawer-viewport, #drawer-panel-viewport" {
                     position = Position.fixed
                     inset = 0.px
                     zIndex = integer(1001)
@@ -115,7 +156,7 @@ val DrawerSample: Sample = Sample(
                     alignItems = AlignItems.flexEnd
                     pointerEvents = none
                 }
-                "#drawer-popup" {
+                "#drawer-popup, #drawer-panel-popup" {
                     pointerEvents = auto
                     boxSizing = BoxSizing.borderBox
                     width = 100.pct
@@ -127,8 +168,8 @@ val DrawerSample: Sample = Sample(
                     backgroundColor = NamedColor.white
                     transform = translatey(`var`(DRAWER_SWIPE_MOVEMENT_Y))
                 }
-                "#drawer-title" { margin = 0.px }
-                "#drawer-description" { marginTop = 8.px }
+                "#drawer-title, #drawer-panel-title" { margin = 0.px }
+                "#drawer-description, #drawer-panel-description" { marginTop = 8.px }
                 "#drawer-form" {
                     display = Display.grid
                     gap = 8.px
@@ -184,7 +225,13 @@ val DrawerSample: Sample = Sample(
                         DrawerSwipeDirection.left,
                         DrawerSwipeDirection.right,
                     ).all { jsTypeOf(it) == "string" }),
-            )
+            ) + handleChecks
+        }
+        domChecks?.let {
+            CheckList {
+                id = "drawer-dom-checks"
+                checks = it
+            }
         }
         StatusLine {
             id = "drawer-status"
@@ -302,6 +349,115 @@ val DrawerSample: Sample = Sample(
                                                 className = ClassName("drawer-sample-button")
                                                 onClick = { actions.current?.close() }
                                                 +"Close with root action"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            div {
+                className = ClassName("drawer-sample-actions")
+                for (panel in drawerPanels) {
+                    Drawer.Trigger<DrawerTriggerProps<DrawerPanel>> {
+                        key = Key(panel.triggerId)
+                        id = ElementId(panel.triggerId)
+                        if (panel == drawerPanels.first()) ref = panelButton
+                        type = ButtonType.button
+                        className = ClassName("drawer-sample-button")
+                        handle = panelHandle
+                        payload = panel
+                        +"View ${panel.title}"
+                    }
+                }
+                Drawer.Trigger<DrawerTriggerProps<DrawerPanel>> {
+                    id = ElementId("drawer-panel-empty")
+                    type = ButtonType.button
+                    className = ClassName("drawer-sample-button")
+                    handle = panelHandle
+                    +"No panel"
+                }
+                button {
+                    id = ElementId("drawer-panel-open")
+                    type = ButtonType.button
+                    className = ClassName("drawer-sample-button")
+                    onClick = { panelHandle.open(drawerPanels.first().triggerId) }
+                    +"Open Inbox by ID"
+                }
+                button {
+                    id = ElementId("drawer-panel-payload")
+                    type = ButtonType.button
+                    className = ClassName("drawer-sample-button")
+                    onClick = { panelHandle.openWithPayload(DrawerPanel("current", "Current messages")) }
+                    +"Open current messages"
+                }
+            }
+            Drawer.Root<DrawerRootProps<DrawerPanel>> {
+                handle = panelHandle
+                open = panelOpen
+                triggerId = panelTrigger
+                swipeDirection = DrawerSwipeDirection.down
+                onOpenChange = { next, details ->
+                    panelOpen = next
+                    panelTrigger = if (next) details.trigger?.id?.toString() else null
+                    panelReason = details.reason
+                }
+                children { args ->
+                    Fragment.create {
+                        StatusLine {
+                            id = "drawer-panel-status"
+                            fields = listOf(
+                                "open" to panelOpen, "isOpen" to panelHandle.isOpen,
+                                "trigger" to (panelTrigger ?: "none"), "payload" to (args.payload?.title ?: "none"),
+                                "reason" to panelReason,
+                            )
+                        }
+                        Drawer.Portal {
+                            Drawer.Backdrop { id = ElementId("drawer-panel-backdrop") }
+                            Drawer.Viewport {
+                                id = ElementId("drawer-panel-viewport")
+                                Drawer.Popup {
+                                    id = ElementId("drawer-panel-popup")
+                                    Drawer.Content {
+                                        Drawer.Title {
+                                            id = ElementId("drawer-panel-title")
+                                            +(args.payload?.title ?: "No panel selected")
+                                        }
+                                        Drawer.Description {
+                                            id = ElementId("drawer-panel-description")
+                                            +"Switch the displayed panel or dismiss this sheet with a downward swipe."
+                                        }
+                                        div {
+                                            className = ClassName("drawer-sample-actions")
+                                            button {
+                                                id = ElementId("drawer-panel-switch")
+                                                type = ButtonType.button
+                                                className = ClassName("drawer-sample-button")
+                                                onClick = { panelHandle.open(drawerPanels.last().triggerId) }
+                                                +"Show Activity by ID"
+                                            }
+                                            button {
+                                                id = ElementId("drawer-panel-unassociated")
+                                                type = ButtonType.button
+                                                className = ClassName("drawer-sample-button")
+                                                onClick = { panelHandle.open(null) }
+                                                +"Detach trigger"
+                                            }
+                                            Drawer.Close {
+                                                id = ElementId("drawer-panel-close")
+                                                type = ButtonType.button
+                                                className = ClassName("drawer-sample-button")
+                                                +"Close"
+                                            }
+                                            button {
+                                                id = ElementId("drawer-panel-handle-close")
+                                                type = ButtonType.button
+                                                className = ClassName("drawer-sample-button")
+                                                onClick = { panelHandle.close() }
+                                                +"Close through handle"
                                             }
                                         }
                                     }

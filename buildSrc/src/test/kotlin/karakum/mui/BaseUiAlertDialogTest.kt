@@ -31,18 +31,19 @@ class BaseUiAlertDialogTest {
                 definitionFile = alert,
                 typesOnly = true,
                 keepEmptyBodyParents = true,
-                knownTypes = mapOf("React.RefObject<AlertDialogRootActions | null>" to "react.RefObject<AlertDialogRootActions>"),
+                knownTypes = baseUiPopupKnownTypes("AlertDialog") +
+                        ("React.RefObject<AlertDialogRootActions | null>" to "react.RefObject<AlertDialogRootActions>"),
                 jsPlainObject = { it == "AlertDialogRootState" },
                 preprocess = { adaptBaseUiContent(adaptBaseUiAlertDialogRoot(it, dialogRoot), aliases, emptyMap()) },
             ).main
-            assertContains(body.replace(Regex("""\s+"""), " "), "external interface AlertDialogRootProps: react.PropsWithChildren")
+            assertContains(body.replace(Regex("""\s+"""), " "), "external interface AlertDialogRootProps<Payload>: react.PropsWithChildren")
             assertContains(body, "var open: Boolean?")
             assertContains(body, "var defaultOpen: Boolean?")
             assertContains(body, "var onOpenChangeComplete: ((open: Boolean)->Unit)?")
             assertContains(body, "var onOpenChange: ((open: Boolean, eventDetails: AlertDialogRootChangeEventDetails)->Unit)?")
             assertContains(body, "var actionsRef: react.RefObject<AlertDialogRootActions>?")
-            assertContains(body, "var handle: Any? /* AlertDialogHandle<Payload> */")
-            assertContains(body, "var children: react.ReactNode? /* React.ReactNode | PayloadChildRenderFunction<Payload> */")
+            assertContains(body, "var handle: AlertDialogHandle<Payload>?")
+            assertContains(body, "var children: react.ReactNode?")
             assertContains(body, "var triggerId: String?")
             assertContains(body, "var defaultTriggerId: String?")
             assertContains(body, "var futureProp: String?")
@@ -95,50 +96,33 @@ class BaseUiAlertDialogTest {
     }
 
     @Test
-    fun inheritsTriggerPropsReadonlyStateAndTheExistingDialogHelpers() {
+    fun copiesOnlyTheTriggerOmitRemainderAndRejectsContractDrift() {
         val directory = createTempDirectory("base-ui-alert-dialog-trigger-").toFile()
         try {
-            val definition = directory.resolve("AlertDialogTrigger.d.ts").apply {
-                writeText(
-                    """
-                    export interface AlertDialogTriggerProps<Payload = unknown> extends Omit<DialogTriggerProps<Payload>, 'handle'> {
-                      handle?: AlertDialogHandle<Payload> | undefined;
-                    }
-                    export interface AlertDialogTriggerState extends DialogTriggerState {}
-                    export interface UnrelatedProps<Payload = unknown> extends Omit<DialogTriggerProps<Payload>, 'handle'> {}
-                    """.trimIndent()
-                )
+            directory.dialogFamilyFixture()
+            val dialog = directory.resolve("dialog/trigger/DialogTrigger.d.ts").readText()
+            val alert = directory.resolve("alert-dialog/trigger/AlertDialogTrigger.d.ts").readText()
+            val unrelated = "export interface UnrelatedProps<Payload = unknown> extends Omit<DialogTriggerProps<Payload>, 'handle'> {}"
+            val adapted = adaptBaseUiAlertDialogTrigger("$alert\n$unrelated", dialog)
+            assertContains(adapted, unrelated)
+            assertContains(adapted, "handle?: AlertDialogHandle<Payload> | undefined;")
+            assertFalse("handle?: DialogHandle" in adapted)
+            assertContains(adapted, "payload?: Payload | undefined;")
+            assertContains(adapted, "id?: string | undefined;")
+            for (changed in listOf(
+                alert.replace("'handle'", "'payload'"),
+                alert.replace("AlertDialogTriggerProps", "OtherAlertDialogTriggerProps"),
+                alert.replace("handle?: AlertDialogHandle", "handle?: DialogHandle"),
+            )) {
+                assertFailsWith<IllegalArgumentException> { adaptBaseUiAlertDialogTrigger(changed, dialog) }
             }
-            val adapted = adaptBaseUiAlertDialogTrigger(definition.readText())
-            assertContains(adapted, "UnrelatedProps<Payload = unknown> extends Omit<DialogTriggerProps<Payload>, 'handle'>")
-            val body = convertDefinitions(
-                definitionFile = definition,
-                typesOnly = true,
-                keepEmptyBodyParents = true,
-                jsPlainObject = { it == "AlertDialogTriggerState" },
-                preprocess = { adaptBaseUiContent(adaptBaseUiAlertDialogTrigger(it), emptyMap(), emptyMap()) },
-            ).main
-            assertContains(body.replace(Regex("""\s+"""), " "), "external interface AlertDialogTriggerProps: DialogTriggerProps")
-            assertContains(body, "var handle: Any? /* AlertDialogHandle<Payload> */")
-            assertContains(body, "@JsPlainObject\nexternal interface AlertDialogTriggerState : DialogTriggerState")
-            // Alert's state has no additional fields. The inherited Dialog helpers retain all state
-            // members and avoid introducing a second callback overload for the same property.
-            val helpers = baseUiStateHelpers("DialogTrigger", """
-                external interface DialogTriggerProps: NativeButtonProps,
-                BaseUiButtonProps {
-                }
-                external interface DialogTriggerState {
-                val disabled: Boolean
-                val open: Boolean
-                }
-            """.trimIndent())
-            for (property in listOf("className", "style", "render")) {
-                assertContains(helpers, "fun DialogTriggerProps.$property(")
-            }
-            assertContains(helpers, "state: DialogTriggerState")
-            assertEquals("", baseUiStateHelpers("AlertDialogTrigger", body))
-            assertFailsWith<IllegalArgumentException> {
-                adaptBaseUiAlertDialogTrigger(definition.readText().replace("AlertDialogTriggerProps", "OtherAlertDialogTriggerProps"))
+            for (changed in listOf(
+                dialog.replace("'button'", "'a'"),
+                dialog.replace("payload?: Payload", "payload?: unknown"),
+                dialog.replace("id?: string", "payload?: Payload"),
+                dialog.replace("id?: string", "extra?: string"),
+            )) {
+                assertFailsWith<IllegalArgumentException> { adaptBaseUiAlertDialogTrigger(alert, changed) }
             }
         } finally {
             directory.deleteRecursively()

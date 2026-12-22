@@ -9,31 +9,31 @@ import web.cssom.ClassName
 import web.html.HTMLElement
 
 /**
- * The state-dependent arm of `DialogTriggerProps.className`, upstream
+ * The state-dependent arm of `DialogTriggerProps<Payload>.className`, upstream
  * `string | ((state: DialogTriggerState) => string | undefined)`.
  *
  * The prop itself is `Any?`: it is inherited through [BaseUiButtonProps] from a parent shared by every part that
  * renders this tag, which cannot name one part's state type. Assign a [ClassName] directly
  * when the class does not depend on state.
  */
-fun DialogTriggerProps.className(
+fun <Payload> DialogTriggerProps<Payload>.className(
     block: (state: DialogTriggerState) -> ClassName?,
 ) {
     className = block
 }
 
 /**
- * The state-dependent arm of `DialogTriggerProps.style`, upstream
+ * The state-dependent arm of `DialogTriggerProps<Payload>.style`, upstream
  * `CSSProperties | ((state: DialogTriggerState) => CSSProperties | undefined)`. See [DialogTriggerProps.className].
  */
-fun DialogTriggerProps.style(
+fun <Payload> DialogTriggerProps<Payload>.style(
     block: (state: DialogTriggerState) -> CSSProperties?,
 ) {
     style = block
 }
 
 /**
- * The callback arm of `DialogTriggerProps.render`, upstream
+ * The callback arm of `DialogTriggerProps<Payload>.render`, upstream
  * `ReactElement | ((props: HTMLProps, state: DialogTriggerState) => ReactElement)`.
  *
  * `props` are the ones Base UI expects on the element the callback returns; upstream types them as its
@@ -50,7 +50,7 @@ fun DialogTriggerProps.style(
  * wrappers' `jsx` reports "Both `children` source options used" and keeps the builder's, dropping the
  * ones that came in through `props`.
  */
-fun DialogTriggerProps.render(
+fun <Payload> DialogTriggerProps<Payload>.render(
     block: (props: HTMLAttributes<HTMLElement>, state: DialogTriggerState) -> ReactElement<*>,
 ) {
     render = block

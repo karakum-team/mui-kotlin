@@ -10,19 +10,19 @@ package baseui
 import kotlinx.js.JsPlainObject
 import web.dom.ElementId
 
-external interface DrawerTriggerProps :
+external interface DrawerTriggerProps<Payload> :
     NativeButtonProps,
     BaseUiButtonProps {
     /**
      * A handle to associate the trigger with a drawer.
      * Can be created with the Drawer.createHandle() method.
      */
-    var handle: Any? /* DrawerHandle<Payload> */
+    var handle: DrawerHandle<Payload>?
 
     /**
      * A payload to pass to the drawer when it is opened.
      */
-    var payload: Any? /* Payload */
+    var payload: Payload?
 
     /**
      * ID of the trigger. In addition to being forwarded to the rendered element,

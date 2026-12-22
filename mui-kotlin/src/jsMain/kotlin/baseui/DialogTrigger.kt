@@ -10,19 +10,19 @@ package baseui
 import kotlinx.js.JsPlainObject
 import web.dom.ElementId
 
-external interface DialogTriggerProps :
+external interface DialogTriggerProps<Payload> :
     NativeButtonProps,
     BaseUiButtonProps {
     /**
      * A handle to associate the trigger with a dialog.
      * Can be created with the Dialog.createHandle() method.
      */
-    var handle: Any? /* DialogHandle<Payload> */
+    var handle: DialogHandle<Payload>?
 
     /**
      * A payload to pass to the dialog when it is opened.
      */
-    var payload: Any? /* Payload */
+    var payload: Payload?
 
     /**
      * ID of the trigger. In addition to being forwarded to the rendered element,

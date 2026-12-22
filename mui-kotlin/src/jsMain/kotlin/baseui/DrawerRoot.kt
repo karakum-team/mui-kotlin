@@ -13,7 +13,7 @@ import react.PropsWithChildren
 import react.ReactNode
 import react.RefObject
 
-external interface DrawerRootProps : PropsWithChildren {
+external interface DrawerRootProps<Payload> : PropsWithChildren {
     /**
      * Whether the drawer is currently open.
      */
@@ -67,7 +67,7 @@ external interface DrawerRootProps : PropsWithChildren {
      * If specified, allows detached triggers to control the drawer's open state.
      * Can be created with the Drawer.createHandle() method.
      */
-    var handle: Any? /* DrawerHandle<Payload> */
+    var handle: DrawerHandle<Payload>?
 
     /**
      * ID of the trigger that the drawer is associated with.
@@ -85,7 +85,7 @@ external interface DrawerRootProps : PropsWithChildren {
     /**
      * The content of the drawer.
      */
-    override var children: ReactNode? /* React.ReactNode | PayloadChildRenderFunction<Payload> */
+    override var children: ReactNode?
 
     /**
      * The swipe direction used to dismiss the drawer.

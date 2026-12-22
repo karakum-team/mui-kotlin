@@ -9,31 +9,31 @@ import web.cssom.ClassName
 import web.html.HTMLElement
 
 /**
- * The state-dependent arm of `DrawerTriggerProps.className`, upstream
+ * The state-dependent arm of `DrawerTriggerProps<Payload>.className`, upstream
  * `string | ((state: DrawerTriggerState) => string | undefined)`.
  *
  * The prop itself is `Any?`: it is inherited through [BaseUiButtonProps] from a parent shared by every part that
  * renders this tag, which cannot name one part's state type. Assign a [ClassName] directly
  * when the class does not depend on state.
  */
-fun DrawerTriggerProps.className(
+fun <Payload> DrawerTriggerProps<Payload>.className(
     block: (state: DrawerTriggerState) -> ClassName?,
 ) {
     className = block
 }
 
 /**
- * The state-dependent arm of `DrawerTriggerProps.style`, upstream
+ * The state-dependent arm of `DrawerTriggerProps<Payload>.style`, upstream
  * `CSSProperties | ((state: DrawerTriggerState) => CSSProperties | undefined)`. See [DrawerTriggerProps.className].
  */
-fun DrawerTriggerProps.style(
+fun <Payload> DrawerTriggerProps<Payload>.style(
     block: (state: DrawerTriggerState) -> CSSProperties?,
 ) {
     style = block
 }
 
 /**
- * The callback arm of `DrawerTriggerProps.render`, upstream
+ * The callback arm of `DrawerTriggerProps<Payload>.render`, upstream
  * `ReactElement | ((props: HTMLProps, state: DrawerTriggerState) => ReactElement)`.
  *
  * `props` are the ones Base UI expects on the element the callback returns; upstream types them as its
@@ -50,7 +50,7 @@ fun DrawerTriggerProps.style(
  * wrappers' `jsx` reports "Both `children` source options used" and keeps the builder's, dropping the
  * ones that came in through `props`.
  */
-fun DrawerTriggerProps.render(
+fun <Payload> DrawerTriggerProps<Payload>.render(
     block: (props: HTMLAttributes<HTMLElement>, state: DrawerTriggerState) -> ReactElement<*>,
 ) {
     render = block

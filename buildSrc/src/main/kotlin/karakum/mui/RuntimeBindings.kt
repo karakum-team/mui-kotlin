@@ -117,7 +117,7 @@ internal fun runtimeDeclarations(text: String): List<RuntimeDeclaration> = RUNTI
 }.toList()
 
 private const val COMMENT_OR_STRING = """/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*""""
-private val NAMESPACE_TOKEN = Regex("""(?ms)$COMMENT_OR_STRING|[{}]|^[\t ]*(val|fun|class)[\t ]+""")
+private val NAMESPACE_TOKEN = Regex("""(?ms)$COMMENT_OR_STRING|[{}]|^[\t ]*(?:open[\t ]+)?(val|fun|class)[\t ]+""")
 
 // A nested class is a namespace export. Its instance members belong only to the class.
 private fun namespaceMembers(body: String): List<String> = buildList {

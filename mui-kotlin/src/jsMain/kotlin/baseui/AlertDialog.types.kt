@@ -2,6 +2,8 @@
 
 package baseui
 
+typealias AlertDialogHandle<Payload> = AlertDialog.Handle<Payload>
+
 typealias AlertDialogBackdropProps = DialogBackdropProps
 
 typealias AlertDialogBackdropState = DialogBackdropState

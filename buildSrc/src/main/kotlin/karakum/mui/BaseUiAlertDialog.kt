@@ -1,12 +1,27 @@
 package karakum.mui
 
+import java.io.File
+
+internal fun validateBaseUiAlertDialogPayload(root: File, trigger: File) {
+    root.requireBaseUiDeclarations(
+        "export declare function AlertDialogRoot<Payload>(props: AlertDialogRoot.Props<Payload>): React.JSX.Element;",
+        "export interface AlertDialogRootProps<Payload = unknown> extends Omit<DialogRoot.Props<Payload>, 'modal' | 'disablePointerDismissal' | 'onOpenChange' | 'actionsRef' | 'handle'> {",
+    )
+    trigger.requireBaseUiDeclarations(
+        "export declare const AlertDialogTrigger: AlertDialogTrigger;",
+        "export interface AlertDialogTrigger { <Payload>(componentProps: AlertDialogTriggerProps<Payload>): React.JSX.Element; }",
+        "export interface AlertDialogTriggerProps<Payload = unknown> extends Omit<DialogTriggerProps<Payload>, 'handle'> {",
+        "export interface AlertDialogTriggerState extends DialogTriggerState {}",
+    )
+}
+
 /**
  * AlertDialogRoot omits DialogRoot's dismissal policy and replaces three members. Inheriting the
  * generated DialogRootProps would restore the omitted policy. Copy its remaining upstream members
  * instead, keeping the adaptation local until the general utility-type work can model Omit.
  */
 internal fun adaptBaseUiAlertDialogRoot(content: String, dialogRoot: String): String {
-    val header = requireNotNull(ALERT_DIALOG_ROOT_HEADER.find(content)) {
+    val header = requireNotNull(ALERT_DIALOG_ROOT_HEADER.findAll(content).singleOrNull()) {
         "Unsupported AlertDialogRootProps declaration"
     }
     val omitted = header.groupValues[1].split('|').map { it.trim().removeSurrounding("'") }.toSet()
@@ -14,22 +29,43 @@ internal fun adaptBaseUiAlertDialogRoot(content: String, dialogRoot: String): St
         "Unexpected AlertDialogRootProps omitted members: $omitted"
     }
 
-    val parent = requireNotNull(DIALOG_ROOT_PROPS.find(dialogRoot)) { "Unsupported DialogRootProps declaration" }
-    val body = parent.groupValues[1]
-    val members = DIALOG_ROOT_MEMBER.findAll(body).toList()
-    require(DIALOG_ROOT_MEMBER.replace(body, "").isBlank()) { "Unsupported DialogRootProps member" }
-    val names = members.map { it.groupValues[1] }
-    require(names.distinct().size == names.size && names.containsAll(omitted)) {
-        "Missing or duplicate DialogRootProps members: $names"
+    val parent = requireNotNull(DIALOG_ROOT_PROPS.findAll(dialogRoot).singleOrNull()) {
+        "Unsupported DialogRootProps declaration"
     }
-    val inherited = members.filter { it.groupValues[1] !in omitted }.joinToString("") { it.value }
+    val inherited = inheritedDialogMembers("DialogRootProps", parent.groupValues[1], omitted)
     return content.replaceRange(header.range, "export interface AlertDialogRootProps<Payload = unknown> {\n$inherited")
 }
 
-/** The generated DialogTriggerProps has no Payload parameter; its existing state helpers apply. */
-internal fun adaptBaseUiAlertDialogTrigger(content: String): String {
-    val header = requireNotNull(ALERT_DIALOG_TRIGGER_HEADER.find(content)) { "Unsupported AlertDialogTriggerProps parent" }
-    return content.replaceRange(header.range, header.value.replace("DialogTriggerProps<Payload>", "DialogTriggerProps"))
+/** Copy the Omit remainder so a Dialog parent cannot widen AlertDialog's writable handle. */
+internal fun adaptBaseUiAlertDialogTrigger(content: String, dialogTrigger: String): String {
+    val header = requireNotNull(ALERT_DIALOG_TRIGGER_HEADER.findAll(content).singleOrNull()) {
+        "Unsupported AlertDialogTriggerProps parent"
+    }
+    val parent = requireNotNull(DIALOG_TRIGGER_PROPS.findAll(dialogTrigger).singleOrNull()) {
+        "Unsupported DialogTriggerProps declaration"
+    }
+    val body = parent.groupValues[2]
+    require(baseUiDeclarationTokens(body) == baseUiDeclarationTokens(DIALOG_TRIGGER_MEMBERS)) {
+        "Unsupported DialogTriggerProps members"
+    }
+    val ownBody = content.substring(header.range.last + 1).substringBefore("\n}")
+    require(baseUiDeclarationTokens(ownBody) == baseUiDeclarationTokens("handle?: AlertDialogHandle<Payload> | undefined;")) {
+        "Unsupported AlertDialogTriggerProps members"
+    }
+    val inherited = inheritedDialogMembers("DialogTriggerProps", body, setOf("handle"))
+    val replacement = "export interface AlertDialogTriggerProps<Payload = unknown> " +
+            "extends ${parent.groupValues[1]} {\n$inherited"
+    return content.replaceRange(header.range, replacement)
+}
+
+private fun inheritedDialogMembers(props: String, body: String, omitted: Set<String>): String {
+    val members = DIALOG_PROP_MEMBER.findAll(body).toList()
+    require(DIALOG_PROP_MEMBER.replace(body, "").isBlank()) { "Unsupported $props member" }
+    val names = members.map { it.groupValues[1] }
+    require(names.distinct().size == names.size && names.containsAll(omitted)) {
+        "Missing or duplicate $props members: $names"
+    }
+    return members.filter { it.groupValues[1] !in omitted }.joinToString("") { it.value }
 }
 
 /** Keep the public shared-part aliases and root actions alias, without duplicating Dialog types. */
@@ -68,16 +104,25 @@ private val ALERT_DIALOG_ROOT_HEADER = Regex(
     RegexOption.MULTILINE,
 )
 private val ALERT_DIALOG_TRIGGER_HEADER = Regex(
-    """^export interface AlertDialogTriggerProps<Payload = unknown> extends Omit<DialogTriggerProps<Payload>, 'handle'> \{""",
+    """^export interface AlertDialogTriggerProps<Payload = unknown> extends Omit<DialogTriggerProps<Payload>, 'handle'> \{\n""",
     RegexOption.MULTILINE,
 )
+private val DIALOG_TRIGGER_PROPS = Regex(
+    """^export interface DialogTriggerProps<Payload = unknown> extends (NativeButtonProps, BaseUIComponentProps<'button', DialogTriggerState>) \{\n([\s\S]*?)^}""",
+    RegexOption.MULTILINE,
+)
+private const val DIALOG_TRIGGER_MEMBERS = """
+handle?: DialogHandle<Payload> | undefined;
+payload?: Payload | undefined;
+id?: string | undefined;
+"""
 private val DIALOG_ROOT_PROPS = Regex(
     """^export interface DialogRootProps<Payload = unknown> \{\n([\s\S]*?)^}""",
     RegexOption.MULTILINE,
 )
-// Every current root member occupies one line, preceded by an optional JSDoc block. Refuse an
+// Every current props member occupies one line, preceded by an optional JSDoc block. Refuse an
 // unfamiliar member shape rather than silently losing it while selecting the Omit remainder.
-private val DIALOG_ROOT_MEMBER = Regex(
+private val DIALOG_PROP_MEMBER = Regex(
     """^(?:  /\*\*(?:(?!\*/)[\s\S])*\*/\n)?  (\w+)\??: [^\n]+;\n?""",
     RegexOption.MULTILINE,
 )
