@@ -3,6 +3,9 @@ package playground.samples.baseui
 import baseui.*
 import emotion.react.Global
 import emotion.react.styles
+import js.intl.Sensitivity
+import js.intl.accent
+import js.intl.base
 import js.objects.unsafeJso
 import playground.shell.*
 import playground.shell.Ref
@@ -20,6 +23,9 @@ import web.dom.document
 import web.html.*
 
 private data class MenuTrack(val triggerId: String, val title: String)
+private data class MenuSong(val title: String)
+
+private val menuSongs = listOf(MenuSong("Café"), MenuSong("Morning Café"))
 
 private val menuTracks = listOf(
     MenuTrack("menu-track-dawn", "Dawn"),
@@ -44,6 +50,7 @@ val MenuSample: Sample = Sample(
         "inferred div onClick events on Item/CheckboxItem/RadioItem/SubmenuTrigger",
         "preventBaseUIHandler/baseUIHandlerPrevented",
         "anchor positioning (side/align/offsets/collisionPadding)",
+        "Menu.useFilter / MenuFilter / MenuFilterOptions, typed matching and provider substring/prefix modes",
         "Menu.Handle / createHandle / open / close / isOpen, detached triggers and typed payload children",
     ),
     fileName = "MenuSample.kt",
@@ -58,6 +65,7 @@ val MenuSample: Sample = Sample(
     notes = "All 25 Menu components run here, including the state-based `className`, `style` and `render` helpers. " +
             "Open Song with and without the offset and compare its left edge with the popup. " +
             "The positioner reports its side and alignment, and Share opens a submenu. " +
+            "Search for cafe to compare substring and prefix matching, including accented labels. " +
             "Shift-click Shuffle to prevent the toggle, then click normally to toggle it. " +
             "Switch between Dawn, Dusk and Playlist to see the active payload change or clear. " +
             "Open Dusk by ID, then queue it to close the shared menu through its handle.",
@@ -69,7 +77,16 @@ val MenuSample: Sample = Sample(
         var clickTarget by useState("-")
         var shuffleClickPrevented by useState(false)
         var useAlignOffset by useState(true)
+        var prefixFilter by useState(false)
+        var filterQuery by useState("")
         val menuAlignOffset = if (useAlignOffset) -4 else 0
+        val matcher: MenuFilter = Menu.useFilter(
+            MenuFilterOptions(locale = "en", sensitivity = Sensitivity.base, ignorePunctuation = true),
+        )
+        val defaultMatcher = Menu.useFilter()
+        val swedishMatcher = Menu.useFilter(MenuFilterOptions(locale = "sv", sensitivity = Sensitivity.base))
+        val accentMatcher = Menu.useFilter(MenuFilterOptions(locale = "en", sensitivity = Sensitivity.accent))
+        val song = menuSongs.first()
         val (trackMenu) = useState { Menu.createHandle<MenuTrack>() }
         val (handleChecks) = useState {
             val direct: MenuHandle<MenuTrack> = Menu.Handle()
@@ -173,6 +190,40 @@ val MenuSample: Sample = Sample(
             className = ClassName("bui-status")
         }
 
+        CheckList {
+            id = "menu-filter-checks"
+            checks = listOf(
+                Check("Menu.useFilter accepts omitted options", defaultMatcher.contains("Playlist", "list")),
+                Check("Typed objects use a string converter", matcher.contains(song, "afe", MenuSong::title)),
+                Check("contains matches inside labels", matcher.contains("Morning Café", "cafe")),
+                Check(
+                    "startsWith matches only prefixes",
+                    matcher.startsWith(song, "cafe") { it.title } && !matcher.startsWith("Morning Café", "cafe"),
+                ),
+                Check("endsWith infers an independent item type", matcher.endsWith(42, "2") { it.toString() }),
+                Check(
+                    "Empty queries match",
+                    matcher.contains(song, "", MenuSong::title) &&
+                            matcher.startsWith("Song", "") && matcher.endsWith(42, "") { it.toString() },
+                ),
+                Check("Matchers preserve query whitespace", !matcher.contains(song, " cafe ", MenuSong::title)),
+                Check(
+                    "Locale selects English and Swedish collation",
+                    matcher.startsWith("Åland", "a") && !swedishMatcher.startsWith("Åland", "a"),
+                ),
+                Check("Accent sensitivity is configurable", !accentMatcher.startsWith(song, "cafe", MenuSong::title)),
+            )
+        }
+
+        StatusLine {
+            id = "menu-filter-status"
+            fields = listOf(
+                "mode" to if (prefixFilter) "prefix" else "substring",
+                "query" to filterQuery,
+                "locale" to "en",
+            )
+        }
+
         div {
             label {
                 input {
@@ -185,7 +236,24 @@ val MenuSample: Sample = Sample(
             }
         }
 
+        div {
+            label {
+                input {
+                    id = ElementId("menu-filter-prefix")
+                    type = InputType.checkbox
+                    checked = prefixFilter
+                    onChange = { prefixFilter = it.currentTarget.checked }
+                }
+                +"Match only the start of labels"
+            }
+        }
+
         Menu.FilterProvider {
+            locale = "en"
+            value = filterQuery
+            onValueChange = { value, _ -> filterQuery = value }
+            // Omit filter for the provider's default substring search.
+            if (prefixFilter) filter = matcher::startsWith
             Menu.Root {
                 // Same as the default, and the only place in the repo where a generated seskar union is assigned
             // to a prop that gap 5 widened to `Any?` — proving those unions are still usable.
@@ -298,6 +366,18 @@ val MenuSample: Sample = Sample(
                                         +"Add to Library"
                                     }
 
+                                    for (item in menuSongs) {
+                                        Menu.Item {
+                                            key = Key(item.title)
+                                            className { state ->
+                                                if (state.highlighted) ClassName("bui-item bui-item--highlighted")
+                                                else ClassName("bui-item")
+                                            }
+                                            onClick = { event -> recordClick(item.title, event.currentTarget) }
+                                            +item.title
+                                        }
+                                    }
+
                             // `render` with the props applied. No children in this builder: `+props` already
                             // carries them, which is what the helper's KDoc warns about.
                             Menu.Item {
@@ -323,7 +403,7 @@ val MenuSample: Sample = Sample(
 
                             // `render` swapping the element with the props applied: the separator keeps its
                             // `role="separator"` and `aria-orientation`.
-                            Menu.Separator {
+                            if (filterQuery.isBlank()) Menu.Separator {
                                 orientation = Orientation.horizontal
                                 render { props, _ -> hr.create { +props } }
                             }
@@ -358,7 +438,7 @@ val MenuSample: Sample = Sample(
                             // The same shape with the props dropped — no role, no aria-orientation, nothing
                             // but the class the callback set. This is the caveat in the helper's KDoc,
                             // rendered.
-                            Menu.Separator {
+                            if (filterQuery.isBlank()) Menu.Separator {
                                 render { _, _ -> hr.create { className = ClassName("bui-sep-unmerged") } }
                             }
 

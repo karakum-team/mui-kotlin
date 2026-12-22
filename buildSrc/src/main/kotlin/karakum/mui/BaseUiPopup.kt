@@ -47,7 +47,10 @@ internal fun baseUiPopupDeclarations(
         val namespace = BASE_UI_POPUPS.getValue(module.id)
         require(module.namespace == namespace) { "Expected the $namespace namespace" }
         validatePopupParts(module, namespace, typesDir.resolve(module.id))
-        "$namespace.types" to "typealias ${namespace}Handle<Payload> = $namespace.Handle<Payload>"
+        "$namespace.types" to listOfNotNull(
+            "typealias ${namespace}Handle<Payload> = $namespace.Handle<Payload>",
+            if (module.id == "menu") baseUiMenuFilterTypeAliases() else null,
+        ).joinToString("\n\n")
     }
 }
 

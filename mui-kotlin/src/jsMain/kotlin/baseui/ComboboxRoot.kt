@@ -175,25 +175,8 @@ external interface CreateComboboxItemsOptions<Item : Any, Value : Any> {
     val getLabel: (item: Item) -> String
 }
 
-/** Locale-aware matching shared by Combobox and future Menu and Autocomplete hooks. */
-external interface BaseUiFilter {
-    fun <Item> contains(item: Item, query: String, itemToString: ((item: Item) -> String)? = definedExternally): Boolean
-    fun <Item> startsWith(
-        item: Item,
-        query: String,
-        itemToString: ((item: Item) -> String)? = definedExternally,
-    ): Boolean
-
-    fun <Item> endsWith(item: Item, query: String, itemToString: ((item: Item) -> String)? = definedExternally): Boolean
-}
-
 /** Public Combobox name for the shared locale-aware matching contract. */
 typealias ComboboxFilter = BaseUiFilter
-
-@JsPlainObject
-external interface BaseUiFilterOptions : js.intl.CollatorOptions {
-    val locale: Any? /* Intl.LocalesArgument */
-}
 
 @JsPlainObject
 external interface ComboboxFilterOptions : BaseUiFilterOptions {

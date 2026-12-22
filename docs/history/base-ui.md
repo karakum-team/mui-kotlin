@@ -2824,4 +2824,168 @@ into the popup. After reload, DevTools `click` on each same opener and
 the warning. The aggregate run with DevTools clicks and keyboard input also
 had no such warning. No browser errors occurred.
 
-Independent read-only review found no issues. Human review and commit are pending.
+Independent read-only review found no issues. BUI-055 through BUI-057 were
+committed together in `d12ce059`.
+
+## BUI-058 — Menu filter API study (2026-12-22)
+
+Studied `d12ce059` with installed `@base-ui/react@1.9.0`. The user approved
+[variant B](../plans/base-ui.md#menu-filter-api-study) with a shared generator
+for [BUI-059](#bui-059--menu-filter-api-2026-12-22). Only the plan and history
+changed during the study. All prototypes ran outside the working tree.
+
+**Upstream and existing API.** `menu/index.parts.d.ts` exports
+`getFilter as useFilter` from `../internals/filter.js`. In `menu/index.d.ts`,
+`Filter` and `GetFilterParameters` have public type aliases `MenuFilter` and
+`MenuFilterOptions`. An ESM check found 28 Menu members and confirmed that
+`Menu.useFilter === Autocomplete.useFilter`. Both resolve to the same cached
+factory. Combobox wraps it with selection logic for `contains`, using
+`multiple` and `value`. Menu has no `useFilteredItems` export.
+
+The factory defaults to search usage, base sensitivity and ignored punctuation.
+The three methods compare fixed-length slices with `Intl.Collator`. They
+accept an empty query and leave whitespace intact. The provider trims the query
+and skips matching for an empty query. Its existing
+[`filter` property](../../mui-kotlin/src/jsMain/kotlin/baseui/MenuFilterProviderOptions.kt)
+receives the item's label or rendered text and the query. Its `locale`
+configures the default matcher. Supply a custom matcher's locale at creation.
+
+**Options**
+
+- A. Expose `Menu.useFilter` directly with `BaseUiFilterOptions` and
+  `BaseUiFilter`. This works but omits both upstream Menu type names.
+- B (recommended). Follow [Autocomplete](../../mui-kotlin/src/jsMain/kotlin/baseui/AutocompleteRoot.kt)
+  with two aliases and one method on the existing [Menu](../../mui-kotlin/src/jsMain/kotlin/baseui/Menu.kt)
+  object. Each method on [BaseUiFilter](../../mui-kotlin/src/jsMain/kotlin/baseui/ComboboxRoot.kt)
+  takes an independent, unbounded `Item`, a `String` query and an optional
+  `(Item) -> String` converter. Keep the existing provider and payload types.
+  The options factory excludes `value` and `multiple`. A prebuilt
+  `ComboboxFilterOptions` is a valid subtype, although Menu applies no selection
+  logic. Prefer the shared options when using the same configuration across menus.
+- C. Derive distinct Menu interfaces from the shared contracts. A derived
+  `@JsPlainObject` options interface supports named arguments. It rejects
+  prebuilt Combobox options and also rejects the identical shared and
+  Autocomplete options. Upstream has no distinct Menu brand to preserve.
+
+**Wrappers.** Checked [JetBrains/kotlin-wrappers at `21007fa3fc`](https://github.com/JetBrains/kotlin-wrappers/commit/21007fa3fc6f5d575047dc5f7cb3d902f20bc122).
+[ScrollToIndexOptions](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-tanstack-virtual-core/src/webMain/generated/tanstack/virtual/core/ScrollToIndexOptions.kt)
+and [ScrollToOffsetOptions](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-tanstack-virtual-core/src/webMain/generated/tanstack/virtual/core/ScrollToOffsetOptions.kt)
+alias one plain options interface. [Summary.write](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-actions-core/src/webMain/generated/actions/core/Summary.kt)
+uses a non-null options parameter with `definedExternally`.
+[CollatorOptions](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-js/src/webMain/generated/js/intl/CollatorOptions.kt)
+already types sensitivity and punctuation.
+[Collator](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-js/src/webMain/generated/js/intl/Collator.kt)
+overloads its locale argument for strings and read-only arrays. There is no
+equivalent shared `Intl.LocalesArgument` property type. Retain the existing
+`val locale: Any?` limitation on `BaseUiFilterOptions` for this change.
+
+**Generator boundary.** [BaseUi.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUi.kt)
+filters internal paths before namespace diagnostics. Validate the Menu binding
+by source, declared name and alias on the original exports. Only the public
+namespace is imported at runtime. Compose the method with the popup members
+and append the aliases to the existing `Menu.types` output. In
+[Generator.kt](../../buildSrc/src/main/kotlin/karakum/mui/Generator.kt),
+exclude the internal contract from ordinary part conversion. Extract the
+shared declarations from the Combobox root template and consolidate the two
+existing validators so Menu can use them independently. Keep the shared options
+as a plain object and the method-bearing result as an external interface.
+
+**Prototype verification.** A separate Kotlin/JS 2.4.21 consumer with
+wrappers 2026.11.4 compiled the proposed namespace and the plan example across
+a KLIB boundary. It accepted omitted options, named options, shared aliases,
+mixed item types, lambdas, property references and bound two-argument predicates.
+All 24 invalid uses failed compilation, including null options, generic factory
+calls, invalid option names, converters, queries and provider assignments.
+The derived options experiment rejected all three prebuilt alternatives.
+
+**Chrome DevTools MCP.** The linked prototype passed 9/9 checks including
+English and Swedish matching of `Åland`, accent sensitivity, typed object
+conversion, empty queries and whitespace. A padded `cafe` matched only `Café`
+with `filter = matcher::startsWith` and also `Morning Café` with `filter`
+omitted. A label matched independently of the visible text. An unmatched
+query showed the empty state, Clear restored all items and Escape returned
+focus. Explicit `filter = null` kept all three items for the unmatched query.
+
+**Unchanged baseline.** After npm installation, 172 generator tests, 21
+verifier tests, both Kotlin/JS compilations, clean build, development sync
+and 11,220 runtime bindings passed. All 1,385 generated files matched the
+working tree byte-for-byte. Through Chrome DevTools MCP, `#/baseui/menu`
+mounted once and passed 2/2. On both routes a padded `LIBRARY` found Add to
+Library. An unmatched query showed the empty state. Clear was invoked via
+its DOM button because it is hidden from the accessibility tree. Escape
+restored focus. At `#/all` the Dusk opener also worked. All 69 distinct
+samples mounted and the console and summary agreed at 391/391 before and
+after interaction. The existing Slider warning and two form field issues
+remained. No browser errors occurred. Implementation checks follow in BUI-059.
+
+## BUI-059 — Menu filter API (2026-12-22)
+
+Implemented [variant B](../plans/base-ui.md#menu-filter-api-study) on
+`d12ce059` with `@base-ui/react@1.9.0`. The public
+[Menu](../../mui-kotlin/src/jsMain/kotlin/baseui/Menu.kt) namespace retains
+its 25 components, `Handle` and `createHandle`. It gains `useFilter` with
+optional, non-null options. The [type aliases](../../mui-kotlin/src/jsMain/kotlin/baseui/Menu.types.kt)
+keep the two upstream filter names alongside `MenuHandle`.
+
+[BaseUiMenu.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiMenu.kt)
+checks the value and type re-exports before the generator discards missing
+files or deduplicates members. The [shared generator](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiFilter.kt)
+validates the internal contract and emits
+[BaseUiFilter and BaseUiFilterOptions](../../mui-kotlin/src/jsMain/kotlin/baseui/BaseUiFilter.kt)
+once when any of Menu, Autocomplete or Combobox is enabled. Combobox retains
+its selection options. The shared declarations moved out of its root file
+without changing their Kotlin package or signatures.
+
+The [Menu sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt)
+keeps the provider's default substring search and offers prefix matching
+through `matcher::startsWith`. Both modes use English collation. The sample
+shows the controlled query and exercises all three methods with strings,
+numbers and typed songs. The first browser run showed two stray separators
+below the matches. Both separators now render only while the query is blank.
+
+**Build and output.** The library and playground compiled, development sync
+and the clean production build passed, and all 182 generator tests and 21
+runtime verifier tests passed. Regression tests cover all seven non-empty
+combinations of filter consumers, changes to the factory, options and matcher
+signatures, and missing, redirected, renamed or duplicate Menu re-exports.
+The runtime check matched all 28 public Menu keys. Across 11,220 bindings,
+only the requested Menu member list changed. All resolved imports stayed
+identical. Four generated files changed, including the new shared file.
+The 1,386-file clean output matched the candidate byte-for-byte. The sorted
+JSON manifest of relative paths and SHA-256 hashes had SHA-256
+`20b67813fb81af6e1f7cbaa9cde6bfa7506a0a11c6d35b513ef8397883faa69f`.
+
+**Consumer.** A separate Kotlin/JS 2.4.21 consumer with wrappers 2026.11.4
+compiled the plan example against the generated library. It linked and ran
+all three method references as two-argument predicates, typed converters,
+locale and accent checks, and shared options and result aliases. The compiler
+rejected all 28 invalid examples, including mismatched callbacks, Combobox
+selection arguments on the Menu options factory and a payload handle passed
+as filter options.
+
+**Chrome DevTools MCP.** Each standalone route mounted once.
+
+- `#/baseui/menu` passed 9/9 filter and 2/2 handle checks. A padded `cafe`
+  matched Café and Morning Café. A missing term showed the empty state.
+  Neither result included stray separators. Clear passed a hit test and
+  was activated through its DOM button because Base UI sets `aria-hidden`.
+  It restored all 11 items, both separators and input focus. Escape focused
+  Song. With prefix matching, a padded `CAFE` matched only Café. ArrowDown
+  highlighted it and Enter selected it, cleared the query and focused Song.
+  The popup's left offset measured −4 px and 0 px with the shift enabled
+  and disabled. Opening Dusk by ID and queuing it closed the menu through
+  the handle and restored focus to the opener.
+- `#/baseui/base-autocomplete` passed 12/12 and `#/baseui/combobox` passed
+  11/11, including their existing object matching checks.
+- `#/all` mounted 69 distinct samples. The settled console and `#all-summary`
+  agreed at 400/400 before and after testing both filter modes, empty results,
+  Clear and Escape. Dawn opened with the correct payload and regained focus
+  on Escape.
+
+One reload with caching disabled reported a 404 for `/favicon.ico`, confirmed
+in the network log. Normal Menu reload and aggregate verification recorded
+no browser errors. The existing Slider warning and two form field issues
+remained on the aggregate route.
+
+Independent read-only review found no issues, including a second review
+after the separator fix. Human review and commit are pending.

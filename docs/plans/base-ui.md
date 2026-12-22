@@ -9,18 +9,16 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 **All 43 runtime modules** of `@base-ui/react` 1.9.0 have generated imports and
 41 registered samples. Radio and Toggle each share a sample with their group.
 [BUI-044](../history/base-ui.md#bui-044--mergeprops-2026-12-16) completes module
-integration. Group 4 still has open type and export gaps, including `Menu.useFilter`,
-Accordion value arrays and Toast promise and custom data typing.
+integration. Group 4 still has open type gaps, including Accordion value arrays
+and Toast promise and custom data typing.
 
-1. **[Dialog family variant B](#dialog-family-api-study)** completes the seven
-   `Handle` / `createHandle` pairs. Check the working tree and commit history for
-   human acceptance of [BUI-055](../history/base-ui.md#bui-055--dialog-payload-api-2026-12-22),
-   [BUI-056](../history/base-ui.md#bui-056--alertdialog-payload-api-2026-12-22) and
-   [BUI-057](../history/base-ui.md#bui-057--drawer-payload-api-2026-12-22).
-2. **Suggested next study — `Menu.useFilter` and its public types.** Inspect the
-   [omitted re-export](#deliberately-not-generated) and compare it with the existing
-   Menu filter components before proposing an API for approval. Continue using
-   Chrome DevTools MCP for browser verification.
+1. **[Menu filtering](#menu-filter-api-study)** completes the 28 public Menu
+   values. Check the working tree and commit history for human acceptance of
+   [BUI-059](../history/base-ui.md#bui-059--menu-filter-api-2026-12-22).
+2. **Suggested next study — Accordion value arrays** (gap 4). Compare the
+   existing Accordion sample and generated props with the pinned declarations,
+   including the utility types in gap 19. Agree on the Kotlin API before
+   implementation. Continue using Chrome DevTools MCP for browser verification.
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -94,6 +92,10 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   uses the same callback types and its own handle for detached links.
 - **Committed in `d852c1c8`:** [Popover (BUI-053)](../history/base-ui.md#bui-053--popover-payload-api-2026-12-22)
   adds typed handles and payload children and stabilizes popup positioning in the playground.
+- **Committed in `d12ce059`** — [Dialog](../history/base-ui.md#bui-055--dialog-payload-api-2026-12-22),
+  [AlertDialog](../history/base-ui.md#bui-056--alertdialog-payload-api-2026-12-22) and
+  [Drawer](../history/base-ui.md#bui-057--drawer-payload-api-2026-12-22)
+  complete the seven `Handle` / `createHandle` pairs.
 
 ### Module coverage
 
@@ -124,7 +126,7 @@ enabled modules.
 
 | Module                     | Generated runtime API                                                                      | Playground sample                                                                                                     | Route                         |
 |----------------------------|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|-------------------------------|
-| `menu`                     | 25 components, `Handle` and `createHandle`. Missing `useFilter`                            | [MenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt)                           | `#/baseui/menu`               |
+| `menu`                     | 25 components, `Handle`, `createHandle` and `useFilter`                                       | [MenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt)                           | `#/baseui/menu`               |
 | `slider`                   | 7 components                                                                               | [SliderSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SliderSample.kt)                       | `#/baseui/slider`             |
 | `field`                    | 7 components                                                                               | [FieldSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FieldSample.kt)                         | `#/baseui/field`              |
 | `fieldset`                 | 2 components: Root / Legend                                                                | [FieldsetSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/FieldsetSample.kt)                   | `#/baseui/fieldset`           |
@@ -818,11 +820,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
   It emits each class and factory through its public namespace.
 - Callable interfaces (`export interface MenuTrigger { <Payload>(props): JSX.Element }`) are dropped:
   they type the component value, which the namespace object expresses as `FC<…Props>` instead.
-- **Unreported omission in 1.9.0.** Menu re-exports `getFilter as useFilter` from
-  `../internals/filter.js`. For namespaces, `parseBaseUiParts` excludes that path before diagnostics.
-  The Kotlin API lacks `Menu.useFilter` and the public `MenuFilter` and `MenuFilterOptions` types.
-  Kotlin already exposes the five filter components and `MenuFilterProviderOptions.filter`.
-  Track the missing export with the Group 4 namespace functions below.
+- `internals/filter.d.ts` supplies the shared filter contract. The public
+  [Menu filter API](#menu-filter-api-study) exposes `Menu.useFilter` through
+  `@base-ui/react/menu`. The internal `getFilter` has no separate runtime import.
 
 ## Execution order by predictability
 
@@ -830,7 +830,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 
 Groups 1–3 are complete. The approved Group 4 scope covers Select, Combobox, Autocomplete,
 Form with the related Field properties, useRender, mergeProps and payload typing for Menu, Tooltip,
-Preview Card, Popover, Dialog, AlertDialog and Drawer.
+Preview Card, Popover, Dialog, AlertDialog and Drawer. It also covers `Menu.useFilter`
+and the filter generator shared with Autocomplete and Combobox.
 Agree on the remaining API designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
@@ -1023,9 +1024,10 @@ The following changes also affect integrated modules.
 - [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent
   conversion of callback parameters/return types (gap 14). This includes indexed accesses whose
   parent member type also requires generic, union or utility-type resolution.
+- [x] **[Menu filter API](#menu-filter-api-study).** BUI-059 adds the missing namespace
+  function and two public type aliases alongside the existing filtering components.
 - [ ] **Namespace functions and imperative exports.** Cover the remaining generic hooks and
-  factories and Toast update/promise/options typing (gap 20). Include
-  `Menu.useFilter` and its public types in the filter design. Check for public re-exports
+  factories and Toast update/promise/options typing (gap 20). Check for public re-exports
   skipped before diagnostics without exposing unrelated internal declarations.
 - [ ] Replace blanket override suppressions with correct declarations (gap 12), and investigate
   the Kotlin callback-name warning (gap 15). The latter is low-impact polish, not a rendering
@@ -1122,12 +1124,58 @@ Menu.Root<MenuRootProps<Row>> {
 properties allowed by upstream and its own overrides. It keeps ordinary node
 children, its own change callback and a single `closeParentOnEsc`. It no longer
 extends `MenuRootProps` or accepts `handle`, `triggerId`, `defaultTriggerId` or
-`modal`. The namespace verifier checks 25 component values and the class and
-factory through `@base-ui/react/menu`. `Menu.useFilter` remains a separate task.
+`modal`. The namespace verifier checks 25 component values, the handle class,
+the factory and [`useFilter`](#menu-filter-api-study) through `@base-ui/react/menu`.
 
 Tooltip, Preview Card and Popover have the same imperative signatures. Dialog
 takes a nullable trigger ID and adds `openWithPayload`. AlertDialog and Drawer
 extend Dialog's handle with separate brands.
+
+#### Menu filter API study
+
+[BUI-059](../history/base-ui.md#bui-059--menu-filter-api-2026-12-22) implements
+**variant B** from [BUI-058](../history/base-ui.md#bui-058--menu-filter-api-study-2026-12-22).
+
+```kotlin
+// In the existing @JsModule("@base-ui/react/menu") namespace
+external object Menu {
+    fun useFilter(options: MenuFilterOptions = definedExternally): MenuFilter
+}
+
+// Alongside MenuHandle in Menu.types.kt
+typealias MenuFilter = BaseUiFilter
+typealias MenuFilterOptions = BaseUiFilterOptions
+```
+
+Like `Autocomplete.useFilter`, the factory can be called without options.
+Each of `contains`, `startsWith` and `endsWith` infers its own item type.
+The existing provider accepts a two-string predicate. A bound reference
+adapts the optional third argument to that signature.
+
+```kotlin
+// Inside a function component with js.intl.Sensitivity and js.intl.base imported
+data class Song(val title: String)
+val song = Song("Café")
+val matcher = Menu.useFilter(MenuFilterOptions(locale = "en", sensitivity = Sensitivity.base))
+val matches = matcher.contains(song, "afe") { it.title }
+
+Menu.FilterProvider {
+    filter = matcher::startsWith
+    Menu.Root { /* trigger, popup, input and list */ }
+}
+```
+
+Omit `filter` for the provider's locale-aware substring search. An explicit
+`filter = null` leaves filtering to the caller. The provider trims the query
+and uses each item's label or rendered text. Pass custom objects directly to
+the matcher with an optional converter. Neither `Item` nor the options depend
+on the root's `Payload`. The existing `locale: Any? /* Intl.LocalesArgument */`
+limitation stays shared with Autocomplete and Combobox.
+
+The options factory accepts the same arguments as `AutocompleteFilterOptions`.
+A prebuilt `ComboboxFilterOptions` is also assignable through its shared
+parent. Only `Combobox.useFilter` handles the selection fields `multiple`
+and `value`. Use the shared options for configuration across components.
 
 #### Tooltip payload API
 
@@ -1588,7 +1636,7 @@ Combobox.MultipleRoot<City, String, _> {
   `createItems<City, Region>(options = options)` so JS receives `undefined` for the data.
   Use unique keys. An array-valued `items` field marks a group at runtime.
 - `ComboboxFilter` aliases `BaseUiFilter`. Its generic `contains`, `startsWith` and `endsWith`
-  methods and collator options are shared with Autocomplete and can support Menu.
+  methods and collator options are shared with Autocomplete and [Menu](#menu-filter-api-study).
   Combobox's `useFilter` adds `multiple` and
   upstream `value?: any`. `useFilteredItems<T>()` returns a read-only view of the current
   top-level rows. The caller chooses `T` (source item or group). List renderers receive

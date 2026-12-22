@@ -82,6 +82,7 @@ class BaseUiAutocompleteRootTest {
             "FilterOptions" to "BaseUiFilterOptions",
         ))
             assertContains(declarations, "typealias Autocomplete$name = $target")
+        assertFalse("external interface BaseUiFilter" in declarations)
         val change = declarations.substringAfter("external interface AutocompleteRootChangeEventDetails {").substringBefore("\n}")
         for (member in listOf(
             "var reason: AutocompleteRootChangeEventReason", "var event: web.events.Event", "var isCanceled: Boolean",
@@ -185,20 +186,17 @@ class BaseUiAutocompleteRootTest {
         assertContains(functions, "fun <T : Any> useFilteredItems(): js.array.ReadonlyArray<T>")
         assertFalse("ComboboxFilterOptions" in functions)
         assertFalse("createItems" in functions)
-        validateBaseUiAutocompleteFunctions(filter, filteredItems, filterContract)
+        validateBaseUiAutocompleteFunctions(filter, filteredItems)
         val changes = listOf(
             Triple(0, "typeof getFilter", "typeof useComboboxFilter"),
             Triple(1, "T[]", "(T | null)[]"),
-            Triple(2, "extends Intl.CollatorOptions", "extends Intl.NumberFormatOptions"),
-            Triple(2, "itemToString?:", "itemToString:"),
-            Triple(2, "locale?: Intl.LocalesArgument | undefined;", "locale?: Intl.LocalesArgument | undefined; multiple?: boolean;"),
         )
         for ((index, old, replacement) in changes) {
-            val sources = mutableListOf(filter, filteredItems, filterContract)
+            val sources = mutableListOf(filter, filteredItems)
             require(old in sources[index])
             sources[index] = sources[index].replace(old, replacement)
             assertFailsWith<IllegalArgumentException>(replacement) {
-                validateBaseUiAutocompleteFunctions(sources[0], sources[1], sources[2])
+                validateBaseUiAutocompleteFunctions(sources[0], sources[1])
             }
         }
     }
@@ -335,14 +333,5 @@ class BaseUiAutocompleteRootTest {
             export declare function useComboboxFilter(options?: UseComboboxFilterOptions): Filter;
         """.trimIndent()
         val filteredItems = "export declare function useFilteredItems<T>(): T[];"
-        val filterContract = """
-            export declare function getFilter(options?: GetFilterParameters): Filter;
-            export interface GetFilterParameters extends Intl.CollatorOptions { locale?: Intl.LocalesArgument | undefined; }
-            export interface Filter {
-              contains: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;
-              startsWith: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;
-              endsWith: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;
-            }
-        """.trimIndent()
     }
 }

@@ -236,16 +236,7 @@ fun <T : Any> useFilteredItems(): js.array.ReadonlyArray<T>
 """.trimIndent()
 
 /** Fail closed when the shared hook changes; Autocomplete uses the core filter without selection options. */
-internal fun validateBaseUiAutocompleteFunctions(filter: String, filteredItems: String, filterContract: String) {
+internal fun validateBaseUiAutocompleteFunctions(filter: String, filteredItems: String) {
     requireComboboxDeclaration(filter, "export declare const useCoreFilter: typeof getFilter;")
     requireComboboxDeclaration(filteredItems, "export declare function useFilteredItems<T>(): T[];")
-    requireComboboxDeclaration(filterContract, "export declare function getFilter(options?: GetFilterParameters): Filter;")
-    requireComboboxMembers(
-        filterContract,
-        "export interface GetFilterParameters extends Intl.CollatorOptions {",
-        listOf("locale?: Intl.LocalesArgument | undefined"),
-    )
-    requireComboboxMembers(filterContract, "export interface Filter {", listOf("contains", "startsWith", "endsWith").map {
-        "$it: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean"
-    })
 }

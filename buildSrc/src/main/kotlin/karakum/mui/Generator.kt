@@ -1870,6 +1870,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         ?.mapTo(mutableSetOf()) { it.file }.orEmpty()
     val menuSubmenuRoot = menu?.parts?.singleOrNull { it.declaredName == "MenuSubmenuRoot" }?.file
     val popupTypes = baseUiPopupDeclarations(modules, typesDir)
+    val filterTypes = baseUiFilterDeclarations(modules, typesDir)
+    val filterContract = typesDir.resolve("internals/filter.d.ts").normalize()
     val popupHandleFiles = modules.filter { it.id in BASE_UI_POPUPS }
         .mapTo(mutableSetOf()) { module -> module.parts.single { it.alias == "Handle" }.file }
     val form = modules.singleOrNull { it.id == "form" }?.parts?.single { it.declaredName == "Form" }?.file
@@ -1909,7 +1911,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         // The following declarations have dedicated, validated contracts.
         .filterNot {
             it in popupHandleFiles || it in comboboxManualFiles || it in autocompleteManualFiles ||
-                    it == form || it == useRender || it == mergeProps
+                    it == filterContract || it == form || it == useRender || it == mergeProps
         }
         // A part file can be referenced more than once: `store/MenuHandle.d.ts` backs both `Handle` and
         // `createHandle`, and shared parts (`../separator/Separator.d.ts`) are re-exported by several
@@ -2066,7 +2068,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         "TransitionStatus" to BASE_UI_TRANSITION_STATUS,
         "BaseUIMouseEvent" to BASE_UI_MOUSE_EVENT,
         "Stubs" to BASE_UI_STUBS,
-    ) + popupTypes.filterNot { it.first == "AlertDialog.types" } + listOfNotNull(
+    ) + popupTypes.filterNot { it.first == "AlertDialog.types" } + filterTypes + listOfNotNull(
         form?.let {
             "Form.types" to baseUiFormDeclarations(
                 it.readText(),
@@ -2103,7 +2105,6 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             validateBaseUiComboboxFunctions(
                 typesDir.resolve("combobox/root/utils/useFilter.d.ts").readText(),
                 typesDir.resolve("combobox/root/utils/useFilteredItems.d.ts").readText(),
-                typesDir.resolve("internals/filter.d.ts").readText(),
                 typesDir.resolve("combobox/items/createItems.d.ts").readText(),
                 typesDir.resolve("combobox/items/itemCollection.d.ts").readText(),
             )
@@ -2118,7 +2119,6 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             validateBaseUiAutocompleteFunctions(
                 typesDir.resolve("combobox/root/utils/useFilter.d.ts").readText(),
                 typesDir.resolve("combobox/root/utils/useFilteredItems.d.ts").readText(),
-                typesDir.resolve("internals/filter.d.ts").readText(),
             )
             "AutocompleteRoot" to baseUiAutocompleteRootDeclarations(
                 root.readText(),

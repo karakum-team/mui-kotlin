@@ -345,20 +345,8 @@ external interface CreateComboboxItemsOptions<Item : Any, Value : Any> {
     val getLabel: (item: Item) -> String
 }
 
-/** Locale-aware matching shared by Combobox and future Menu and Autocomplete hooks. */
-external interface BaseUiFilter {
-    fun <Item> contains(item: Item, query: String, itemToString: ((item: Item) -> String)? = definedExternally): Boolean
-    fun <Item> startsWith(item: Item, query: String, itemToString: ((item: Item) -> String)? = definedExternally): Boolean
-    fun <Item> endsWith(item: Item, query: String, itemToString: ((item: Item) -> String)? = definedExternally): Boolean
-}
-
 /** Public Combobox name for the shared locale-aware matching contract. */
 typealias ComboboxFilter = BaseUiFilter
-
-@JsPlainObject
-external interface BaseUiFilterOptions : js.intl.CollatorOptions {
-    val locale: Any? /* Intl.LocalesArgument */
-}
 
 @JsPlainObject
 external interface ComboboxFilterOptions : BaseUiFilterOptions {
@@ -438,7 +426,6 @@ internal fun baseUiComboboxNamespaceFunctions(): String = buildString {
 internal fun validateBaseUiComboboxFunctions(
     filter: String,
     filteredItems: String,
-    filterContract: String,
     createItems: String,
     itemCollection: String,
 ) {
@@ -446,11 +433,6 @@ internal fun validateBaseUiComboboxFunctions(
     requireComboboxDeclaration(filter, "export declare function useComboboxFilter(options?: UseComboboxFilterOptions): Filter;")
     requireComboboxMembers(filter, "export interface UseComboboxFilterOptions extends UseFilterOptions {", listOf("multiple?: boolean | undefined", "value?: any"))
     requireComboboxDeclaration(filteredItems, "export declare function useFilteredItems<T>(): T[];")
-    requireComboboxDeclaration(filterContract, "export declare function getFilter(options?: GetFilterParameters): Filter;")
-    requireComboboxMembers(filterContract, "export interface GetFilterParameters extends Intl.CollatorOptions {", listOf("locale?: Intl.LocalesArgument | undefined"))
-    requireComboboxMembers(filterContract, "export interface Filter {", listOf("contains", "startsWith", "endsWith").map {
-        "$it: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean"
-    })
     requireComboboxDeclaration(createItems, "export type ComboboxPrimitiveValue = string | number | bigint | boolean;")
     requireComboboxMembers(
         createItems,

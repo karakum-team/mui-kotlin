@@ -6,9 +6,11 @@ import kotlin.test.*
 
 class BaseUiMenuTest {
     @Test
-    fun exposesBothHandleExportsAlongsideThePublicComponents() = withMenu { directory, module ->
+    fun exposesTheFilterAndBothHandleExportsAlongsideThePublicComponents() = withMenu { directory, module ->
         val types = baseUiPopupDeclarations(listOf(module), directory).joinToString("\n") { it.second }
         assertContains(types, "typealias MenuHandle<Payload> = Menu.Handle<Payload>")
+        assertContains(types, "typealias MenuFilter = BaseUiFilter")
+        assertContains(types, "typealias MenuFilterOptions = BaseUiFilterOptions")
         assertContains(types, "@JsPlainObject\nexternal interface PayloadChildRenderParams<Payload>")
         assertContains(types, "val payload: Payload?")
         assertContains(types, "typealias PayloadChildRenderFunction<P> = (arg: PayloadChildRenderParams<P>) -> react.ReactNode?")
@@ -27,8 +29,12 @@ class BaseUiMenuTest {
         assertContains(namespace, "fun close()")
         assertContains(namespace, "val isOpen: Boolean")
         assertContains(namespace, "fun <Payload> createHandle(): MenuHandle<Payload>")
+        assertContains(namespace, "fun useFilter(options: MenuFilterOptions = definedExternally): MenuFilter")
+        assertFalse("useFilteredItems" in namespace)
+        assertFalse("<Payload> useFilter" in namespace)
+        assertFalse("ComboboxFilterOptions" in namespace)
         assertEquals(
-            listOf("Root", "SubmenuRoot", "Trigger", "Handle", "createHandle"),
+            listOf("Root", "SubmenuRoot", "Trigger", "Handle", "createHandle", "useFilter"),
             runtimeDeclarations(namespace).single().members,
         )
     }
@@ -45,7 +51,14 @@ class BaseUiMenuTest {
         assertEquals(1, combined.count { "typealias PayloadChildRenderFunction" in it.second })
         for (namespace in namespaces) {
             val alias = combined.single { it.first == "$namespace.types" }.second
-            assertEquals("typealias ${namespace}Handle<Payload> = $namespace.Handle<Payload>", alias)
+            if (namespace == "Menu") {
+                assertContains(alias, "typealias MenuHandle<Payload> = Menu.Handle<Payload>")
+                assertContains(alias, "typealias MenuFilter = BaseUiFilter")
+                assertContains(alias, "typealias MenuFilterOptions = BaseUiFilterOptions")
+            } else {
+                assertEquals("typealias ${namespace}Handle<Payload> = $namespace.Handle<Payload>", alias)
+                assertFalse("useFilter" in baseUiPopupHandleMembers(namespace))
+            }
         }
         assertTrue(baseUiPopupDeclarations(listOf(BaseUiModule("example", "Example", emptyList())), directory).isEmpty())
     }
@@ -107,7 +120,7 @@ class BaseUiMenuTest {
 
     @Test
     fun rejectsMissingDuplicatedRenamedAndRedirectedMenuExports() = withMenu { directory, module ->
-        for (part in module.parts) {
+        for (part in module.parts.filter { it.alias != "useFilter" }) {
             val remaining = module.parts - part
             for (changed in listOf(
                 remaining,
@@ -121,6 +134,127 @@ class BaseUiMenuTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun validatesTheFilterValueExportBeforeMissingFilesOrDuplicateBindingsAreFiltered() = withMenu { directory, _ ->
+        val parts = directory.resolve("menu/index.parts.d.ts")
+        val source = parts.readText()
+        val binding = """export { getFilter as useFilter } from "../internals/filter.js";"""
+        directory.resolve("internals/other.d.ts").writeText(baseUiFilterContractFixture)
+        directory.resolve("menu/filter.d.ts").writeText(baseUiFilterContractFixture)
+        for (replacement in listOf(
+            "",
+            binding.replace("getFilter", "otherFilter"),
+            binding.replace("useFilter", "otherFilter"),
+            binding.replace("export {", "export type {"),
+            binding.replace("getFilter as", "type getFilter as"),
+            binding.replace("../internals/filter.js", "../internals/missing.js"),
+            binding.replace("../internals/filter.js", "../internals/other.js"),
+            binding.replace("../internals/filter.js", "./filter.js"),
+            "$binding\n$binding",
+            "$binding\n" + binding.replace("\"", "'"),
+            "$binding\n" + binding.removeSuffix(";"),
+            binding.replace("getFilter as useFilter", "getFilter as useFilter, getFilter as useFilter"),
+            "$binding\n" + binding.replace("../internals/filter.js", "../internals/missing.js"),
+            "$binding\n" + binding.replace("../internals/filter.js", "../internals/other.js"),
+        )) {
+            parts.writeText(source.replace(binding, replacement))
+            assertFailsWith<IllegalArgumentException>(replacement) { baseUiModules(directory, setOf("menu")) }
+        }
+        parts.writeText(source)
+        directory.resolve("internals/filter.d.ts").delete()
+        assertFailsWith<IllegalArgumentException> { baseUiModules(directory, setOf("menu")) }
+    }
+
+    @Test
+    fun validatesBothPublicFilterTypeAliasesBeforeFilteringInternalExports() = withMenu { directory, _ ->
+        val index = directory.resolve("menu/index.d.ts")
+        val source = index.readText()
+        val binding = """export type { Filter as MenuFilter, GetFilterParameters as MenuFilterOptions } from "../internals/filter.js";"""
+        directory.resolve("internals/other.d.ts").writeText(baseUiFilterContractFixture)
+        for (replacement in listOf(
+            "",
+            binding.replace("Filter as MenuFilter, ", ""),
+            binding.replace(", GetFilterParameters as MenuFilterOptions", ""),
+            binding.replace("Filter as MenuFilter,", "OtherFilter as MenuFilter,"),
+            binding.replace("GetFilterParameters as", "OtherParameters as"),
+            binding.replace("as MenuFilter,", "as OtherFilter,"),
+            binding.replace("as MenuFilterOptions", "as OtherOptions"),
+            binding.replace("export type {", "export {"),
+            binding.replace("../internals/filter.js", "../internals/missing.js"),
+            binding.replace("../internals/filter.js", "../internals/other.js"),
+            "$binding\n$binding",
+            "$binding\n" + binding.replace("\"", "'"),
+            "$binding\n" + binding.removeSuffix(";"),
+            binding.replace("Filter as MenuFilter,", "Filter as MenuFilter, Filter as MenuFilter,"),
+            binding.replace("GetFilterParameters as MenuFilterOptions", "GetFilterParameters as MenuFilterOptions, GetFilterParameters as MenuFilterOptions"),
+            "$binding\n" + binding.replace("../internals/filter.js", "../internals/missing.js"),
+        )) {
+            index.writeText(source.replace(binding, replacement))
+            assertFailsWith<IllegalArgumentException>(replacement) { baseUiModules(directory, setOf("menu")) }
+        }
+    }
+
+    @Test
+    fun admitsOnlyTheValidatedFilterInternalAndIgnoresExportComments() = withMenu { directory, original ->
+        val parts = directory.resolve("menu/index.parts.d.ts")
+        parts.writeText(parts.readText().replace("getFilter as useFilter }", "getFilter as useFilter, }"))
+        directory.resolve("internals/hidden.d.ts").writeText("export declare function hidden(): void;")
+        parts.appendText("""
+            export { hidden } from "../internals/hidden.js";
+            export { type Orientation } from "../internals/types.js";
+            // export { getFilter as useFilter } from "../internals/other.js";
+        """.trimIndent())
+        val index = directory.resolve("menu/index.d.ts")
+        index.writeText(index.readText()
+            .replace("Filter as MenuFilter,", "Filter /* matching contract */ as MenuFilter,")
+            .replace("GetFilterParameters as MenuFilterOptions }", "GetFilterParameters as MenuFilterOptions, }"))
+        val module = baseUiModules(directory, setOf("menu")).single()
+        assertEquals(original.parts, module.parts)
+        assertEquals(BaseUiPart("useFilter", "getFilter", directory.resolve("internals/filter.d.ts")), module.parts.single { it.alias == "useFilter" })
+        assertEquals(listOf("useFilter"), module.parts.filter { it.file.parentFile.name == "internals" }.map { it.alias })
+    }
+
+    @Test
+    fun rejectsMissingMenuEntryPointsAndChangedNamespaceBindings() = withMenu { directory, _ ->
+        val index = directory.resolve("menu/index.d.ts")
+        val source = index.readText()
+        val namespace = """export * as Menu from "./index.parts.js";"""
+        for (replacement in listOf(
+            "",
+            "// $namespace",
+            "$namespace\n$namespace",
+            namespace.replace("as Menu", "as OtherMenu"),
+            namespace.replace("./index.parts.js", "./other.parts.js"),
+        )) {
+            index.writeText(source.replace(namespace, replacement))
+            assertFailsWith<IllegalArgumentException>(replacement) { baseUiModules(directory, setOf("menu")) }
+        }
+        index.delete()
+        assertFailsWith<IllegalArgumentException> { baseUiModules(directory, setOf("menu")) }
+        index.writeText(source)
+        directory.resolve("menu/index.parts.d.ts").delete()
+        assertFailsWith<IllegalArgumentException> { baseUiModules(directory, setOf("menu")) }
+    }
+
+    @Test
+    fun preservesAllTwentyEightInstalledMenuRuntimeMembers() {
+        val directory = listOf(File("build/js/node_modules/@base-ui/react"), File("../build/js/node_modules/@base-ui/react"))
+            .firstOrNull(File::isDirectory) ?: return
+        val module = baseUiModules(directory, setOf("menu")).single()
+        val declared = module.parts.filterNot { it.alias in setOf("Handle", "createHandle", "useFilter") }
+            .mapTo(mutableSetOf()) { "${it.declaredName}Props" }
+        val diagnostics = mutableListOf<String>()
+        val namespace = assertNotNull(baseUiNamespaceObject(module, declared, diagnostics::add))
+        assertTrue(diagnostics.isEmpty())
+        val runtime = runtimeDeclarations(namespace).single()
+        assertEquals(28, runtime.members.size)
+        assertEquals(28, runtime.members.distinct().size)
+        assertEquals(module.parts.map { it.alias }.toSet(), runtime.members.toSet())
+        assertContains(namespace, "fun useFilter(options: MenuFilterOptions = definedExternally): MenuFilter")
+        assertFalse("getFilter" in runtime.members)
+        assertTrue(runtimeDeclarations(baseUiPopupDeclarations(listOf(module), directory).single { it.first == "Menu.types" }.second).isEmpty())
     }
 
     @Test
@@ -157,15 +291,20 @@ class BaseUiMenuTest {
             file.writeText(content.trimIndent())
         }
         try {
-            source("menu/index.d.ts", """export * as Menu from "./index.parts.js";""")
+            source("menu/index.d.ts", """
+                export * as Menu from "./index.parts.js";
+                export type { Filter as MenuFilter, GetFilterParameters as MenuFilterOptions } from "../internals/filter.js";
+            """)
             source(
                 "menu/index.parts.d.ts", """
                 export { MenuRoot as Root } from "./root/MenuRoot.js";
                 export { MenuTrigger as Trigger } from "./trigger/MenuTrigger.js";
                 export { MenuHandle as Handle, createMenuHandle as createHandle } from "./store/MenuHandle.js";
                 export { MenuSubmenuRoot as SubmenuRoot } from "./submenu-root/MenuSubmenuRoot.js";
+                export { getFilter as useFilter } from "../internals/filter.js";
             """
             )
+            source("internals/filter.d.ts", baseUiFilterContractFixture)
             source(
                 HANDLE, """
                 import type { MenuStore, MenuHandleStore } from "./MenuStore.js";

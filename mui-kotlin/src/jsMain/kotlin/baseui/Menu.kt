@@ -54,4 +54,7 @@ external object Menu {
 
     /** Keep the same handle on the root and each of its detached triggers across renders. */
     fun <Payload> createHandle(): MenuHandle<Payload>
+
+    /** Match source items with Intl.Collator options. */
+    fun useFilter(options: MenuFilterOptions = definedExternally): MenuFilter
 }

@@ -218,14 +218,22 @@ internal fun baseUiModules(
             LOCAL_STARS[id]?.let { star ->
                 return@mapNotNull BaseUiModule(id, null, emptyList(), parseBaseUiLocalStarExports(index, id, star))
             }
+            val namespace = parseBaseUiNamespace(index)
+            val menuFilter = if (id == "menu") {
+                require(namespace == "Menu") { "Missing or unsupported Menu namespace export" }
+                baseUiMenuFilterExport(indexParts, index)
+            } else null
             if (!index.exists()) {
                 println("Skipping Base UI module '$id': no index.d.ts")
                 return@mapNotNull null
             }
 
-            val namespace = parseBaseUiNamespace(index)
             if (namespace != null)
-                return@mapNotNull BaseUiModule(id, namespace, parseBaseUiParts(indexParts).filter { it.file.exists() })
+                return@mapNotNull BaseUiModule(
+                    id,
+                    namespace,
+                    (parseBaseUiParts(indexParts) + listOfNotNull(menuFilter)).filter { it.file.exists() },
+                )
 
             val bindings = if (indexParts.exists())
                 resolveOuterExportRenames(parseBaseUiParts(indexParts, includeInternals = true), index)
@@ -465,6 +473,7 @@ internal fun baseUiNamespaceObject(
         .partition { "${it.declaredName}Props" in declaredTypes }
 
     val namespaceExports = when (module.id) {
+        "menu" -> baseUiPopupExports(namespace) + BASE_UI_MENU_FILTER_NAMESPACE_EXPORTS
         in BASE_UI_POPUPS -> baseUiPopupExports(namespace)
         "combobox" -> BASE_UI_COMBOBOX_NAMESPACE_EXPORTS
         "autocomplete" -> BASE_UI_AUTOCOMPLETE_NAMESPACE_EXPORTS
@@ -476,6 +485,7 @@ internal fun baseUiNamespaceObject(
             "Unsupported Base UI $namespace namespace exports: ${exports.map { it.alias to it.declaredName }}"
         }
         when (module.id) {
+            "menu" -> baseUiPopupHandleMembers(namespace) + "\n" + baseUiMenuFilterNamespaceFunctions()
             in BASE_UI_POPUPS -> baseUiPopupHandleMembers(namespace)
             "combobox" -> baseUiComboboxNamespaceFunctions()
             "autocomplete" -> baseUiAutocompleteNamespaceFunctions()

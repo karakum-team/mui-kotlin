@@ -80,7 +80,7 @@ class BaseUiComboboxRootTest {
     }
 
     @Test
-    fun keepsGroupsOpaqueCollectionsOptionsAndTheSharedFilterContractStronglyTyped() {
+    fun keepsGroupsOpaqueCollectionsAndSelectionOptionsStronglyTyped() {
         val declarations = baseUiComboboxRootDeclarations(root, aria, reasons)
         assertContains(declarations, "sealed external interface ComboboxItemCollection<Item : Any, Value : Any, Row : Any>")
         assertFalse("out Item" in declarations)
@@ -91,11 +91,11 @@ class BaseUiComboboxRootTest {
             declarations,
             "@JsPlainObject\nexternal interface CreateComboboxItemsOptions<Item : Any, Value : Any> {\n    val getValue: (item: Item) -> Value\n    val getLabel: (item: Item) -> String"
         )
-        assertContains(declarations, "@JsPlainObject\nexternal interface BaseUiFilterOptions : js.intl.CollatorOptions")
         assertContains(declarations, "@JsPlainObject\nexternal interface ComboboxFilterOptions : BaseUiFilterOptions")
+        assertContains(declarations, "val multiple: Boolean?")
+        assertContains(declarations, "val value: Any?")
         assertContains(declarations, "typealias ComboboxFilter = BaseUiFilter")
-        for (matcher in listOf("contains", "startsWith", "endsWith"))
-            assertContains(declarations, "fun <Item> $matcher(item: Item, query: String, itemToString: ((item: Item) -> String)? = definedExternally): Boolean")
+        assertFalse("external interface BaseUiFilter" in declarations)
     }
 
     @Test
@@ -196,24 +196,22 @@ class BaseUiComboboxRootTest {
 
     @Test
     fun validatesTheUpstreamHookFactoryAndOpaqueCollectionContracts() {
-        validateBaseUiComboboxFunctions(filter, filteredItems, filterContract, createItems, itemCollection)
+        validateBaseUiComboboxFunctions(filter, filteredItems, createItems, itemCollection)
         val changes = listOf(
             Triple(0, "value?: any", "value?: string"),
             Triple(1, "T[]", "(T | null)[]"),
-            Triple(2, "extends Intl.CollatorOptions", "extends Intl.NumberFormatOptions"),
-            Triple(2, "itemToString?:", "itemToString:"),
-            Triple(3, "string | number | bigint | boolean", "string | number"),
-            Triple(3, "getLabel: (item: Item) => string", "getLabel: (value: Value) => string"),
-            Triple(3, "RejectGroupShapedItems<Item> | undefined", "RejectGroupShapedItems<Item> | null | undefined"),
-            Triple(4, "<in out Item, Value = Item>", "<out Item, Value = Item>"),
-            Triple(4, "private readonly __itemCollectionBrand;", "__itemCollectionBrand: string;"),
+            Triple(2, "string | number | bigint | boolean", "string | number"),
+            Triple(2, "getLabel: (item: Item) => string", "getLabel: (value: Value) => string"),
+            Triple(2, "RejectGroupShapedItems<Item> | undefined", "RejectGroupShapedItems<Item> | null | undefined"),
+            Triple(3, "<in out Item, Value = Item>", "<out Item, Value = Item>"),
+            Triple(3, "private readonly __itemCollectionBrand;", "__itemCollectionBrand: string;"),
         )
         for ((index, old, replacement) in changes) {
-            val sources = mutableListOf(filter, filteredItems, filterContract, createItems, itemCollection)
+            val sources = mutableListOf(filter, filteredItems, createItems, itemCollection)
             require(old in sources[index])
             sources[index] = sources[index].replace(old, replacement)
             assertFailsWith<IllegalArgumentException>(replacement) {
-                validateBaseUiComboboxFunctions(sources[0], sources[1], sources[2], sources[3], sources[4])
+                validateBaseUiComboboxFunctions(sources[0], sources[1], sources[2], sources[3])
             }
         }
     }
@@ -337,15 +335,6 @@ class BaseUiComboboxRootTest {
             export declare function useComboboxFilter(options?: UseComboboxFilterOptions): Filter;
         """.trimIndent()
         val filteredItems = "export declare function useFilteredItems<T>(): T[];"
-        val filterContract = """
-            export declare function getFilter(options?: GetFilterParameters): Filter;
-            export interface GetFilterParameters extends Intl.CollatorOptions { locale?: Intl.LocalesArgument | undefined; }
-            export interface Filter {
-              contains: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;
-              startsWith: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;
-              endsWith: <Item>(item: Item, query: string, itemToString?: (item: Item) => string) => boolean;
-            }
-        """.trimIndent()
         val createItems = """
             export type ComboboxPrimitiveValue = string | number | bigint | boolean;
             type ComboboxItemsData<Item> = (Extract<Item, { items: ReadonlyArray<unknown>; }> extends never ? readonly Item[] : never) | readonly { items: ReadonlyArray<Item>; }[];
