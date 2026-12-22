@@ -4,18 +4,23 @@ import baseui.Align
 import baseui.PreviewCard
 import baseui.PreviewCardArrowDataAttributes
 import baseui.PreviewCardBackdropDataAttributes
+import baseui.PreviewCardHandle
 import baseui.PreviewCardPositionerCssVariables
 import baseui.PreviewCardPositionerDataAttributes
 import baseui.PreviewCardPopupDataAttributes
 import baseui.PreviewCardRootActions
 import baseui.PreviewCardRootChangeEventReason
+import baseui.PreviewCardRootProps
 import baseui.PreviewCardTriggerDataAttributes
+import baseui.PreviewCardTriggerProps
 import baseui.PreviewCardViewportCssVariables
 import baseui.PreviewCardViewportDataAttributes
 import baseui.Side
 import baseui.className
+import baseui.children
 import emotion.react.Global
 import emotion.react.styles
+import kotlinx.coroutines.awaitCancellation
 import playground.shell.Check
 import playground.shell.CheckList
 import playground.shell.Kind
@@ -24,11 +29,15 @@ import playground.shell.Ref
 import playground.shell.Sample
 import playground.shell.StatusLine
 import react.FC
+import react.Fragment
+import react.Key
 import react.Props
+import react.create
 import react.dom.html.ReactHTML.button
 import react.dom.html.ReactHTML.div
 import react.dom.html.ReactHTML.h3
 import react.dom.html.ReactHTML.p
+import react.useEffectOnce
 import react.useRef
 import react.useState
 import web.cssom.*
@@ -36,8 +45,32 @@ import web.cssom.LineStyle.Companion.dashed
 import web.cssom.LineStyle.Companion.solid
 import web.cssom.None.Companion.none
 import web.dom.ElementId
+import web.dom.document
 import web.html.ButtonType
+import web.html.HTMLAnchorElement
 import web.html.button
+import web.timers.Timeout
+import web.timers.clearTimeout
+import web.timers.setTimeout
+import web.window.WindowTarget
+import web.window._blank
+
+private data class PreviewPage(val triggerId: String, val title: String, val description: String, val href: String)
+
+private val previewPages = listOf(
+    PreviewPage(
+        "preview-card-page-design",
+        "Design guide",
+        "Learn how a link can offer a preview while preserving ordinary navigation.",
+        "https://base-ui.com/react/components/preview-card",
+    ),
+    PreviewPage(
+        "preview-card-page-api",
+        "API reference",
+        "Explore the separate component parts, typed handles and payload callbacks.",
+        "https://base-ui.com/react/components/preview-card#api-reference",
+    ),
+)
 
 val PreviewCardSample: Sample = Sample(
     id = "preview-card",
@@ -47,18 +80,52 @@ val PreviewCardSample: Sample = Sample(
     covers = listOf(
         "PreviewCard.Root/Trigger/Portal/Positioner/Popup/Arrow/Backdrop/Viewport (8 parts)",
         "PreviewCardRootProps.actionsRef / onOpenChange / PreviewCardRootChangeEventReason / triggerId",
+        "PreviewCard.Handle / createHandle / open / close / isOpen, detached anchors and typed payload children",
+        "PreviewCardTriggerProps anchor ref / href / target / rel and optional payload",
         "UseAnchorPositioningSharedParameters.side / align / sideOffset / collisionPadding",
         "PreviewCardPositionerState.side / align / anchorHidden and PreviewCardViewportState.transitioning",
     ),
     fileName = "PreviewCardSample.kt",
     refs = listOf(Ref("Base UI Preview Card", "https://base-ui.com/react/components/preview-card")),
     notes = "The lower anchor is placed close to the viewport edge and should flip above when there is too little room below. " +
-        "Focus or hover either link, switch links to observe the viewport transition, then close with Escape or the root action.",
+        "Focus or hover either link, switch links to observe the viewport transition, then close with Escape or the root action. " +
+        "The detached links share another card: Design guide and API reference pass different pages, while Index omits its payload. " +
+        "Use the buttons to open Design guide by ID and close through its handle.",
     content = FC<Props> {
         val actions = useRef<PreviewCardRootActions>()
         var isOpen by useState(false)
         var activeTriggerId by useState<String?>(null)
         var lastReason by useState("none")
+        val (pageHandle) = useState { PreviewCard.createHandle<PreviewPage>() }
+        val (handleChecks) = useState {
+            val direct: PreviewCardHandle<PreviewPage> = PreviewCard.Handle()
+            listOf(
+                Check("PreviewCard.Handle and PreviewCard.createHandle produce distinct handles", direct !== pageHandle),
+                Check("Both preview card handles start closed", !direct.isOpen && !pageHandle.isOpen),
+            )
+        }
+        val pageLink = useRef<HTMLAnchorElement>()
+        val pendingOpen = useRef<Timeout>()
+        var pageReason by useState("none")
+        var pageTrigger by useState("none")
+        var domChecks by useState<List<Check>?>(null)
+
+        useEffectOnce {
+            val link = pageLink.current
+            domChecks = listOf(
+                Check(
+                    "Detached trigger forwards its anchor ref and ordinary link attributes",
+                    link != null && link == document.getElementById(ElementId(previewPages.first().triggerId)) &&
+                        link.tagName == "A" && link.getAttribute("href") == previewPages.first().href &&
+                        link.getAttribute("target") == "_blank" && link.getAttribute("rel") == "noopener noreferrer",
+                ),
+            )
+            try {
+                awaitCancellation()
+            } finally {
+                clearTimeout(pendingOpen.current)
+            }
+        }
 
         Global {
             styles {
@@ -97,9 +164,15 @@ val PreviewCardSample: Sample = Sample(
                     pointerEvents = none
                     backgroundColor = Color("rgb(15 23 42 / 4%)")
                 }
-                "#preview-card-positioner" { zIndex = integer(1001) }
-                "#preview-card-popup" {
+                "#preview-card-positioner, #preview-card-page-positioner" { zIndex = integer(1001) }
+                "#preview-card-positioner" {
+                    // Viewport can absolutely anchor the popup after a collision flip.
+                    width = `var`(CustomPropertyName<Length>(PreviewCardPositionerCssVariables.positionerWidth))
+                    height = `var`(CustomPropertyName<Length>(PreviewCardPositionerCssVariables.positionerHeight))
+                }
+                "#preview-card-popup, #preview-card-page-popup" {
                     boxSizing = BoxSizing.borderBox
+                    position = Position.relative
                     width = 300.px
                     padding = 16.px
                     border = Border(1.px, solid, Color("#d0d5dd"))
@@ -124,6 +197,14 @@ val PreviewCardSample: Sample = Sample(
                     backgroundColor = NamedColor.white
                     cursor = Cursor.pointer
                 }
+                ".preview-card-page-controls" {
+                    display = Display.flex
+                    flexWrap = FlexWrap.wrap
+                    alignItems = AlignItems.center
+                    gap = 12.px
+                    marginTop = 16.px
+                }
+                ".preview-card-page-controls .preview-card-action" { marginTop = 0.px }
             }
         }
 
@@ -166,7 +247,13 @@ val PreviewCardSample: Sample = Sample(
                     PreviewCardRootChangeEventReason.imperativeAction,
                     PreviewCardRootChangeEventReason.none,
                 ).map { it.toString() }.distinct().size == 7),
-            )
+            ) + handleChecks
+        }
+        domChecks?.let {
+            CheckList {
+                id = "preview-card-dom-checks"
+                checks = it
+            }
         }
 
         StatusLine {
@@ -274,6 +361,103 @@ val PreviewCardSample: Sample = Sample(
                             }
                         }
                     }
+                }
+            }
+
+            PreviewCard.Root<PreviewCardRootProps<PreviewPage>> {
+                handle = pageHandle
+                onOpenChange = { next, details ->
+                    pageReason = details.reason.toString()
+                    pageTrigger = if (next) details.trigger?.id?.toString() ?: "none" else "none"
+                }
+                children { args ->
+                    val page = args.payload
+                    Fragment.create {
+                        StatusLine {
+                            id = "preview-card-page-status"
+                            fields = listOf(
+                                "isOpen" to pageHandle.isOpen,
+                                "trigger" to pageTrigger,
+                                "payload" to (page?.title ?: "none"),
+                                "reason" to pageReason,
+                            )
+                        }
+                        PreviewCard.Portal {
+                            PreviewCard.Positioner {
+                                id = ElementId("preview-card-page-positioner")
+                                side = Side.bottom
+                                align = Align.start
+                                sideOffset = 8
+                                collisionPadding = 12
+                                PreviewCard.Popup {
+                                    id = ElementId("preview-card-page-popup")
+                                    h3 {
+                                        id = ElementId("preview-card-page-title")
+                                        +(page?.title ?: "Index")
+                                    }
+                                    p {
+                                        id = ElementId("preview-card-page-description")
+                                        +(page?.description ?: "This link has no preview payload.")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            div {
+                id = ElementId("preview-card-page-controls")
+                className = ClassName("preview-card-page-controls")
+                for (page in previewPages) {
+                    PreviewCard.Trigger<PreviewCardTriggerProps<PreviewPage>> {
+                        key = Key(page.triggerId)
+                        id = ElementId(page.triggerId)
+                        if (page == previewPages.first()) ref = pageLink
+                        href = page.href
+                        target = WindowTarget._blank
+                        rel = "noopener noreferrer"
+                        handle = pageHandle
+                        payload = page
+                        delay = 120
+                        closeDelay = 180
+                        +page.title
+                    }
+                }
+                PreviewCard.Trigger<PreviewCardTriggerProps<PreviewPage>> {
+                    id = ElementId("preview-card-page-index")
+                    href = "https://base-ui.com/react/overview/quick-start"
+                    target = WindowTarget._blank
+                    rel = "noopener noreferrer"
+                    handle = pageHandle
+                    delay = 120
+                    closeDelay = 180
+                    +"Index"
+                }
+                button {
+                    id = ElementId("preview-card-page-open")
+                    type = ButtonType.button
+                    className = ClassName("preview-card-action")
+                    onClick = {
+                        clearTimeout(pendingOpen.current)
+                        // Let the previously focused link's deferred blur close finish first.
+                        pendingOpen.current = setTimeout({
+                            pendingOpen.current = null
+                            pageHandle.open(previewPages.first().triggerId)
+                        }, 0)
+                    }
+                    +"Open Design guide by ID"
+                }
+                button {
+                    id = ElementId("preview-card-page-close")
+                    type = ButtonType.button
+                    className = ClassName("preview-card-action")
+                    onClick = {
+                        clearTimeout(pendingOpen.current)
+                        pendingOpen.current = null
+                        pageHandle.close()
+                    }
+                    +"Close through handle"
                 }
             }
         }

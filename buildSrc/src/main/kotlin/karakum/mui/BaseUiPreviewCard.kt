@@ -1,5 +1,7 @@
 package karakum.mui
 
+import java.io.File
+
 /** Resolve PreviewCard's public change-reason alias from the pinned shared upstream constants. */
 internal fun resolveBaseUiPreviewCardReasons(content: String, reasonParts: String): String {
     val declaration = Regex("""export type PreviewCardRootChangeEventReason = ([^;]+);""")
@@ -21,9 +23,19 @@ internal fun adaptBaseUiPreviewCardChangeEventDetails(content: String): String {
 private fun String.countOccurrences(value: String): Int =
     windowed(value.length).count { it == value }
 
-internal val BASE_UI_PREVIEW_CARD_KNOWN_TYPES = mapOf(
+internal fun validateBaseUiPreviewCardPayload(root: File, trigger: File) {
+    root.requireBaseUiDeclarations(
+        "export declare const PreviewCardRoot: <Payload>(props: PreviewCardRoot.Props<Payload>) => React.JSX.Element;",
+    )
+    trigger.requireBaseUiDeclarations(
+        "export declare const PreviewCardTrigger: PreviewCardTrigger;",
+        "export interface PreviewCardTrigger { <Payload>(componentProps: PreviewCardTrigger.Props<Payload> & React.RefAttributes<HTMLElement>): React.JSX.Element; }",
+        "export interface PreviewCardTriggerProps<Payload = unknown> extends BaseUIComponentProps<'a', PreviewCardTriggerState, React.ComponentPropsWithRef<'a'>> {",
+    )
+}
+
+internal val BASE_UI_PREVIEW_CARD_KNOWN_TYPES = baseUiPopupKnownTypes("PreviewCard") + mapOf(
     "React.RefObject<PreviewCardRootActions | null>" to "react.RefObject<PreviewCardRootActions>",
-    "Payload" to "Payload",
 )
 
 internal val BASE_UI_PREVIEW_CARD_CHANGE_EVENT_BASE = """

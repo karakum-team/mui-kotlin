@@ -34,13 +34,15 @@ class BaseUiMenuTest {
     }
 
     @Test
-    fun menuAndTooltipShareOnlyOneCallbackDeclaration() = withMenu { directory, menu ->
+    fun menuTooltipAndPreviewCardShareOnlyOneCallbackDeclaration() = withMenu { directory, menu ->
         val tooltip = directory.tooltipFixture()
-        val combined = baseUiPopupDeclarations(listOf(menu, tooltip), directory)
-        assertEquals(listOf("PayloadChildRenderFunction", "Menu.types", "Tooltip.types"), combined.map { it.first })
+        val previewCard = directory.previewCardFixture()
+        val combined = baseUiPopupDeclarations(listOf(menu, tooltip, previewCard), directory)
+        assertEquals(listOf("PayloadChildRenderFunction", "Menu.types", "Tooltip.types", "PreviewCard.types"), combined.map { it.first })
         assertEquals(1, combined.count { "typealias PayloadChildRenderFunction" in it.second })
         assertEquals("typealias MenuHandle<Payload> = Menu.Handle<Payload>", combined[1].second)
         assertEquals("typealias TooltipHandle<Payload> = Tooltip.Handle<Payload>", combined[2].second)
+        assertEquals("typealias PreviewCardHandle<Payload> = PreviewCard.Handle<Payload>", combined[3].second)
         assertTrue(baseUiPopupDeclarations(listOf(BaseUiModule("popover", "Popover", emptyList())), directory).isEmpty())
     }
 
@@ -71,7 +73,7 @@ class BaseUiMenuTest {
         assertContains(callback, "fun <P> MenuRootProps<P>.children(")
         assertContains(callback, "block: PayloadChildRenderFunction<P>")
         assertContains(callback, "children = unsafeCast(block)")
-        for (part in listOf("MenuTrigger", "MenuSubmenuRoot", "ContextMenuRoot", "TooltipTrigger", "PreviewCardRoot"))
+        for (part in listOf("MenuTrigger", "MenuSubmenuRoot", "ContextMenuRoot", "TooltipTrigger", "PreviewCardTrigger"))
             assertEquals("", baseUiPopupChildrenHelper(part))
     }
 

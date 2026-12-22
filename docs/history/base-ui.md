@@ -2253,7 +2253,7 @@ the [Menu study](#bui-045--menu-payload-api-study-2026-12-16),
 The studies explain why both designs kept public FCs and ordinary props,
 used separate JS classes for type safety and shared the render callback.
 
-**Next request.** Start with the [Preview Card API study](../plans/base-ui.md#preview-card-api-study).
+**Next request.** Start with the [Preview Card API study](#bui-050--preview-card-api-study-2026-12-22).
 No design has been selected for Preview Card. The next deliverable is a
 comparison and recommendation. For later implementation checks, the requested
 browser workflow is Chrome DevTools CLI with `--headless=false` on
@@ -2272,3 +2272,156 @@ After installation the clean build passed, including both Kotlin/JS
 compilations, 160 generator tests and 11,220 runtime bindings. The same
 single import difference remained. This handoff changes documentation only.
 Browser checks were last run for BUI-048.
+
+## BUI-050 — Preview Card API study (2026-12-22)
+
+Studied `84699630` against installed `@base-ui/react@1.9.0`.
+[Variant B](../plans/base-ui.md#preview-card-payload-api) was approved for BUI-051.
+Only the plan and history changed during the study. Five handle pairs were open.
+
+**Upstream.** Like Tooltip, `preview-card/index.parts.d.ts` and its ESM counterpart
+export eight components and list `createHandle` before `Handle`. Preview Card has
+Backdrop where Tooltip has Provider. The factory constructs its own JS class.
+Both handle declarations fit the existing anchored popup template, including
+`open(triggerId: string)`, `close()` and the `isOpen` getter. Both generic roots
+call function children with `{ payload }`. The trigger forwards the active payload
+through `useTriggerDataForwarding`, including `undefined` for an empty link.
+
+**Options**
+
+- A. A common `PopupHandle<P>` (even behind separate aliases) accepts Tooltip
+  and Menu handles with the same payload. Each runtime class has its own store.
+- B (recommended). Generate a distinct `PreviewCard.Handle<P>` and its factory
+  through `@base-ui/react/preview-card`. Reuse the FC builders and the shared
+  `@JsPlainObject` params with `val payload: P?`. The root-only `children`
+  extension stores the callback unchanged with one internal cast. It preserves
+  node children without introducing a second getter for the same JS property.
+- C. Additional `PreviewCard.Root<Page>` and `PreviewCard.Trigger<Page>` builders
+  compiled alongside B. They shorten the calls but need extra imports and give
+  the type argument two meanings. Preview Card has no mode to select.
+
+**Wrappers.** Rechecked the [BUI-047 sources](#bui-047--tooltip-payload-api-study-2026-12-22)
+at [JetBrains/kotlin-wrappers HEAD `53239dbe06`](https://github.com/JetBrains/kotlin-wrappers/commit/53239dbe06af2017695f22b280fce0fc547f3666)
+(2026-12-21). [RichTreeView](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-muix-tree-view/src/jsMain/generated/muix/tree/view/RichTreeView.kt),
+[ChildrenBuilder](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react/src/jsMain/kotlin/react/ChildrenBuilder.kt) and
+[`create`](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react/src/jsMain/kotlin/react/create.kt) support explicit props on a projected FC.
+[JsMap](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-js/src/webMain/kotlin/js/collections/JsMap.kt) models a generic JS class directly.
+[ConsumerProps](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react/src/jsMain/kotlin/react/Consumer.kt) has function-only children.
+[PopperOwnProps](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-mui-base/src/jsMain/generated/mui/base/Popper.types.kt#L46)
+keeps only the node branch. A standalone union like [Capture](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react-dom/src/jsMain/generated/react/dom/html/Capture.kt)
+cannot override the mutable `ReactNode?` in [PropsWithChildren](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react/src/jsMain/kotlin/react/PropsWithChildren.kt).
+[`PropsWithSx.sx`](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-mui-system/src/jsMain/generated/mui/system/sx.kt)
+illustrates a same-name extension for setting a prop. The callback adapter follows
+local Menu and Tooltip practice. [JSX](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react/src/jsMain/kotlin/react/jsx/runtime/jsx.kt) reports competing
+sources of children and keeps the builder nodes.
+
+**Link contract.** Both callable trigger signatures include
+`React.RefAttributes<HTMLElement>`. Preview Card additionally specifies
+`BaseUIComponentProps<'a', PreviewCardTriggerState, React.ComponentPropsWithRef<'a'>>`.
+[AnchorHTMLAttributes](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react-dom/src/jsMain/generated/react/dom/html/AnchorHTMLAttributes.kt) inherits
+[DOMAttributes](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react-dom/src/jsMain/generated/react/dom/DOMAttributes.kt) and the [contravariant ref](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react/src/jsMain/kotlin/react/Ref.kt).
+Keep the existing `Ref<HTMLAnchorElement>?`. The runtime forwards the ref and
+link props to an anchor. Its mouse hover and initial visible focus both use
+`delay` (600 ms). Focus transfer between open triggers can be immediate.
+Hover close defaults to 300 ms. Tooltip uses a button, provider delays and
+undelayed focus. Its `disabled` and `closeOnClick` do not apply to Preview Card.
+
+**Pinned consumer.** Temporary bindings and a separate Kotlin/JS 2.4.21 consumer
+used wrappers 2026.11.4 and the generated shared callback types. React DOM Server
+rendered the inline and detached examples, including `href`, `target`, `rel` and
+the empty initial payload. Constructor, alias, factory, FC identity, callback
+identity, present and absent payloads and detached no-op calls passed.
+Both anchor and general HTMLElement refs compiled. The compiler rejected 20
+invalid uses including mixed handles, mismatched payloads, projected writes,
+button refs, invalid children, unsafe nullable access, missing or null IDs
+and writes to read-only properties. A mismatched inline trigger without a
+shared handle compiled. A separate union override failed as expected.
+
+The existing `render` helper loses `props.href`. An anchor-specific prototype
+restored it and rendered `a.create { +props }`. It rejected an existing callback
+typed with `HTMLAttributes<HTMLElement>` because the element parameter is
+invariant. Keep this source compatibility decision separate from gap 4.
+
+**Baseline.** After `kotlinNpmInstall`, an isolated clean build passed both
+Kotlin/JS compilations, 160 generator tests, 21 verifier tests and 11,220 runtime
+bindings. 1,376 of 1,377 files matched byte for byte. Only the known
+[`SelectValue.ext.kt` import](#bui-049--preview-card-handoff-2026-12-22) differed.
+
+**Chrome DevTools MCP.** This is the requested browser workflow for Preview Card,
+superseding the CLI instruction in BUI-049.
+
+- The current `#/baseui/preview-card` mounted once and passed 6/6. Hover and Tab
+  switched anchors, Escape dismissed and the upper link's card closed through
+  `actionsRef`. At 1800×920 with a 225 px vertical scroll, the lower link's
+  positioner alternated between top (zero height) and bottom (160 px) over
+  40 frames, 20 each. The close button's center was outside the viewport on
+  bottom frames and clicking it timed out. This predates the proposed binding.
+- `#/all` mounted 69 distinct samples. The console and `#all-summary` agreed on
+  376/376 with zero failures before and after hover and action close. Diagnostics
+  were the standalone favicon 404, the known Slider warning and two form field
+  ID/name issues on the aggregate route.
+- A temporary mounted Kotlin/JS prototype showed the correct anchor ref, switched
+  payloads on hover and Tab, and cleared the value on a link without a payload.
+  Escape and imperative close retained the last payload. Opening by ID and closing
+  from the buttons reported `imperative-action`. After Escape left a link focused,
+  clicking Open immediately produced an imperative open followed by a
+  `trigger-focus` close, consistent with the deferred blur handler in `useFocus`.
+  Activating Open with focus already on the button worked. The console was empty.
+
+See [BUI-051](#bui-051--preview-card-payload-api-2026-12-22) for the implementation.
+
+## BUI-051 — Preview Card payload API (2026-12-22)
+
+Implemented the [approved design](../plans/base-ui.md#preview-card-payload-api)
+on `84699630` with `@base-ui/react@1.9.0`. The shared anchored popup template
+emits a distinct `PreviewCard.Handle<Payload>`, the flat `PreviewCardHandle`
+alias and `PreviewCard.createHandle<Payload>()`. Root and Trigger preserve the
+same invariant type on handle assignments. The root accepts ordinary children
+and a typed callback through the existing shared params. Preview Card validates
+its own callable declarations, including the anchor-specific third type argument.
+The existing `render` signature stays unchanged for compatibility (gap 11).
+
+**Verification.** A clean build passed both Kotlin/JS compilations, 163 generator
+tests, 21 verifier tests and 11,220 runtime bindings. The development bundle
+sync passed. Only the Preview Card request changed, adding the class and factory
+to the eight existing component values. Five generated Preview Card files differ
+from a clean build of the baseline. The working tree also includes the known
+[`SelectValue.ext.kt` import](#bui-049--preview-card-handoff-2026-12-22).
+All 1,378 files matched the candidate byte for byte on clean regeneration.
+The sorted path and content manifest SHA-256 was
+`b6fc0a625e8d2e4357d4fcd8ca10eb37e973b7c3f8a18d8819de7568cb0ed07c`.
+
+A separate Kotlin/JS 2.4.21 consumer used the generated library and wrappers
+2026.11.4. React DOM Server rendered inline and detached links with refs,
+link attributes, state helpers and the existing `render` callback. Checks covered
+FC identity, constructor and factory identity, the class alias, detached no-op
+calls, callback identity and present and missing payloads. Compilation rejected
+all 22 invalid examples including cross-component handles in both directions,
+incompatible payloads, projected writes, button refs and invalid callback results.
+
+**Chrome DevTools MCP.** Verified the rebuilt playground against the two
+[study observations](#bui-050--preview-card-api-study-2026-12-22).
+
+- `#/baseui/preview-card` mounted once and passed 8/8 API checks and 1/1 DOM
+  check. The detached trigger's anchor ref, `href`, `target` and `rel` matched.
+  Hover switched between Design guide, API reference and Index. Index cleared
+  the payload. Tab moved focus between the first two links. Escape dismissed
+  the popup and retained the last payload.
+- The sample queues `open` after the trigger's deferred blur. The first click
+  after Escape opened Design guide by ID. Enter on the focused Open button
+  also worked. Opening and closing through the handle reported
+  `imperative-action`. Closing cleared the active trigger and retained the payload.
+- The controlled example uses the upstream positioner size variables so that
+  the popup can leave normal flow without collapsing its positioner. At
+  1800×920 with the lower link near y=756, the upper card opened below its
+  link and the lower card stayed above its link for 40/40 sampled frames on
+  each route. The positioner stayed 160 px tall and the close button remained
+  reachable. Clicking it closed the card through `actionsRef` on both routes.
+- `#/all` mounted 69 distinct samples. The settled console summary and
+  `#all-summary` matched at 379/379 with zero failures before and after the
+  detached and controlled interactions. The standalone favicon 404, existing
+  Slider warning and two form field ID/name issues were the only diagnostics.
+
+Independent read-only review found no issues. Human review and commit are
+pending. Four handle pairs remain in gap 4. [Popover](../plans/base-ui.md#popover-api-study)
+is next.

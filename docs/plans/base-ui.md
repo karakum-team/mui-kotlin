@@ -10,13 +10,14 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 41 registered samples. Radio and Toggle each share a sample with their group.
 [BUI-044](../history/base-ui.md#bui-044--mergeprops-2026-12-16) completes module
 integration. Group 4 still has open type and export gaps, including `Menu.useFilter`,
-five `Handle` / `createHandle` pairs and Toast promise and custom data typing.
+four `Handle` / `createHandle` pairs and Toast promise and custom data typing.
 
-1. **Next — [Preview Card API study](#preview-card-api-study)** (Group 4, gap 4).
-   Menu and Tooltip landed together in `64660dba`. See the
-   [handoff and generation baseline](../history/base-ui.md#bui-049--preview-card-handoff-2026-12-22).
-2. Present Kotlin API options and a recommendation for review. Implementation and
-   browser verification follow approval of the design. Finish Preview Card before Popover.
+1. **[Preview Card variant B](#preview-card-payload-api)** is implemented in
+   [BUI-051](../history/base-ui.md#bui-051--preview-card-payload-api-2026-12-22).
+   Check the working tree and commit history for human acceptance before moving on.
+2. **Next — [Popover API study](#popover-api-study)** (Group 4, gap 4).
+   Present options and a recommendation for approval before implementation.
+   Use Chrome DevTools MCP for browser verification.
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -150,7 +151,7 @@ enabled modules.
 | `drawer`                   | 15 components, typed root actions and swipe direction                                      | [DrawerSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/DrawerSample.kt)                       | `#/baseui/drawer`             |
 | `popover`                  | 11 components, typed root actions and change reason                                        | [PopoverSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/PopoverSample.kt)                     | `#/baseui/popover`            |
 | `tooltip`                  | 8 components, typed actions, `Handle`, `createHandle` and payload children                 | [TooltipSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/TooltipSample.kt)                     | `#/baseui/tooltip`            |
-| `preview-card`             | 8 components, typed root actions and change reason                                         | [PreviewCardSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/PreviewCardSample.kt)             | `#/baseui/preview-card`       |
+| `preview-card`             | 8 components, typed actions, `Handle`, `createHandle` and payload children                 | [PreviewCardSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/PreviewCardSample.kt)             | `#/baseui/preview-card`       |
 | `context-menu`             | 19 components and typed change reason, with flattened Menu props                           | [ContextMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ContextMenuSample.kt)             | `#/baseui/context-menu`       |
 | `navigation-menu`          | 13 components, generic root value and typed change reason                                  | [NavigationMenuSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/NavigationMenuSample.kt)       | `#/baseui/navigation-menu`    |
 | `select`                   | 19 components, public root FC and typed single and multiple selection                      | [SelectSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/SelectSample.kt)                       | `#/baseui/select`             |
@@ -565,9 +566,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 
    **Extended in BUI-030.** Navigation Menu keeps `Value` on root props, callbacks and helpers.
    Tooltip and Preview Card keep `Payload` on root and trigger props, including the trigger's
-   `payload`. [BUI-048](#tooltip-payload-api) also types Tooltip handles and render-function
-   children. Preview Card still lacks both. Accordion value arrays and parts of the Toast
-   `Data` API remain open.
+   `payload`. [BUI-048](#tooltip-payload-api) and [BUI-051](#preview-card-payload-api)
+   also type their handles and render-function children. Popover, the Dialog family,
+   Accordion value arrays and parts of the Toast `Data` API remain open.
 
    **Select (BUI-034).** [Mode-specific builders](#select-root-api) preserve the item type,
    callback nullability and event details for the pinned Select conditional types. Gaps 4 and 14
@@ -665,7 +666,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
     assigns to `Any?`. Most `render` helpers use `HTMLAttributes<HTMLElement>` for the upstream
     `HTMLProps = HTMLAttributes<any> & { ref }`. React's `DOMAttributes` already inherits
     `PropsWithRef`. [Form](#form-api) supplies the third argument of `BaseUIComponentProps`
-    and its helper uses `FormHTMLAttributes<HTMLFormElement>`. Three limits worth knowing:
+    and its helper uses `FormHTMLAttributes<HTMLFormElement>`. The
+    [Preview Card trigger](#preview-card-payload-api) still loses its anchor-specific
+    render argument. Three limits worth knowing:
    - **The marker is looked for in the part's own `extends` list only**, against a hand-maintained
      pattern (`ELEMENT_PROPS_MARKER` matches `BaseUi\w+Props` or `FloatingPortalProps`). There is
      no transitive resolution, because `declarationParents` reads one file's body and that body does not
@@ -799,11 +802,12 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
   `internals/reason-parts.d.ts` supplies constant values for the generated NumberField, OTPField,
   Popover, Tooltip, Preview Card, Context Menu, Navigation Menu, Select, Combobox, Autocomplete and Form reason unions.
   Toast no longer needs a `FloatingPortalLite.Props` parent in 1.8.
-  The shared popup adapter validates `menu/store/MenuHandle.d.ts` and
-  `tooltip/store/TooltipHandle.d.ts` and emits each class and factory through its public namespace.
+  The shared popup adapter validates `menu/store/MenuHandle.d.ts`,
+  `tooltip/store/TooltipHandle.d.ts` and `preview-card/store/PreviewCardHandle.d.ts`.
+  It emits each class and factory through its public namespace.
 - Callable interfaces (`export interface MenuTrigger { <Payload>(props): JSX.Element }`) are dropped:
   they type the component value, which the namespace object expresses as `FC<…Props>` instead.
-- Dialog, AlertDialog, Drawer, Popover and Preview Card omit their exported
+- Dialog, AlertDialog, Drawer and Popover omit their exported
   `Handle` and `createHandle` APIs. `baseUiNamespaceObject` logs these omissions and lists them in
   KDoc. Direct hooks such as `useDirection` and Toast's two manager functions are supported.
 - **Unreported omission in 1.9.0.** Menu re-exports `getFilter as useFilter` from
@@ -817,7 +821,7 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 ### Approved execution protocol
 
 Groups 1–3 are complete. The approved Group 4 scope covers Select, Combobox, Autocomplete,
-Form with the related Field properties, useRender, mergeProps and payload typing for Menu and Tooltip.
+Form with the related Field properties, useRender, mergeProps and payload typing for Menu, Tooltip and Preview Card.
 Agree on the remaining API designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
@@ -957,9 +961,9 @@ portals, and event flows have to work together. A successful compilation is only
   generic-payload/handle gap. The heading tag union maps to its first declaration marker (`h1`), while Base UI's
   runtime default is `h2`. [BUI-029](../history/base-ui.md#bui-029--popover-2026-12-12).
 - [x] `tooltip` and `preview-card` — expose all eight parts each, root actions and exact change-reason unions.
-  Samples verify hover/imperative close and viewport positioning; Preview Card also checks collision-driven
-  flipping. Both preserve `Payload` on root and trigger props. BUI-048 adds handles and render-function
-  children to Tooltip. Those remain gap 4 for Preview Card. Tooltip positioning still has gap 19.
+  Samples verify hover, imperative close and viewport positioning. Preview Card also checks collision-driven
+  flipping. Both preserve `Payload` on root and trigger props. BUI-048 and BUI-051 add handles and
+  render-function children to both modules. Tooltip positioning still has gap 19.
   [BUI-030](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12).
 - [x] `context-menu` and `navigation-menu` — expose all 19 and 13 parts, respectively. ContextMenu's
   `Menu.Root.Props` cross-module alias resolves, upstream `Omit` exclusions are applied, the deprecated
@@ -1002,14 +1006,15 @@ The following changes also affect integrated modules.
   value-or-array callbacks, payloads, and Toast `Data` / promise result types (gap 20).
   [Menu](#menu-payload-api) is implemented in [BUI-046](../history/base-ui.md#bui-046--menu-payload-api-2026-12-16).
   [Tooltip](#tooltip-payload-api) follows in [BUI-048](../history/base-ui.md#bui-048--tooltip-payload-api-2026-12-22).
-  Continue with [Preview Card](#preview-card-api-study) and Popover, then the Dialog family.
+  [Preview Card](#preview-card-payload-api) follows in [BUI-051](../history/base-ui.md#bui-051--preview-card-payload-api-2026-12-22).
+  Continue with [Popover](#popover-api-study), then the Dialog family.
 - [ ] **Model utility types faithfully** (gap 19): `Omit`, `Pick`, `Partial`, their nesting, and
   omitted/redeclared members. Close existing Field, Accordion, Collapsible, and Toast limitations
   as part of the shared solution.
 - [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent
   conversion of callback parameters/return types (gap 14). This includes indexed accesses whose
   parent member type also requires generic, union or utility-type resolution.
-- [ ] **Namespace functions and imperative exports.** Cover the five remaining handle pairs (gap 4),
+- [ ] **Namespace functions and imperative exports.** Cover the four remaining handle pairs (gap 4),
   generic hooks and factories, and Toast update/promise/options typing (gap 20). Include
   `Menu.useFilter` and its public types in the filter design. Check for public re-exports
   skipped before diagnostics without exposing unrelated internal declarations.
@@ -1164,40 +1169,117 @@ Tooltip.Root<TooltipRootProps<Hint>> {
   independent props use the same payload type or the same handle instance.
 
 [BaseUiPopup.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPopup.kt) emits
-`PayloadChildRenderFunction.kt` once when either module is enabled. Each module
+`PayloadChildRenderFunction.kt` once for any combination of Menu, Tooltip and Preview Card. Each module
 validates its own root and trigger signatures. Only `Handle` and `createHandle`
 join the eight component values on `@base-ui/react/tooltip`.
 [TooltipSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/TooltipSample.kt)
 keeps the controlled Provider example and adds three detached triggers.
 Positioning `Omit` fidelity remains gap 19.
 
-#### Preview Card API study
+#### Preview Card payload API
 
-[BUI-030](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12)
-already integrated eight parts, root actions and change reasons.
+[BUI-051](../history/base-ui.md#bui-051--preview-card-payload-api-2026-12-22)
+implements **variant B** from [BUI-050](../history/base-ui.md#bui-050--preview-card-api-study-2026-12-22).
+Like [Tooltip](#tooltip-payload-api), Preview Card retains the public
+`FC<PreviewCardRootProps<*>>` and `FC<PreviewCardTriggerProps<*>>`.
+Ordinary node children and inline links keep their existing syntax.
+
+```kotlin
+PreviewCard.Root {
+    PreviewCard.Trigger {
+        href = "/guide"
+        +"Guide"
+    }
+    PreviewCard.Portal {
+        PreviewCard.Positioner { PreviewCard.Popup { +"Documentation" } }
+    }
+}
+```
+
+Use the JS class `PreviewCard.Handle<P>()`, its Kotlin alias
+`PreviewCardHandle<P>` and the upstream factory `PreviewCard.createHandle<P>()`.
+Both props expose `var handle: PreviewCardHandle<P>?`. The type parameter is invariant and
+unbounded. Use concrete props for a non-null handle or payload, including
+with `.create<PreviewCardTriggerProps<Page>>`. For `data class Page(val title: String)`
+inside a function component, import `baseui.children` and `react.create`.
+
+```kotlin
+val (card) = useState { PreviewCard.createHandle<Page>() }
+val link = useRef<HTMLAnchorElement>()
+
+PreviewCard.Trigger<PreviewCardTriggerProps<Page>> {
+    id = ElementId("guide")
+    href = "/guide"
+    ref = link
+    handle = card
+    payload = Page("Guide")
+    +"Guide"
+}
+PreviewCard.Trigger<PreviewCardTriggerProps<Page>> {
+    id = ElementId("index")
+    href = "/"
+    handle = card
+    +"Index"
+}
+PreviewCard.Root<PreviewCardRootProps<Page>> {
+    handle = card
+    children { args ->
+        PreviewCard.Portal.create {
+            PreviewCard.Positioner {
+                PreviewCard.Popup { +(args.payload?.title ?: "No preview") }
+            }
+        }
+    }
+}
+button {
+    onClick = { card.open("guide") }
+    +"Open"
+}
+button {
+    onClick = { card.close() }
+    +"Close"
+}
+```
+
+- Keep one stable handle per mounted root and share it with each detached link.
+  Omit the inline trigger's handle for context lookup. Explicit `null` can fail
+  in `usePopupHandleStore`. Kotlin checks payload types on assignment. It cannot
+  check handle identity, the type supplied through React context or ID registration.
+- `open(triggerId: String)` and `close()` take effect only while attached.
+  An unknown nonempty ID throws on an attached root. Read `val isOpen: Boolean`
+  for a snapshot and use `onOpenChange` for updates. Keep `actionsRef` for
+  `close()` and `unmount()`.
+- Only the root has `PreviewCardRootProps<P>.children(block: PayloadChildRenderFunction<P>)`.
+  Its argument object always exists. Its read-only `payload: P?` can be absent
+  initially or when switching to Index. Closing need not clear the last value.
+  Use one source of children per root.
+- Keep `BaseUiAProps`, its anchor ref, link attributes, typed state helpers and
+  integer millisecond delays. **Separate compatibility decision** for
+  `PreviewCardTriggerProps<P>.render` (gap 11). Its current
+  `HTMLAttributes<HTMLElement>` hides `href`. The upstream third type argument
+  warrants `AnchorHTMLAttributes<HTMLAnchorElement>`, as in [Form](#form-api),
+  but changing the helper breaks explicitly typed callbacks. Keep its current
+  signature for gap 4.
+
+[BaseUiPreviewCard.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPreviewCard.kt)
+validates the callable root and the three-argument anchor trigger declaration.
 [PreviewCardSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/PreviewCardSample.kt)
-exercises the existing API. Root and Trigger already expose generic props through
-public FCs. The namespace omits `Handle` and `createHandle`. Both `handle`
-props are `Any?`. The trigger preserves `payload: Payload?`, while root
-`children` exposes only the node branch of the upstream union.
+keeps the controlled card and adds three detached links. With `Viewport`, size the
+positioner using `--positioner-width` and `--positioner-height` to preserve its
+dimensions when the popup becomes absolutely positioned. When an Open button
+takes focus from a trigger, the sample lets the deferred blur finish before
+calling `open`. These behaviors are local to the sample.
 
-- Compare `build/js/node_modules/@base-ui/react/preview-card/` with Tooltip.
-  Check `index.parts.d.ts`, `store/PreviewCardHandle.d.ts`, root and trigger
-  declarations and their runtime behavior. The trigger renders an anchor.
-  Check link attributes, ref type, hover and focus before carrying over
-  assumptions from Tooltip's button trigger.
-- Compare [BaseUiPreviewCard.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPreviewCard.kt)
-  with [BaseUiTooltip.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiTooltip.kt)
-  and [BaseUiPopup.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPopup.kt).
-  Use the [Tooltip API](#tooltip-payload-api) as a candidate. Check whether a
-  shared template can preserve distinct handle types and ordinary node children.
-- Revisit the [BUI-047 wrappers references](../history/base-ui.md#bui-047--tooltip-payload-api-study-2026-12-22)
-  against recent JetBrains/kotlin-wrappers source. Cite the revision and distinguish
-  recent precedent from what compiles with the pinned dependencies.
-  Show Kotlin call sites for inline and detached triggers, absent payload and
-  imperative access. Explain which invalid uses the compiler can reject. Prefer
-  ordinary props and FC builders. Justify any custom setter or factory with a
-  concrete benefit and a comparable wrappers example.
+#### Popover API study
+
+[BUI-029](../history/base-ui.md#bui-029--popover-2026-12-12) integrated the eleven
+parts and root actions. Compare the pinned `popover/` declarations and runtime
+with the [shared popup adapter](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPopup.kt).
+Unlike Preview Card, Popover declares a generic root function and a trigger props
+intersection with `NativeButtonProps`. Its current Kotlin props lack `Payload`.
+Assess compatibility of explicit props references, trigger helpers and ordinary
+children. Include controlled and detached usage, optional payloads and imperative
+access in the proposal. Keep the Dialog family separate.
 
 #### Select root API
 

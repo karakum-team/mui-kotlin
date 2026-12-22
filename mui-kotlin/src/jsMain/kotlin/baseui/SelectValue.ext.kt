@@ -2,6 +2,7 @@
 
 package baseui
 
+import js.reflect.unsafeCast
 import react.CSSProperties
 import react.ReactElement
 import react.ReactNode

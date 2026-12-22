@@ -50,13 +50,13 @@ external interface PreviewCardRootProps<Payload> : PropsWithChildren {
      * If specified, allows external triggers to control the card's open state.
      * Can be created with the PreviewCard.createHandle() method.
      */
-    var handle: Any? /* PreviewCardHandle<Payload> */
+    var handle: PreviewCardHandle<Payload>?
 
     /**
      * The content of the preview card.
      * This can be a regular React node or a render function that receives the `payload` of the active trigger.
      */
-    override var children: ReactNode? /* React.ReactNode | PayloadChildRenderFunction<Payload> */
+    override var children: ReactNode?
 
     /**
      * ID of the trigger that the preview card is associated with.

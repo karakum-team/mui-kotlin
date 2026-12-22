@@ -14,7 +14,7 @@ external interface PreviewCardTriggerProps<Payload> :
     /**
      * A handle to associate the trigger with a preview card.
      */
-    var handle: Any? /* PreviewCardHandle<Payload> */
+    var handle: PreviewCardHandle<Payload>?
 
     /**
      * A payload to pass to the preview card when it is opened.

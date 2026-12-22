@@ -3,7 +3,11 @@ package karakum.mui
 import java.io.File
 
 /** Only these modules have validated anchored handles. Dialog has a different opening contract. */
-internal val BASE_UI_ANCHORED_POPUPS = mapOf("menu" to "Menu", "tooltip" to "Tooltip")
+internal val BASE_UI_ANCHORED_POPUPS = mapOf(
+    "menu" to "Menu",
+    "tooltip" to "Tooltip",
+    "preview-card" to "PreviewCard",
+)
 
 internal fun baseUiPopupExports(namespace: String) = mapOf(
     "Handle" to "${namespace}Handle",
@@ -80,6 +84,7 @@ private fun validatePopupParts(module: BaseUiModule, namespace: String, director
         }
 
         "tooltip" -> validateBaseUiTooltipPayload(root, trigger)
+        "preview-card" -> validateBaseUiPreviewCardPayload(root, trigger)
         else -> error("Unsupported anchored popup: $namespace")
     }
 }
@@ -108,11 +113,11 @@ export declare function create${namespace}Handle<Payload>(): ${namespace}Handle<
 
 internal fun baseUiPopupHandleMembers(namespace: String) = """
 /**
- * Associates detached triggers with one mounted ${namespace.lowercase()}. Call [open] and [close] from
+ * Associates detached triggers with one mounted ${popupName(namespace)}. Call [open] and [close] from
  * an event handler or effect. Both have no effect while the root is detached.
  */
 class Handle<Payload>() {
-    /** Open the ${namespace.lowercase()} at a registered trigger sharing this handle. */
+    /** Open the ${popupName(namespace)} at a registered trigger sharing this handle. */
     fun open(triggerId: String)
     fun close()
 
@@ -128,7 +133,7 @@ internal fun baseUiPopupChildrenHelper(componentName: String): String {
     val namespace = BASE_UI_ANCHORED_POPUPS.values.singleOrNull { componentName == "${it}Root" } ?: return ""
     return """
 /**
- * Render this ${namespace.lowercase()} from the active trigger's payload, which can be absent.
+ * Render this ${popupName(namespace)} from the active trigger's payload, which can be absent.
  * Use this callback as the only source of children for the root.
  */
 fun <P> ${componentName}Props<P>.children(
@@ -138,3 +143,6 @@ children = unsafeCast(block)
 }
 """.trim()
 }
+
+private fun popupName(namespace: String): String =
+    namespace.replace(Regex("(?<=[a-z])(?=[A-Z])"), " ").lowercase()
