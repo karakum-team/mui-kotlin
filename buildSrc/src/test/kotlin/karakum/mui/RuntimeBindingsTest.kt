@@ -86,6 +86,28 @@ class RuntimeBindingsTest {
     }
 
     @Test
+    fun verifiesTheNamespaceConstructorAndFactoryWithoutInstanceMembers() {
+        // Generator templates reach the resolver before formatting or indentation.
+        val source = """
+            external object Menu {
+            val Root: FC<MenuRootProps<*>>
+            class Handle<Payload>() {
+            /** Ignore } and declarations in comments.
+            fun example()
+            */
+            fun open(triggerId: String)
+            fun close()
+            val isOpen: Boolean
+            }
+            fun <Payload> createHandle(): MenuHandle<Payload>
+            }
+        """.trimIndent()
+        val menu = runtimeDeclarations(source).single()
+        assertEquals("Menu", menu.name)
+        assertEquals(listOf("Root", "Handle", "createHandle"), menu.members)
+    }
+
+    @Test
     fun separatesModulesWithoutChangingKotlinNamesOrOverloads() {
         val source = """
             @file:JsModule("old")

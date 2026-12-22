@@ -68,13 +68,13 @@ external interface TooltipRootProps<Payload> : PropsWithChildren {
      * If specified, allows external triggers to control the tooltip's open state.
      * Can be created with the Tooltip.createHandle() method.
      */
-    var handle: Any? /* TooltipHandle<Payload> */
+    var handle: TooltipHandle<Payload>?
 
     /**
      * The content of the tooltip.
      * This can be a regular React node or a render function that receives the `payload` of the active trigger.
      */
-    override var children: ReactNode? /* React.ReactNode | PayloadChildRenderFunction<Payload> */
+    override var children: ReactNode?
 
     /**
      * ID of the trigger that the tooltip is associated with.

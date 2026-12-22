@@ -10,7 +10,7 @@ package baseui
 import react.PropsWithChildren
 import react.ReactNode
 
-external interface MenuTriggerProps :
+external interface MenuTriggerProps<Payload> :
     NativeButtonProps,
     BaseUiButtonProps,
     PropsWithChildren {
@@ -25,12 +25,12 @@ external interface MenuTriggerProps :
     /**
      * A handle to associate the trigger with a menu.
      */
-    var handle: Any? /* MenuHandle<Payload> */
+    var handle: MenuHandle<Payload>?
 
     /**
      * A payload to pass to the menu when it is opened.
      */
-    var payload: Any? /* Payload */
+    var payload: Payload?
 
     /**
      * How long to wait before the menu may be opened on hover. Specified in milliseconds.

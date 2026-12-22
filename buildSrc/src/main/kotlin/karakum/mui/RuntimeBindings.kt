@@ -112,18 +112,31 @@ internal fun runtimeDeclarations(text: String): List<RuntimeDeclaration> = RUNTI
 
         else -> text.indexOf('\n', afterName).takeIf { it >= 0 } ?: text.length
     }
-    val members = if (kind == "object") {
-        val body = text.substring(afterName, end)
-        Regex("""(?m)^[\t ]*(?:val|fun)[\t ]+""")
-            .findAll(body).map { runtimeName(body, it.range.last + 1).first }.toList()
-    } else emptyList()
+    val members = if (kind == "object") namespaceMembers(text.substring(afterName, end)) else emptyList()
     RuntimeDeclaration(match.range.first, end, name, match.groupValues[1].ifEmpty { null }, members)
 }.toList()
+
+private const val COMMENT_OR_STRING = """/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*""""
+private val NAMESPACE_TOKEN = Regex("""(?ms)$COMMENT_OR_STRING|[{}]|^[\t ]*(val|fun|class)[\t ]+""")
+
+// A nested class is a namespace export. Its instance members belong only to the class.
+private fun namespaceMembers(body: String): List<String> = buildList {
+    var depth = 0
+    for (token in NAMESPACE_TOKEN.findAll(body)) {
+        when (token.value) {
+            "{" -> depth++
+            "}" -> depth--
+            else -> if (depth == 1 && token.groups[1] != null) {
+                add(runtimeName(body, token.range.last + 1).first)
+            }
+        }
+    }
+}
 
 private fun balancedEnd(text: String, start: Int, open: Char, close: Char): Int {
     check(start >= 0) { "Malformed runtime declaration" }
     // Kotlin templates can contain comments and quoted JS names; neither contributes delimiters.
-    val tokens = Regex("""/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|->|[${Regex.escape("$open$close")}]""", RegexOption.DOT_MATCHES_ALL)
+    val tokens = Regex("""$COMMENT_OR_STRING|->|[${Regex.escape("$open$close")}]""", RegexOption.DOT_MATCHES_ALL)
     var depth = 0
     for (token in tokens.findAll(text, start)) {
         if (token.value == open.toString()) depth++

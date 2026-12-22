@@ -1,5 +1,7 @@
 package karakum.mui
 
+import java.io.File
+
 /** Resolve Tooltip's component-specific event reason literals from the shared upstream constants. */
 internal fun resolveBaseUiTooltipReasons(content: String, reasonParts: String): String {
     val declaration = Regex("""export type TooltipRootChangeEventReason = ([^;]+);""")
@@ -19,10 +21,20 @@ internal fun adaptBaseUiTooltipChangeEventDetails(content: String): String {
     return header.replace(content, "export interface TooltipRootChangeEventDetails extends TooltipRootChangeEventBase {")
 }
 
-internal val BASE_UI_TOOLTIP_KNOWN_TYPES = mapOf(
+internal fun validateBaseUiTooltipPayload(root: File, trigger: File) {
+    root.requireBaseUiDeclarations(
+        "export declare const TooltipRoot: <Payload>(props: TooltipRoot.Props<Payload>) => React.JSX.Element;",
+    )
+    trigger.requireBaseUiDeclarations(
+        "export declare const TooltipTrigger: TooltipTrigger;",
+        "export interface TooltipTrigger { <Payload>(componentProps: TooltipTrigger.Props<Payload> & React.RefAttributes<HTMLElement>): React.JSX.Element; }",
+        "export interface TooltipTriggerProps<Payload = unknown> extends BaseUIComponentProps<'button', TooltipTriggerState> {",
+    )
+}
+
+internal val BASE_UI_TOOLTIP_KNOWN_TYPES = baseUiPopupKnownTypes("Tooltip") + mapOf(
     "React.RefObject<TooltipRootActions | null>" to "react.RefObject<TooltipRootActions>",
     "'none' | 'x' | 'y' | 'both'" to "TooltipTrackCursorAxis",
-    "Payload" to "Payload",
 )
 
 internal val BASE_UI_TOOLTIP_TRACK_CURSOR_AXIS =

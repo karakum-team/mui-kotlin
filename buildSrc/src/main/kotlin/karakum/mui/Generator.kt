@@ -1865,6 +1865,13 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
 
     val modules = baseUiModules(typesDir, BASE_UI_MODULES)
     val metadata = baseUiMetadata(typesDir, modules)
+    val menu = modules.singleOrNull { it.id == "menu" }
+    val menuPayloadFiles = menu?.parts?.filter { it.declaredName in setOf("MenuRoot", "MenuTrigger") }
+        ?.mapTo(mutableSetOf()) { it.file }.orEmpty()
+    val menuSubmenuRoot = menu?.parts?.singleOrNull { it.declaredName == "MenuSubmenuRoot" }?.file
+    val popupTypes = baseUiPopupDeclarations(modules, typesDir)
+    val popupHandleFiles = modules.filter { it.id in BASE_UI_ANCHORED_POPUPS }
+        .mapTo(mutableSetOf()) { module -> module.parts.single { it.alias == "Handle" }.file }
     val form = modules.singleOrNull { it.id == "form" }?.parts?.single { it.declaredName == "Form" }?.file
     val fieldRoot = typesDir.resolve("field/root/FieldRoot.d.ts")
     if (form != null) validateBaseUiFieldFormTypes(fieldRoot.readText())
@@ -1899,8 +1906,11 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
 
     val publicFunctionFiles = functions.map { it.file }.filterNot { it.startsWith(typesDir.resolve("internals")) }
     val files = (modules.flatMap { it.parts }.map { it.file } + publicFunctionFiles + extraFiles)
-        // These roots' correlated collections and namespace functions use validated contracts.
-        .filterNot { it in comboboxManualFiles || it in autocompleteManualFiles || it == form || it == useRender || it == mergeProps }
+        // The following declarations have dedicated, validated contracts.
+        .filterNot {
+            it in popupHandleFiles || it in comboboxManualFiles || it in autocompleteManualFiles ||
+                    it == form || it == useRender || it == mergeProps
+        }
         // A part file can be referenced more than once: `store/MenuHandle.d.ts` backs both `Handle` and
         // `createHandle`, and shared parts (`../separator/Separator.d.ts`) are re-exported by several
         // modules. An entry of `BASE_UI_EXTRA_FILES` whose module has since been added is a duplicate of
@@ -1963,6 +1973,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             // These are pixel dimensions, coordinates and thresholds; fractional values are valid.
             scrollAreaRoot -> BASE_UI_SCROLL_AREA_KNOWN_TYPES + ("number" to "Double")
             in scrollAreaFiles -> BASE_UI_SCROLL_AREA_KNOWN_TYPES
+            in menuPayloadFiles -> BASE_UI_MENU_KNOWN_TYPES
             in tooltipPayloadFiles -> BASE_UI_TOOLTIP_KNOWN_TYPES
             in previewCardPayloadFiles -> BASE_UI_PREVIEW_CARD_KNOWN_TYPES
             navigationMenuContent -> BASE_UI_NAVIGATION_MENU_KNOWN_TYPES
@@ -1989,6 +2000,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                 val content = when (file) {
                     scrollAreaRoot -> adaptScrollAreaRoot(it)
                     mediaQueryEntry -> adaptBaseUiMediaQuery(it)
+                    menuSubmenuRoot -> adaptBaseUiMenuSubmenuRoot(it, menuRootDeclaration)
                     contextMenuRoot -> adaptBaseUiContextMenuRoot(it, menuRootDeclaration)
                     typesDir.resolve("alert-dialog/root/AlertDialogRoot.d.ts") ->
                         adaptBaseUiAlertDialogRoot(it, typesDir.resolve("dialog/root/DialogRoot.d.ts").readText())
@@ -2041,7 +2053,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         "TransitionStatus" to BASE_UI_TRANSITION_STATUS,
         "BaseUIMouseEvent" to BASE_UI_MOUSE_EVENT,
         "Stubs" to BASE_UI_STUBS,
-    ) + listOfNotNull(
+    ) + popupTypes + listOfNotNull(
         form?.let {
             "Form.types" to baseUiFormDeclarations(
                 it.readText(),
@@ -2485,6 +2497,7 @@ private fun RuntimeBindings.generate(
             extensionsBody,
             baseUiStateHelpers(componentName, body),
             baseUiFormattingChildrenHelper(componentName),
+            baseUiPopupChildrenHelper(componentName),
             baseUiComboboxChildrenHelper(componentName),
             baseUiAutocompleteChildrenHelper(componentName),
         )

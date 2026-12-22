@@ -10,7 +10,7 @@ package baseui
 import react.PropsWithChildren
 import react.ReactNode
 
-external interface MenuRootProps : PropsWithChildren {
+external interface MenuRootProps<Payload> : PropsWithChildren {
     /**
      * Whether the menu is initially open.
      *
@@ -119,13 +119,13 @@ external interface MenuRootProps : PropsWithChildren {
      * A handle to associate the menu with a trigger.
      * If specified, allows external triggers to control the menu's open state.
      */
-    var handle: Any? /* MenuHandle<Payload> */
+    var handle: MenuHandle<Payload>?
 
     /**
      * The content of the menu.
      * This can be a regular React node or a render function that receives the `payload` of the active trigger.
      */
-    override var children: ReactNode? /* React.ReactNode | PayloadChildRenderFunction<Payload> */
+    override var children: ReactNode?
 }
 
 external interface MenuRootState

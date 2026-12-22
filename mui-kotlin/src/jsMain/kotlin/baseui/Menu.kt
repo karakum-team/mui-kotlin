@@ -11,8 +11,6 @@ import react.FC
  *
  * The package's `exports` map has no wildcard entry, so a part's own subpath is not importable: this
  * object is the only way to reach a part at runtime.
- *
- * Omitted, having no generated props type: `Handle`, `createHandle`.
  */
 external object Menu {
     val Arrow: FC<MenuArrowProps>
@@ -34,10 +32,26 @@ external object Menu {
     val RadioGroup: FC<MenuRadioGroupProps>
     val RadioItem: FC<MenuRadioItemProps>
     val RadioItemIndicator: FC<MenuRadioItemIndicatorProps>
-    val Root: FC<MenuRootProps>
+    val Root: FC<MenuRootProps<*>>
     val Separator: FC<SeparatorProps>
     val SubmenuRoot: FC<MenuSubmenuRootProps>
     val SubmenuTrigger: FC<MenuSubmenuTriggerProps>
-    val Trigger: FC<MenuTriggerProps>
+    val Trigger: FC<MenuTriggerProps<*>>
     val Viewport: FC<MenuViewportProps>
+
+    /**
+     * Associates detached triggers with one mounted menu. Call [open] and [close] from
+     * an event handler or effect. Both have no effect while the root is detached.
+     */
+    class Handle<Payload>() {
+        /** Open the menu at a registered trigger sharing this handle. */
+        fun open(triggerId: String)
+        fun close()
+
+        /** Read the current state. Use `onOpenChange` for updates. */
+        val isOpen: Boolean
+    }
+
+    /** Keep the same handle on the root and each of its detached triggers across renders. */
+    fun <Payload> createHandle(): MenuHandle<Payload>
 }

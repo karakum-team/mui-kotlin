@@ -1,11 +1,7 @@
 package karakum.mui
 
 import java.io.File
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class BaseUiDiagnosticsTest {
     @Test
@@ -97,24 +93,24 @@ class BaseUiDiagnosticsTest {
     }
 
     @Test
-    fun keepsOmissionDiagnosticsForUnsupportedMenuExports() {
+    fun keepsOmissionDiagnosticsForUnsupportedPopoverExports() {
         val module = BaseUiModule(
-            id = "menu",
-            namespace = "Menu",
+            id = "popover",
+            namespace = "Popover",
             parts = listOf(
-                part("Root", "MenuRoot"),
-                part("Handle", "MenuHandle"),
-                part("createHandle", "createMenuHandle"),
+                part("Root", "PopoverRoot"),
+                part("Handle", "PopoverHandle"),
+                part("createHandle", "createPopoverHandle"),
             ),
         )
         val diagnostics = mutableListOf<String>()
 
-        val body = assertNotNull(baseUiNamespaceObject(module, setOf("MenuRootProps"), diagnostics::add))
+        val body = assertNotNull(baseUiNamespaceObject(module, setOf("PopoverRootProps"), diagnostics::add))
 
         assertEquals(
             listOf(
-                "Base UI Menu: no generated MenuHandleProps, 'Handle' not exposed",
-                "Base UI Menu: no generated createMenuHandleProps, 'createHandle' not exposed",
+                "Base UI Popover: no generated PopoverHandleProps, 'Handle' not exposed",
+                "Base UI Popover: no generated createPopoverHandleProps, 'createHandle' not exposed",
             ),
             diagnostics,
         )

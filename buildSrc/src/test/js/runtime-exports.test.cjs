@@ -166,14 +166,16 @@ test('distinguishes declared runtime values from erased declarations and type-on
   for (const name of ['Options', 'Alias', 'TypeOnly']) assert.equal(f.index.symbol(file, name), null);
 });
 
-test('validates namespace members, including functions', t => {
+test('validates namespace members, including aliased classes and factories', t => {
   const f = fixture(t, { './menu': './index.mjs' }, {
     'index.mjs': 'export * as Menu from "./parts.mjs";',
-    'parts.mjs': 'export const {Root} = {Root: 1}; export function createHandle() {}',
+      'parts.mjs': 'export const {Root} = {Root: 1}; ' +
+          'export {MenuHandle as Handle, createMenuHandle as createHandle} from "./handle.mjs";',
+      'handle.mjs': 'export class MenuHandle { open() {} } export function createMenuHandle() {}',
   });
-  const request = { module: '@test/ui/menu', name: 'Menu', importName: 'Menu', source: null, members: ['Root', 'createHandle'] };
+    const request = {module: '@test/ui/menu', name: 'Menu', importName: 'Menu', source: null, members: ['Root', 'Handle', 'createHandle']};
   assert.equal(f.resolve(request).name, 'Menu');
-  assert.throws(() => f.resolve({ ...request, members: ['Missing'] }), /Missing namespace member/);
+    assert.throws(() => f.resolve({...request, members: ['open']}), /Missing namespace member/);
 });
 
 test('rejects a missing package target with package/version/source diagnostics', t => {

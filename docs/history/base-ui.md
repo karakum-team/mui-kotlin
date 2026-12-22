@@ -1997,5 +1997,247 @@ DOM). All three routes had zero failing checks and no console errors.
   issue about two fields without an ID or name. Neither standalone route showed
   those diagnostics. Independent read-only review found no issues.
 
-Human verification and commit remain pending. The next proposed Group 4 design
-is Menu payload typing (gap 4).
+Committed in `764c9a07`. The next Group 4 design is Menu payload typing (gap 4).
+
+## BUI-045 — Menu payload API study (2026-12-16)
+
+Study at `764c9a07`. [Variant B](../plans/base-ui.md#menu-payload-api) was approved
+for BUI-046. Only the plan and log changed during the study. All seven handle
+pairs were open across the 43 integrated modules at that point.
+
+**Upstream.** In 1.9.0, `menu/index.parts.d.ts` exposes `MenuHandle` and
+`createMenuHandle` as `Menu.Handle` and `Menu.createHandle`. The factory constructs
+the same class. Its public API is `open(triggerId: string)`, `close()` and a
+read-only `isOpen`. A detached trigger and its root need the same handle instance.
+The payload is optional. `menu/root/MenuRoot.mjs` calls `children({ payload })`,
+consistent with `PayloadChildRenderFunction` in `utils/popups/popupStoreUtils.d.ts`.
+SubmenuRoot explicitly omits the handle, IDs and root children and redeclares
+ordinary node children. Its current Kotlin parent would expose root-only props.
+
+**Options considered**
+
+- A. A sealed node-or-function union with two factories fits standalone values.
+  It cannot override the mutable `PropsWithChildren.children: ReactNode?` with
+  a different type. Replacing that parent also loses its standard child builder.
+- B (recommended). Use public star-projected FCs, concrete generic props at the
+  call site, a nested class with a flat type alias, a generic factory and the
+  existing Base UI `children { args -> … }` convention. This also works with
+  `.create<MenuRootProps<Row>>` and keeps ordinary nested menus unchanged.
+- C. Add `Menu.Root<Row>` and `Menu.Trigger<Row>` extensions to B. Both worked
+  alongside the explicit props calls. They save repetition at the cost of two
+  imports and a second meaning for the type argument. Select and Combobox use
+  such builders to choose a mode or shape. Menu has no such discriminator.
+
+A second writable property `@JsName("children") var renderChildren` also worked
+for assignment. Both properties read the same JS slot, so one getter can return
+a node typed as a function. A function-only overload avoids that extra getter.
+The inherited node property still must not be read as a node after setting a
+callback. The adapter has one internal cast. A plain `fun Handle()` would call
+the class without `new`. A constructor value with a fixed `MenuHandle<*>`
+result would erase the payload.
+
+**Wrappers evidence.** Checked [JetBrains/kotlin-wrappers at `d9e64ee289`](https://github.com/JetBrains/kotlin-wrappers/commit/d9e64ee289d0980dbd19727dc94d210d40e7ff11).
+The combined Menu API is a local proposal.
+
+- [RichTreeView](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-muix-tree-view/src/jsMain/generated/muix/tree/view/RichTreeView.kt)
+  exposes
+  `FC<RichTreeViewProps<*>>`. [ChildrenBuilder](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/ChildrenBuilder.kt)
+  lets the caller specify the concrete props. [JsMap](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-js/src/webMain/kotlin/js/collections/JsMap.kt)
+  models a generic JS class directly. The [June constructor adapter](https://github.com/JetBrains/kotlin-wrappers/commit/feda9cab25575786fc3a9a1808a4e1e58828ae67)
+  uses [a constructor's declared result type](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-js/src/webMain/kotlin/js/function/ConstructorFunction.invoke.kt).
+- [ConsumerProps](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/Consumer.kt) has callback-only children.
+  [PropsWithChildren](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/PropsWithChildren.kt) provides ordinary nodes.
+  [Updater](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-tanstack-table-core/src/webMain/generated/tanstack/table/core/Updater.kt)
+  illustrates option A for a standalone union. The [November React change](https://github.com/JetBrains/kotlin-wrappers/commit/6988ca941a3fd94b63a19993aea6bdae00a6ee5f)
+  keeps props spreading available. [JSX](https://github.com/JetBrains/kotlin-wrappers/blob/d9e64ee289d0980dbd19727dc94d210d40e7ff11/kotlin-react/src/jsMain/kotlin/react/jsx/runtime/jsx.kt) reports
+  competing children sources and favors builder children.
+
+**Prototype.** Temporary Kotlin/JS 2.4.21 bindings and a separate consumer used
+wrappers 2026.11.4 and the installed npm package. CommonJS and ES module tests
+verified the factory, both constructor spellings, FC identity, detached and
+inline triggers, a missing initial payload and callback fixtures with a row and
+with undefined. The ES module imported only `Menu` from the Menu entry point.
+React DOM Server also rendered the plan example with its portal closed.
+
+Compilation reported 12 errors covering incompatible handles and payloads,
+star-projected writes, unchecked nullable access, invalid callback assignment
+and return, missing or null IDs and mutation of `isOpen`. An inline trigger
+with a different payload type and no shared handle compiled. React context
+cannot enforce that relationship in Kotlin.
+
+**Baseline.** The isolated clean build, both Kotlin/JS compilations, 21 verifier
+tests and 11,220 runtime bindings passed. All 1,374 files matched the BUI-044
+clean manifest. Compared with the commit, regeneration again added only
+`import js.reflect.unsafeCast` in `SelectValue.ext.kt`. No generated files were
+edited. Mounted interactions, browser verification and independent code review
+remain for implementation.
+
+## BUI-046 — Menu payload API (2026-12-16)
+
+Implemented [variant B](../plans/base-ui.md#menu-payload-api) from BUI-045 on
+`764c9a07` for Base UI 1.9.0. The 43 runtime modules and 41 Base UI samples
+are unchanged in count. Menu exposes 27 of its 28 public values. `Menu.useFilter`
+and the six other handle pairs remain in [Group 4](../plans/base-ui.md#group-4--last--design-uncertain-work).
+
+- `Menu.Root` and `Menu.Trigger` stay public FCs. Their props and the trigger
+  state helpers share the generator's payload parameter registry. The nested
+  `Menu.Handle` class, flat `MenuHandle` alias and `Menu.createHandle` preserve
+  the same invariant type. The root's `children` overload receives an object
+  with a nullable payload. Ordinary nested menus keep the usual React builder.
+- The adapter validates the exports, class, factory, props and callback.
+  SubmenuRoot shares the MenuRoot member extraction with Context Menu and
+  omits root-only controls. Its inherited `actionsRef` and `onItemHighlighted`
+  retain their previous type limitations. Context Menu output is byte-identical.
+  The runtime verifier now checks direct namespace members including classes.
+- A standalone Kotlin/JS consumer verified FC identity, both constructor spellings,
+  factory identity by class, the plan example, ordinary children, an absent
+  payload and callback fixtures with a row and undefined. It compiled all three
+  trigger helpers and the submenu callback. The negative fixture produced 23
+  expected errors covering incompatible types, star projections, callback misuse,
+  read-only properties, trigger IDs and excluded submenu props.
+
+**Build and regeneration.** The clean build, both Kotlin/JS compilations and
+development bundle passed. All 157 generator tests, 21 runtime verifier tests
+and 11,220 bindings passed. Only the Menu request gained members, exactly
+`Handle` and `createHandle`. The resolved bindings stayed identical. The
+1,375 generated files matched the candidate byte for byte. The sorted
+path-to-SHA-256 JSON manifest had SHA-256
+`f562d1309f23154bf6c35fec0925a545c3ef86fef1ba6f428480a2433d282506`.
+Relative to the BUI-045 clean baseline, six Menu files changed and
+`Menu.types.kt` was added. Regeneration also restored the previously missing
+`js.reflect.unsafeCast` import in `SelectValue.ext.kt` relative to the commit.
+
+**Chrome DevTools CLI with `--headless=false`.** Verified the rebuilt playground.
+
+- [MenuSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt)
+  passed 2/2 on `#/baseui/menu`. Both there and on `#/all`, the initial payload
+  was absent. Switching Dawn → Dusk → Playlist changed the expanded trigger,
+  menu text and payload, including clearing the previous value. Opening Dusk
+  by ID and closing through the queue action reported `imperative-action` and
+  updated `isOpen`. A screenshot and DOM measurements confirmed the relocated
+  status line stayed clear of the popup.
+- Escape closed the detached menu. Song measured −4 and 0 CSS pixels relative
+  to its trigger. Share opened at `inline-end`, Copy link closed the tree,
+  Shuffle toggled and Escape dismissed the menu.
+- `#/baseui/context-menu` passed 5/5. A dispatched contextmenu event opened
+  the card menu. Hovering More actions and clicking Archive closed it with
+  `action=archive` and `reason=item-press`.
+- `#/all` mounted 69 distinct samples. The settled console and DOM agreed on
+  374/374 checks, including after interaction. All routes had zero failing
+  checks and no application errors. Menu's cache-bypassing reload reported
+  the known favicon 404. The aggregate retained the existing Slider callback
+  warning and DevTools issue about two fields without an ID or name.
+
+Independent read-only review of the final implementation found no issues.
+Human verification and commit remain pending.
+
+## BUI-047 — Tooltip payload API study (2026-12-22)
+
+Studied the [Tooltip API](../plans/base-ui.md#tooltip-payload-api)
+against `764c9a07` plus the uncommitted BUI-046 Menu implementation. Variant B
+was approved for BUI-048. Six handle pairs were open at the time of the study.
+
+**Upstream 1.9.0.** The Tooltip part index exports the factory before the class.
+Resolve aliases by name. `TooltipRoot` is a generic callable const, while
+`MenuRoot` is a function declaration. The Tooltip trigger signature uses
+`TooltipTrigger.Props<Payload>` and inherits button children. Menu declares
+trigger children explicitly. Both roots use the same `PayloadChildRenderFunction`
+and call it with `{ payload }`. The two JS constructors have distinct identities
+and their stores are component-specific. The trigger reads its payload through
+the shared popup registration mechanism. Tooltip can open on hover or focus.
+
+**Options**
+
+- A. A common `PopupHandle<P>` on both props allows cross-component assignments
+  with matching payload types. Distinct aliases to that same type do not fix this.
+- B (recommended). Keep the JS classes distinct, share the callback declaration
+  and generate the matching Menu and Tooltip APIs from common templates. Preserve
+  ordinary builders, explicit props specialization and `.create`.
+- C. Add `Tooltip.Root<Hint>` and `Tooltip.Trigger<Hint>` builders over B.
+  This shortens the call site but introduces another meaning for the type argument
+  and extra imports without selecting a different props shape.
+
+**Wrappers evidence.** Checked [JetBrains/kotlin-wrappers at `53239dbe06`](https://github.com/JetBrains/kotlin-wrappers/commit/53239dbe06af2017695f22b280fce0fc547f3666).
+[RichTreeView](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-muix-tree-view/src/jsMain/generated/muix/tree/view/RichTreeView.kt)
+and [ChildrenBuilder](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react/src/jsMain/kotlin/react/ChildrenBuilder.kt) support the generic FC
+approach.
+[JsMap](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-js/src/webMain/kotlin/js/collections/JsMap.kt) models a generic class directly.
+[ConsumerProps](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react/src/jsMain/kotlin/react/Consumer.kt) accepts a callback only.
+[PropsWithChildren](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react/src/jsMain/kotlin/react/PropsWithChildren.kt) has a mutable node property
+and
+[JSX](https://github.com/JetBrains/kotlin-wrappers/blob/53239dbe06af2017695f22b280fce0fc547f3666/kotlin-react/src/jsMain/kotlin/react/jsx/runtime/jsx.kt) diagnoses competing children sources.
+The [December 19 DOM union change](https://github.com/JetBrains/kotlin-wrappers/commit/226e3c786fd16ca0ff3e5836ffde43d4ccf7338e)
+uses `@JsUnion` for values such as `Capture`. A standalone union cannot replace
+the inherited mutable node property. The callback extension follows local Menu
+practice. The project remains pinned to wrappers 2026.11.4.
+
+**Verification.** A temporary Kotlin/JS 2.4.21 binding and separate consumer
+used the generated Menu callback types and installed Tooltip module. React DOM
+Server rendered the plan example with the portal closed, an inline trigger and
+a callback with absent initial payload. Direct callback fixtures covered a hint
+and undefined. FC identity, constructor and factory identity by class and
+initial closed state passed. Compilation rejected 14 invalid uses including
+cross-component assignments, mismatched payloads, star-projected writes, invalid
+children, missing or null IDs and a write to `isOpen`.
+
+An isolated clean build of the BUI-046 working tree passed both Kotlin/JS
+compilations, 157 generator tests, 21 verifier tests and 11,220 runtime bindings.
+All 1,375 files matched the BUI-046 manifest byte for byte. This study changed
+only the plan and history. Mounted interactions and browser checks remain for
+the implementation.
+
+## BUI-048 — Tooltip payload API (2026-12-22)
+
+Implemented [variant B](../plans/base-ui.md#tooltip-payload-api) from
+[BUI-047](#bui-047--tooltip-payload-api-study-2026-12-22) on top of the
+uncommitted [Menu implementation](#bui-046--menu-payload-api-2026-12-16)
+at HEAD `764c9a07`. Both changes await human verification and commit.
+
+**Generator.** Menu and Tooltip share the anchored handle template in
+`BaseUiPopup.kt`. It matches exports by name because the two modules list
+the class and factory in opposite orders. Each component retains its own
+class and props checks. `Tooltip.Handle<Payload>`, its `TooltipHandle` alias
+and `Tooltip.createHandle<Payload>()` expose `open(triggerId: String)`,
+`close()` and read-only `isOpen`. Both public FCs retain their projections.
+Explicit props tie the invariant handle to the trigger payload. The root
+extension accepts a function with nullable payload alongside ordinary node
+children. The shared callback types are emitted once for either or both
+modules. Regression tests cover these combinations and declaration drift.
+
+**Verification.** The clean build, library and playground Kotlin/JS compilations
+and development executable sync passed with 160 generator tests, 21 verifier
+tests and 11,220 runtime bindings. Only the Tooltip request changed relative
+to BUI-046, adding `Handle` and `createHandle` to the eight parts. All 1,377
+generated files matched the candidate byte for byte. The manifest SHA-256 was
+`e266e57578481dd284c30240f121d540217e3d0fdaff7738d7a98baaef22cef1`.
+Five Tooltip files changed or appeared. The other two files moved the callback
+types from `Menu.types.kt` to `PayloadChildRenderFunction.kt`.
+
+A temporary separate Kotlin/JS 2.4.21 consumer used the generated library,
+wrappers 2026.11.4 and Base UI 1.9.0. Server rendering, callback fixtures
+with present and absent payloads, FCs, constructor and factory identity,
+state helpers and `actionsRef` passed. The compiler reported all 19 expected
+errors including mixed Menu and Tooltip handles, incompatible payloads,
+projected writes, invalid children, missing or null IDs and writes to
+read-only properties. Independent code review found no issues.
+
+**Visible Chrome.** Chrome DevTools CLI ran with `--headless=false`.
+
+- `#/baseui/tooltip` passed 6/6 checks. Hover switched Save, Copy and Share
+  between Ctrl+S, Ctrl+C and No shortcut. Share cleared the payload. Tab
+  switched focus between Save and Copy. Escape dismissed the popup. Opening
+  Save by ID and closing by keyboard through the handle reported
+  `imperative-action`. Closing cleared the active trigger and retained the
+  last payload. Disabling prevented hover on both examples. The original
+  provider switched content and closed through `actionsRef`.
+- `#/baseui/menu` passed 2/2 checks. Dawn, Dusk and Playlist switched or
+  cleared the payload. Queue playlist, opening Dusk by ID, Queue Dusk and
+  Escape worked.
+- `#/all` mounted 69 distinct samples and passed 376/376 checks before and
+  after repeating the detached Tooltip hover and handle interactions.
+  Diagnostics were limited to a favicon 404 on the standalone route and
+  the known Slider render warning and two field ID/name issues on the
+  aggregate route.
+
+Five handle pairs remain in gap 4. Preview Card is next. Gap 19 positioning
+work remains separate.

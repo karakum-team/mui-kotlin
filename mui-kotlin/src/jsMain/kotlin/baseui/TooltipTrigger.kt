@@ -14,7 +14,7 @@ external interface TooltipTriggerProps<Payload> :
     /**
      * A handle to associate the trigger with a tooltip.
      */
-    var handle: Any? /* TooltipHandle<Payload> */
+    var handle: TooltipHandle<Payload>?
 
     /**
      * A payload to pass to the tooltip when it is opened.

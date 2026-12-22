@@ -85,6 +85,23 @@ internal fun parseBaseUiParts(
 
 private val EXPORT_CLAUSE = Regex("""export\s*\{([^}]*)}\s*from\s*"([^"]*)";""")
 
+// Ignore comments and formatting, but keep token boundaries such as "readonly baseUIHandlerPrevented".
+internal fun baseUiDeclarationTokens(source: String): List<String> =
+    Regex("""/\*.*?\*/|//[^\r\n]*|'[^']*'|"[^"]*"|[\w$]+|\S""", RegexOption.DOT_MATCHES_ALL)
+        .findAll(source).map { it.value }
+        .filterNot { it.startsWith("/*") || it.startsWith("//") }
+        .toList()
+
+internal fun File.requireBaseUiDeclarations(vararg declarations: String) {
+    val tokens = baseUiDeclarationTokens(readText())
+    for (declaration in declarations) {
+        val expected = baseUiDeclarationTokens(declaration)
+        require(tokens.asSequence().windowed(expected.size).count { it == expected } == 1) {
+            "Unsupported Base UI declaration in $name: ${declaration.trim()}"
+        }
+    }
+}
+
 // These components have a single Value parameter, which their props and callbacks can preserve without
 // the deferred generic/conditional-type engine. FC<Props<*>> supports the standard React DSL
 // specialization: RadioGroup<RadioGroupProps<String>> { ... }.
@@ -106,6 +123,8 @@ private val BASE_UI_VALUE_PARAMETERS = mapOf(
 )
 
 private val BASE_UI_PAYLOAD_PARAMETERS = mapOf(
+    "MenuRoot" to setOf("Payload = unknown"),
+    "MenuTrigger" to setOf("Payload = unknown"),
     "TooltipRoot" to setOf("Payload = unknown"),
     "TooltipTrigger" to setOf("Payload = unknown"),
     "PreviewCardRoot" to setOf("Payload = unknown"),
@@ -118,6 +137,7 @@ private val BASE_UI_GENERIC_PARAMETER_NAMES =
             BASE_UI_PAYLOAD_PARAMETERS.keys.associateWith { "Payload" }
 
 internal val BASE_UI_VALUE_COMPONENTS: Set<String> = BASE_UI_VALUE_PARAMETERS.keys
+internal val BASE_UI_PAYLOAD_PROPS: Set<String> = BASE_UI_PAYLOAD_PARAMETERS.keys.mapTo(mutableSetOf()) { "${it}Props" }
 private val BASE_UI_GENERIC_COMPONENTS: Set<String> = BASE_UI_GENERIC_PARAMETERS.keys
 
 private fun requireBaseUiValueParameters(
@@ -415,9 +435,8 @@ internal fun baseUiDirectExports(
  * `@file:JsModule("@base-ui/react/menu")`.
  *
  * A part is exposed as `FC<…Props>` only when that props interface is in [declaredTypes] — i.e. it
- * actually reached the generated Kotlin. The rest are listed in the object's documentation rather than
- * dropped in silence: in `menu` they are `Handle` (the `declare class MenuHandle`, which converts to an
- * empty body) and its `createHandle` factory, neither of which is a component.
+ * actually reached the generated Kotlin. Validated namespace functions and classes are emitted
+ * separately. List any remaining omissions in the object's documentation.
  *
  * Returns `null` for a module with no namespace object (see [parseBaseUiNamespace]).
  */
@@ -437,26 +456,28 @@ internal fun baseUiNamespaceObject(
         .sortedBy { it.alias }
         .partition { "${it.declaredName}Props" in declaredTypes }
 
-    val collectionExports = when (module.id) {
+    val namespaceExports = when (module.id) {
+        in BASE_UI_ANCHORED_POPUPS -> baseUiPopupExports(namespace)
         "combobox" -> BASE_UI_COMBOBOX_NAMESPACE_EXPORTS
         "autocomplete" -> BASE_UI_AUTOCOMPLETE_NAMESPACE_EXPORTS
         else -> emptyMap()
     }
-    val collectionMethods = if (collectionExports.isNotEmpty()) {
-        val functions = nonComponents.filter { it.alias in collectionExports }
-        require(functions.associate { it.alias to it.declaredName } == collectionExports) {
-            "Unsupported Base UI $namespace namespace functions: ${functions.map { it.alias to it.declaredName }}"
+    val namespaceMembers = if (namespaceExports.isNotEmpty()) {
+        val exports = nonComponents.filter { it.alias in namespaceExports }
+        require(exports.associate { it.alias to it.declaredName } == namespaceExports) {
+            "Unsupported Base UI $namespace namespace exports: ${exports.map { it.alias to it.declaredName }}"
         }
         when (module.id) {
+            in BASE_UI_ANCHORED_POPUPS -> baseUiPopupHandleMembers(namespace)
             "combobox" -> baseUiComboboxNamespaceFunctions()
             "autocomplete" -> baseUiAutocompleteNamespaceFunctions()
-            else -> error("Unsupported Base UI collection namespace: ${module.id}")
+            else -> error("Unsupported Base UI namespace: ${module.id}")
         }
     } else null
-    val methods = nonComponents.mapNotNull { BASE_UI_NAMESPACE_METHODS[it.alias] } + listOfNotNull(collectionMethods)
+    val extraMembers = nonComponents.mapNotNull { BASE_UI_NAMESPACE_METHODS[it.alias] } + listOfNotNull(namespaceMembers)
     val unexposed = nonComponents.filter {
         it.alias !in BASE_UI_NAMESPACE_METHODS &&
-                it.alias !in collectionExports
+                it.alias !in namespaceExports
     }
 
     // Each omission is logged as well as documented in the object: a part missing from an otherwise
@@ -482,7 +503,7 @@ internal fun baseUiNamespaceObject(
 
     val members = components.joinToString("\n") { part ->
         "val ${part.alias}: react.FC<${baseUiComponentPropsType(part.declaredName)}>"
-    } + (if (components.isNotEmpty() && methods.isNotEmpty()) "\n\n" else "") + methods.joinToString("\n")
+    } + (if (components.isNotEmpty() && extraMembers.isNotEmpty()) "\n\n" else "") + extraMembers.joinToString("\n")
 
     // Emitted without indentation, as every generated body is — `formatDeclarations` lays out the tree
     // afterwards.
@@ -1072,8 +1093,8 @@ private val FOREIGN_ALIASES = mapOf(
  *
  * The converter drops type parameters from the declaration it emits (docs/plans/base-ui.md gap 4), which
  * leaves every member that mentioned one referring to a name that is no longer declared. That is
- * ordinarily harmless: an unknown name widens to `Any?` with the TypeScript recorded beside it, which is
- * what `MenuRootProps.payload` gets and is why `Payload` needs nothing here. It stops being harmless when
+ * ordinarily harmless: an unknown name widens to `Any?` with the TypeScript recorded beside it.
+ * It stops being harmless when
  * the name happens to be one [isKnownTypeName] answers for — `Value` is `Autocomplete`'s value parameter
  * in the MUI target and `SliderRootProps<Value extends number | readonly number[]>`'s in Base UI — and
  * the member then resolves against a type from the other package. Only those names are substituted, so
@@ -1085,7 +1106,7 @@ private val FOREIGN_ALIASES = mapOf(
  *
  * Explicitly supported value- and payload-generic props are the exception: their parameter is kept,
  * not substituted. The header is normalized to `<T = unknown>`, the generic shape the converter already
- * preserves, so `RadioGroupProps<Value>` keeps `value: Value?` and Tooltip/PreviewCard keep their
+ * preserves, so `RadioGroupProps<Value>` keeps `value: Value?` and Menu, Tooltip and PreviewCard keep their
  * trigger `payload: Payload?`. A `string`
  * bound (`ToggleProps<Value extends string>`) is dropped from the header the same way and recorded in
  * the component's documentation instead ([baseUiValueBound]). `readonly Value[]` as a whole member type

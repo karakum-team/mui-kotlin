@@ -7,6 +7,7 @@ import js.objects.unsafeJso
 import playground.shell.*
 import playground.shell.Ref
 import react.*
+import react.dom.html.ReactHTML.button
 import react.dom.html.ReactHTML.div
 import react.dom.html.ReactHTML.hr
 import react.dom.html.ReactHTML.input
@@ -16,9 +17,14 @@ import web.cssom.*
 import web.cssom.LineStyle.Companion.solid
 import web.dom.ElementId
 import web.dom.document
-import web.html.HTMLDivElement
-import web.html.InputType
-import web.html.checkbox
+import web.html.*
+
+private data class MenuTrack(val triggerId: String, val title: String)
+
+private val menuTracks = listOf(
+    MenuTrack("menu-track-dawn", "Dawn"),
+    MenuTrack("menu-track-dusk", "Dusk"),
+)
 
 // Both arms of each value-or-callback prop appear at least once: the callback arm resolves to the extension
 // function, the value arm to the inherited `Any?` property, and the sample would not compile if either broke.
@@ -38,6 +44,7 @@ val MenuSample: Sample = Sample(
         "inferred div onClick events on Item/CheckboxItem/RadioItem/SubmenuTrigger",
         "preventBaseUIHandler/baseUIHandlerPrevented",
         "anchor positioning (side/align/offsets/collisionPadding)",
+        "Menu.Handle / createHandle / open / close / isOpen, detached triggers and typed payload children",
     ),
     fileName = "MenuSample.kt",
     refs = listOf(
@@ -48,14 +55,12 @@ val MenuSample: Sample = Sample(
         ),
         Ref("b8bce901", "https://github.com/karakum-team/mui-kotlin/commit/b8bce901"),
     ),
-    notes = "Every member of the `Menu` namespace object is mounted, so a key that does not exist at runtime " +
-        "fails the page, and the state-typed `className` / `style` / `render` helpers run at call sites — " +
-        "neither of which `:mui-kotlin:compileKotlinJs` can prove. Opening the menu flips the kept-mounted " +
-        "popup's class and min-width, the positioner reports where it landed (`bui-positioner--bottom " +
-        "bui-positioner--start`, `--inline-end` on the submenu), and closing by an outside click reports " +
-        "`reason=close:outside-press`. Typed item callbacks report their actual rendered target tag. " +
-            "Shift-click Shuffle prevents Base UI's toggle handler; ordinary clicks and keyboard activation still toggle it. " +
-            "Reopen Song with and without the offset to compare the left edges of the menu and its trigger.",
+    notes = "All 25 Menu components run here, including the state-based `className`, `style` and `render` helpers. " +
+            "Open Song with and without the offset and compare its left edge with the popup. " +
+            "The positioner reports its side and alignment, and Share opens a submenu. " +
+            "Shift-click Shuffle to prevent the toggle, then click normally to toggle it. " +
+            "Switch between Dawn, Dusk and Playlist to see the active payload change or clear. " +
+            "Open Dusk by ID, then queue it to close the shared menu through its handle.",
     content = FC<Props> {
         var shuffle by useState(true)
         var sortBy by useState("date")
@@ -65,6 +70,16 @@ val MenuSample: Sample = Sample(
         var shuffleClickPrevented by useState(false)
         var useAlignOffset by useState(true)
         val menuAlignOffset = if (useAlignOffset) -4 else 0
+        val (trackMenu) = useState { Menu.createHandle<MenuTrack>() }
+        val (handleChecks) = useState {
+            val direct: MenuHandle<MenuTrack> = Menu.Handle()
+            listOf(
+                Check("Menu.Handle and Menu.createHandle produce distinct handles", direct !== trackMenu),
+                Check("Both handles start closed", !direct.isOpen && !trackMenu.isOpen),
+            )
+        }
+        var trackReason by useState("none")
+        var queued by useState("none")
 
         fun recordClick(action: String, target: HTMLDivElement) {
             lastAction = action
@@ -80,6 +95,11 @@ val MenuSample: Sample = Sample(
                     cursor = Cursor.pointer
                 }
                 ".bui-trigger--open" { backgroundColor = Color("#e6e6e6") }
+                "#menu-track-controls" {
+                    display = Display.flex
+                    flexWrap = FlexWrap.wrap
+                    gap = 8.px
+                }
 
                 ".bui-backdrop" {
                     position = Position.fixed
@@ -485,7 +505,84 @@ val MenuSample: Sample = Sample(
                 }
             }
         }
-    }
-}
+            }
+        }
+
+        CheckList {
+            id = "menu-handle-checks"
+            checks = handleChecks
+        }
+
+        Menu.Root<MenuRootProps<MenuTrack>> {
+            handle = trackMenu
+            modal = false
+            onOpenChange = { _, details -> trackReason = details.reason }
+            children { args ->
+                val trackTitle = args.payload?.title
+                val queueTarget = trackTitle ?: "playlist"
+                Fragment.create {
+                    StatusLine {
+                        id = "menu-track-status"
+                        fields = listOf(
+                            "isOpen" to trackMenu.isOpen,
+                            "payload" to (trackTitle ?: "none"),
+                            "reason" to trackReason,
+                            "queued" to queued,
+                        )
+                    }
+                    Menu.Portal {
+                        Menu.Positioner {
+                            className = ClassName("bui-positioner")
+                            sideOffset = 6
+                            Menu.Popup {
+                                id = ElementId("menu-track-popup")
+                                className = ClassName("bui-popup")
+                                Menu.Item {
+                                    id = ElementId("menu-track-queue")
+                                    className { state ->
+                                        ClassName(if (state.highlighted) "bui-item bui-item--highlighted" else "bui-item")
+                                    }
+                                    closeOnClick = false
+                                    onClick = {
+                                        queued = queueTarget
+                                        trackMenu.close()
+                                    }
+                                    +"Queue $queueTarget"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        div {
+            id = ElementId("menu-track-controls")
+            for (track in menuTracks) {
+                Menu.Trigger<MenuTriggerProps<MenuTrack>> {
+                    key = Key(track.triggerId)
+                    id = ElementId(track.triggerId)
+                    handle = trackMenu
+                    payload = track
+                    className { state ->
+                        ClassName(if (state.open) "bui-trigger bui-trigger--open" else "bui-trigger")
+                    }
+                    +track.title
+                }
+            }
+            Menu.Trigger<MenuTriggerProps<MenuTrack>> {
+                id = ElementId("menu-track-playlist")
+                handle = trackMenu
+                className = ClassName("bui-trigger")
+                +"Playlist"
+            }
+            button {
+                id = ElementId("menu-track-open")
+                type = ButtonType.button
+                val target = menuTracks.last()
+                onClick = { trackMenu.open(target.triggerId) }
+                +"Open ${target.title} by ID"
+            }
+        }
     },
 )

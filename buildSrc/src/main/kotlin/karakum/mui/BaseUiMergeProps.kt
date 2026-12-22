@@ -5,10 +5,10 @@ import java.io.File
 /** The four fixed arities share one JavaScript function. Validate the whole set before emitting it. */
 internal fun baseUiMergePropsDeclarations(typesDir: File): String {
     val source = typesDir.resolve("merge-props/mergeProps.d.ts").readText()
-    require(mergePropsTokens(source) == mergePropsTokens(BASE_UI_MERGE_PROPS_CONTRACT)) {
+    require(baseUiDeclarationTokens(source) == baseUiDeclarationTokens(BASE_UI_MERGE_PROPS_CONTRACT)) {
         "Unsupported Base UI mergeProps contract: merge-props/mergeProps.d.ts"
     }
-    typesDir.resolve("internals/types.d.ts").requireMergePropsDeclarations(
+    typesDir.resolve("internals/types.d.ts").requireBaseUiDeclarations(
         "import type * as React from 'react';",
         """import type { BaseUIEvent, ComponentRenderFn, HTMLProps } from "../types/index.js";""",
         "export type { HTMLProps, BaseUIEvent, ComponentRenderFn };",
@@ -19,7 +19,7 @@ internal fun baseUiMergePropsDeclarations(typesDir: File): String {
         """,
         "export type WithBaseUIEvent<T> = { [K in keyof T]: WithPreventBaseUIHandler<T[K]> };",
     )
-    typesDir.resolve("types/index.d.ts").requireMergePropsDeclarations(
+    typesDir.resolve("types/index.d.ts").requireBaseUiDeclarations(
         "import type * as React from 'react';",
         """
         export type BaseUIEvent<E extends React.SyntheticEvent<Element, Event>> = E & {
@@ -29,23 +29,6 @@ internal fun baseUiMergePropsDeclarations(typesDir: File): String {
         """,
     )
     return BASE_UI_MERGE_PROPS_DECLARATIONS
-}
-
-// Ignore comments and formatting, but keep token boundaries such as "readonly baseUIHandlerPrevented".
-private fun mergePropsTokens(source: String): List<String> =
-    Regex("""/\*.*?\*/|//[^\r\n]*|'[^']*'|"[^"]*"|[\w$]+|\S""", RegexOption.DOT_MATCHES_ALL)
-        .findAll(source).map { it.value }
-        .filterNot { it.startsWith("/*") || it.startsWith("//") }
-        .toList()
-
-private fun File.requireMergePropsDeclarations(vararg declarations: String) {
-    val tokens = mergePropsTokens(readText())
-    for (declaration in declarations) {
-        val expected = mergePropsTokens(declaration)
-        require(tokens.asSequence().windowed(expected.size).count { it == expected } == 1) {
-            "Unsupported Base UI mergeProps dependency in $name: ${declaration.trim()}"
-        }
-    }
 }
 
 private val BASE_UI_MERGE_PROPS_CONTRACT = """
