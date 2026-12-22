@@ -7,13 +7,19 @@
 
 package baseui
 
-external interface AccordionPanelProps :
-    BaseUiDivProps,
-    AccordionRootProps
+import kotlinx.js.JsPlainObject
 
+external interface AccordionPanelProps :
+    BaseUiDivProps {
+    var hiddenUntilFound: Boolean?
+
+    var keepMounted: Boolean?
+}
+
+@JsPlainObject
 external interface AccordionPanelState : AccordionItemState {
     /**
      * The transition status of the component.
      */
-    var transitionStatus: TransitionStatus?
+    val transitionStatus: TransitionStatus?
 }

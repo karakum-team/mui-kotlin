@@ -1871,6 +1871,9 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val menuSubmenuRoot = menu?.parts?.singleOrNull { it.declaredName == "MenuSubmenuRoot" }?.file
     val popupTypes = baseUiPopupDeclarations(modules, typesDir)
     val filterTypes = baseUiFilterDeclarations(modules, typesDir)
+    val accordionTypes = baseUiAccordionDeclarations(modules, typesDir)
+    val accordionPartNames = modules.singleOrNull { it.id == "accordion" }?.parts
+        ?.associate { it.file to it.declaredName }.orEmpty()
     val filterContract = typesDir.resolve("internals/filter.d.ts").normalize()
     val popupHandleFiles = modules.filter { it.id in BASE_UI_POPUPS }
         .mapTo(mutableSetOf()) { module -> module.parts.single { it.alias == "Handle" }.file }
@@ -1984,6 +1987,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             // These are pixel dimensions, coordinates and thresholds; fractional values are valid.
             scrollAreaRoot -> BASE_UI_SCROLL_AREA_KNOWN_TYPES + ("number" to "Double")
             in scrollAreaFiles -> BASE_UI_SCROLL_AREA_KNOWN_TYPES
+            in accordionPartNames -> BASE_UI_ACCORDION_KNOWN_TYPES
             in menuPayloadFiles -> BASE_UI_MENU_KNOWN_TYPES
             in tooltipPayloadFiles -> BASE_UI_TOOLTIP_KNOWN_TYPES
             in previewCardPayloadFiles -> BASE_UI_PREVIEW_CARD_KNOWN_TYPES
@@ -2005,6 +2009,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             knownTypes = baseUiKnownTypes + localTypes,
             jsPlainObject = { name ->
                 name in plainPartStates ||
+                        (file in accordionPartNames && name in BASE_UI_ACCORDION_STATES) ||
                         (file in scrollAreaFiles && name in BASE_UI_SCROLL_AREA_PLAIN_OBJECT_TYPES) ||
                         (file == mediaQueryEntry && name in setOf("UseMediaQueryOptions", "UseMediaQueryResult", "UseMediaQueryState")) ||
                         name == "DirectionProviderState"
@@ -2021,6 +2026,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                         it, typesDir.resolve("dialog/trigger/DialogTrigger.d.ts").readText(),
                     )
                     popoverTrigger -> adaptBaseUiPopoverTrigger(it)
+                    in accordionPartNames -> adaptBaseUiAccordionPart(it, accordionPartNames.getValue(file))
                     selectRoot -> adaptBaseUiSelectRoot(it, reasonParts)
                     in comboboxFiles -> adaptBaseUiComboboxPart(it)
                     in autocompleteFiles -> adaptBaseUiAutocompletePart(it)
@@ -2068,7 +2074,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         "TransitionStatus" to BASE_UI_TRANSITION_STATUS,
         "BaseUIMouseEvent" to BASE_UI_MOUSE_EVENT,
         "Stubs" to BASE_UI_STUBS,
-    ) + popupTypes.filterNot { it.first == "AlertDialog.types" } + filterTypes + listOfNotNull(
+    ) + popupTypes.filterNot { it.first == "AlertDialog.types" } + filterTypes + accordionTypes + listOfNotNull(
         form?.let {
             "Form.types" to baseUiFormDeclarations(
                 it.readText(),

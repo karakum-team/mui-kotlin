@@ -9,32 +9,32 @@ import web.cssom.ClassName
 import web.html.HTMLElement
 
 /**
- * The state-dependent arm of `AccordionRootProps.className`, upstream
- * `string | ((state: AccordionRootState) => string | undefined)`.
+ * The state-dependent arm of `AccordionRootProps<Value>.className`, upstream
+ * `string | ((state: AccordionRootState<Value>) => string | undefined)`.
  *
  * The prop itself is `Any?`: it is inherited through [BaseUiDivProps] from a parent shared by every part that
  * renders this tag, which cannot name one part's state type. Assign a [ClassName] directly
  * when the class does not depend on state.
  */
-fun AccordionRootProps.className(
-    block: (state: AccordionRootState) -> ClassName?,
+fun <Value> AccordionRootProps<Value>.className(
+    block: (state: AccordionRootState<Value>) -> ClassName?,
 ) {
     className = block
 }
 
 /**
- * The state-dependent arm of `AccordionRootProps.style`, upstream
- * `CSSProperties | ((state: AccordionRootState) => CSSProperties | undefined)`. See [AccordionRootProps.className].
+ * The state-dependent arm of `AccordionRootProps<Value>.style`, upstream
+ * `CSSProperties | ((state: AccordionRootState<Value>) => CSSProperties | undefined)`. See [AccordionRootProps.className].
  */
-fun AccordionRootProps.style(
-    block: (state: AccordionRootState) -> CSSProperties?,
+fun <Value> AccordionRootProps<Value>.style(
+    block: (state: AccordionRootState<Value>) -> CSSProperties?,
 ) {
     style = block
 }
 
 /**
- * The callback arm of `AccordionRootProps.render`, upstream
- * `ReactElement | ((props: HTMLProps, state: AccordionRootState) => ReactElement)`.
+ * The callback arm of `AccordionRootProps<Value>.render`, upstream
+ * `ReactElement | ((props: HTMLProps, state: AccordionRootState<Value>) => ReactElement)`.
  *
  * `props` are the ones Base UI expects on the element the callback returns; upstream types them as its
  * own `HTMLProps`, which is `HTMLAttributes<any> & { ref }`. Assign a [ReactElement] directly to
@@ -50,8 +50,8 @@ fun AccordionRootProps.style(
  * wrappers' `jsx` reports "Both `children` source options used" and keeps the builder's, dropping the
  * ones that came in through `props`.
  */
-fun AccordionRootProps.render(
-    block: (props: HTMLAttributes<HTMLElement>, state: AccordionRootState) -> ReactElement<*>,
+fun <Value> AccordionRootProps<Value>.render(
+    block: (props: HTMLAttributes<HTMLElement>, state: AccordionRootState<Value>) -> ReactElement<*>,
 ) {
     render = block
 }

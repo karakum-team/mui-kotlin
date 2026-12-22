@@ -1663,6 +1663,14 @@ private fun findAdditionalProps(
         }
 
         when (interfaceName) {
+            "AccordionRootState" -> {
+                require(body.startsWith("AccordionRootState<Value = any>") &&
+                        knownTypes["AccordionValue<Value>"] == "AccordionValue<Value>") {
+                    "Unsupported AccordionRootState parameters"
+                }
+                declaration += "<out Value>"
+            }
+
             // Select splits its main root props into a generated common receiver and sealed
             // mode-specific carriers. The common receiver is an additional interface in that file.
             "SelectRootCommonProps",

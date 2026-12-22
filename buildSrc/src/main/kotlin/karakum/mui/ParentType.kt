@@ -101,6 +101,9 @@ internal fun findParentType(
     }
 
     return when (parentSource) {
+        // Accordion's non-generic Item state uses the root's TypeScript default, including null.
+        "AccordionRootState<any>" -> "AccordionRootState<Any?>"
+
         "ButtonBaseProps",
         "ListItemBaseProps",
         "ListItemButtonBaseProps",

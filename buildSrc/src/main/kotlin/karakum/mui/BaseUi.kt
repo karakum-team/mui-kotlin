@@ -112,6 +112,7 @@ internal fun File.requireBaseUiDeclarations(vararg declarations: String) {
 // `Value : String`: String is final and seskar string unions are not its subtypes — and the bound is
 // recorded in the component's documentation instead (see baseUiValueBound).
 private val BASE_UI_VALUE_PARAMETERS = mapOf(
+    "AccordionRoot" to setOf("Value = any"),
     "RadioRoot" to setOf("Value", "Value = any", "Value = unknown"),
     "RadioGroup" to setOf("Value", "Value = any", "Value = unknown"),
     "Toggle" to setOf("Value extends string", "Value extends string = string"),
@@ -590,7 +591,11 @@ internal fun baseUiStateHelpers(
     val typeParameters = genericParameter?.let { "<$it> " } ?: ""
     val declaredState = "${componentName}State"
     // AlertDialog omits only Dialog's handle; its button callback contract still uses the parent state.
-    val state = if (componentName == "AlertDialogTrigger") "DialogTriggerState" else declaredState
+    val state = when (componentName) {
+        "AccordionRoot" -> "$declaredState<Value>"
+        "AlertDialogTrigger" -> "DialogTriggerState"
+        else -> declaredState
+    }
 
     // No props declaration at all: the file holds no part props (`MenuHandle.d.ts`). Not worth a line of
     // log — unlike the two cases below, where a part that looks like it should get helpers does not.
@@ -1150,6 +1155,10 @@ private fun String.substituteTypeParameterBounds(
         // shared converter's unrelated package types. Callers specialize FC<Props<*>> through React DSL.
         val interfaceName = header.substringAfterLast(' ')
         val componentName = interfaceName.removeSuffix("Props")
+        if (interfaceName == "AccordionRootState") {
+            require(parameters == "Value = any") { "Unexpected AccordionRootState parameters: $parameters" }
+            return@replace match.value
+        }
         if (componentName in BASE_UI_GENERIC_COMPONENTS) {
             requireBaseUiGenericParameters(componentName, parameters)
             val parameterName = BASE_UI_GENERIC_PARAMETER_NAMES.getValue(componentName)
@@ -1189,19 +1198,17 @@ private fun String.substituteTypeParameterBounds(
         if (substitutions.isEmpty()) return@replace match.value
 
         val substituted = substitutions.fold(body) { acc, (name, replacement) ->
-            val kotlinReplacement = if (replacement == "any") "Any" else replacement
-            acc.replace(Regex("""AccordionValue<${Regex.escape(name)}>"""), "ReadonlyArray<$kotlinReplacement>")
-                .replace(wholeMemberType(name), replacement)
+            acc.replace(wholeMemberType(name), replacement)
         }
 
         "$header<$parameters>$substituted"
     }
 
-// The parameter as a whole member type: `defaultValue?: Value | undefined;` or `AccordionValue<Value> | undefined;`. Anchored on the `: ` that
+// The parameter as a whole member type: `defaultValue?: Value | undefined;`. Anchored on the `: ` that
 // opens the type and on the `;` that closes the member, so an occurrence anywhere else — a function
 // parameter, a type argument, an arm of a conditional — is left alone.
 private fun wholeMemberType(name: String): Regex =
-    Regex("""(?<=: )(?:AccordionValue<)?${Regex.escape(name)}(?:>)?(?=(?: \| undefined)?;)""")
+    Regex("""(?<=: )${Regex.escape(name)}(?=(?: \| undefined)?;)""")
 
 // `value?: readonly Value[] | undefined;` — anchored like wholeMemberType, so a `readonly Value[]` inside a
 // function type or a larger union is left alone.

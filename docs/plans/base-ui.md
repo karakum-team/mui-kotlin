@@ -9,16 +9,16 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 **All 43 runtime modules** of `@base-ui/react` 1.9.0 have generated imports and
 41 registered samples. Radio and Toggle each share a sample with their group.
 [BUI-044](../history/base-ui.md#bui-044--mergeprops-2026-12-16) completes module
-integration. Group 4 still has open type gaps, including Accordion value arrays
-and Toast promise and custom data typing.
+integration. Group 4 still has open type gaps, including Toast promise and
+custom data typing.
 
-1. **[Menu filtering](#menu-filter-api-study)** completes the 28 public Menu
-   values. Check the working tree and commit history for human acceptance of
-   [BUI-059](../history/base-ui.md#bui-059--menu-filter-api-2026-12-22).
-2. **Suggested next study — Accordion value arrays** (gap 4). Compare the
-   existing Accordion sample and generated props with the pinned declarations,
-   including the utility types in gap 19. Agree on the Kotlin API before
-   implementation. Continue using Chrome DevTools MCP for browser verification.
+1. **[Accordion value arrays](#accordion-value-api-study)** use variant B.
+   Check the working tree and commit history for human acceptance of
+   [BUI-061](../history/base-ui.md#bui-061--accordion-value-api-2026-12-22).
+2. **Suggested next study — Toast custom data and promise results** (gap 20).
+   Compare the manager, hook and options with the pinned typings. Account for
+   the nested utility types in gap 19. Agree on the Kotlin API before implementation
+   and continue using Chrome DevTools MCP for browser verification.
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -96,6 +96,8 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   [AlertDialog](../history/base-ui.md#bui-056--alertdialog-payload-api-2026-12-22) and
   [Drawer](../history/base-ui.md#bui-057--drawer-payload-api-2026-12-22)
   complete the seven `Handle` / `createHandle` pairs.
+- **Committed in `7e28cb6b`** — [Menu filtering (BUI-059)](../history/base-ui.md#bui-059--menu-filter-api-2026-12-22)
+  completes the 28 public Menu values and shares filter declarations with Autocomplete and Combobox.
 
 ### Module coverage
 
@@ -441,10 +443,9 @@ The implementation history below describes the original integration unless it ex
     - **Bound-less type parameter `<Value = any>`.** `substituteTypeParameterBounds` only substituted bounds declared
       with `extends`. The signature `<Value = any>` lost its substitution entirely. The fix checks the `=` clause and
       falls back to the default parameter, resulting in the correct generic substitution.
-    - **Generic Type Wrappers inside property types.** `AccordionRootProps.value` uses `AccordionValue<Value>`, which
-      `substituteTypeParameterBounds` failed to map since it only looked for exact member type matches via
-      `wholeMemberType`. Since `AccordionValue<X>` is functionally just `X[]`, the substitution logic now folds
-      `AccordionValue<...>` into `ReadonlyArray<...>` during substitution.
+    - **Generic type wrappers inside property types.** The initial conversion folded
+      `AccordionValue<...>` into an array during bound substitution. [BUI-061](#accordion-value-api-study)
+      replaces this fallback and addresses the two member selections above.
 - **Playground sample for `accordion`** — `AccordionSample.kt`, all 5 namespace members: an uncontrolled accordion with
   two items. Driven in a browser: the elements render correctly, the styles are correctly applied using `ClassName` on
   the `className` props, and clicking the triggers updates the values while firing `onValueChange` with the array of
@@ -579,7 +580,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    also type their handles and render-function children. [BUI-053](#popover-payload-api)
    extends the same contract to Popover. The [Dialog family](#dialog-family-api-study)
    shares the payload callback and supports opening without a trigger.
-   Accordion value arrays and parts of the Toast `Data` API remain open.
+   [Accordion (BUI-061)](#accordion-value-api-study) preserves the element type through both
+   root arrays, the change callback and root state. The Toast `Data` API remains open.
 
    **Select (BUI-034).** [Mode-specific builders](#select-root-api) preserve the item type,
    callback nullability and event details for the pinned Select conditional types. Gaps 4 and 14
@@ -768,8 +770,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    upstream omits, and `ToastManagerAddOptions` inherits excluded bookkeeping fields from
    `ToastObject`. The Field sample reads `validity`, never the inherited `state`.
 
-   Accordion's fix preserves `Pick` / `Partial` / `Omit` parents in a multi-parent list, but discards
-   the member selection and does not make inherited fields optional. Nested utility wrappers are
+   The shared multi-parent conversion still discards the member selection and optionality.
+   [BUI-061](#accordion-value-api-study) handles Accordion Item and Panel locally. Nested utility wrappers are
    still a separate loss: `Partial<Omit<ToastObject<Data>, ...>>` leaves
    `ToastManagerUpdateOptions<Data>` empty. The old *second-parent rejection* is fixed —
    `ToastPositionerProps` now inherits positioning props — while these semantic gaps remain.
@@ -830,8 +832,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 
 Groups 1–3 are complete. The approved Group 4 scope covers Select, Combobox, Autocomplete,
 Form with the related Field properties, useRender, mergeProps and payload typing for Menu, Tooltip,
-Preview Card, Popover, Dialog, AlertDialog and Drawer. It also covers `Menu.useFilter`
-and the filter generator shared with Autocomplete and Combobox.
+Preview Card, Popover, Dialog, AlertDialog and Drawer. It also covers `Menu.useFilter`,
+the filter generator shared with Autocomplete and Combobox, and the Accordion value API
+with the Item and Panel projections.
 Agree on the remaining API designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
@@ -1018,9 +1021,10 @@ The following changes also affect integrated modules.
   [Preview Card](#preview-card-payload-api) follows in [BUI-051](../history/base-ui.md#bui-051--preview-card-payload-api-2026-12-22).
   [Popover](#popover-payload-api) follows in [BUI-053](../history/base-ui.md#bui-053--popover-payload-api-2026-12-22).
   [Dialog, AlertDialog and Drawer](#dialog-family-api-study) follow in BUI-055 through BUI-057.
-- [ ] **Model utility types faithfully** (gap 19): `Omit`, `Pick`, `Partial`, their nesting, and
-  omitted/redeclared members. Close existing Field, Accordion, Collapsible, and Toast limitations
-  as part of the shared solution.
+  [Accordion (BUI-061)](#accordion-value-api-study) covers the root value arrays and state.
+- [ ] **Model utility types faithfully** (gap 19). Cover `Omit`, `Pick`, `Partial`, their nesting,
+  and omitted or redeclared members. [BUI-061](#accordion-value-api-study) covers the two
+  Accordion projections. Field, Collapsible and Toast still need a shared solution.
 - [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent
   conversion of callback parameters/return types (gap 14). This includes indexed accesses whose
   parent member type also requires generic, union or utility-type resolution.
@@ -1032,6 +1036,77 @@ The following changes also affect integrated modules.
 - [ ] Replace blanket override suppressions with correct declarations (gap 12), and investigate
   the Kotlin callback-name warning (gap 15). The latter is low-impact polish, not a rendering
   blocker; record a decision if the upstream heuristic cannot be addressed cleanly.
+
+#### Accordion value API study
+
+[BUI-061](../history/base-ui.md#bui-061--accordion-value-api-2026-12-22) implements
+**variant B** from [BUI-060](../history/base-ui.md#bui-060--accordion-value-api-study-2026-12-22).
+All five namespace values remain available. Root uses the public array alias
+with an unbounded element type in both modes.
+With `multiple = false`, a toggle produces an empty array or a singleton.
+
+```kotlin
+// Relevant declarations only
+external object Accordion {
+    val Root: FC<AccordionRootProps<*>>
+    val Item: FC<AccordionItemProps>
+}
+
+typealias AccordionValue<Value> = ReadonlyArray<Value>
+
+external interface AccordionRootProps<Value> : BaseUiDivProps {
+    var value: AccordionValue<Value>?
+    var defaultValue: AccordionValue<Value>?
+    var multiple: Boolean?
+    var onValueChange: ((value: AccordionValue<Value>, eventDetails: AccordionRootChangeEventDetails) -> Unit)?
+}
+
+@JsPlainObject
+external interface AccordionRootState<out Value> {
+    val value: AccordionValue<Value>
+    val disabled: Boolean
+}
+```
+
+Use explicit props to write either array. The same type reaches the callback
+and the root's `className`, `style` and `render` state.
+
+```kotlin
+var expanded by useState<AccordionValue<Int>>(arrayOf(2))
+
+Accordion.Root<AccordionRootProps<Int>> {
+    multiple = true
+    value = expanded
+    onValueChange = { next, _ -> expanded = next }
+    for (id in 1..3) {
+        Accordion.Item {
+            key = Key(id)
+            value = id
+            Accordion.Header { Accordion.Trigger { +"Section $id" } }
+            Accordion.Panel { +"Content $id" }
+        }
+    }
+}
+```
+
+Omit `value` for uncontrolled use. To close all panels in controlled mode,
+pass `emptyArray<Int>()`. Explicit `null` is unsafe for `value`. Keep
+`Accordion.Item { value = id }` non-generic as in Base UI. Supply each item
+with a unique value of the root's element type. An omitted or null item value
+generates a string ID. Use stable references for object and array values.
+React children cannot enforce the root's type.
+
+All five states form a closed `@JsPlainObject` family with `val` properties.
+`AccordionItemState : AccordionRootState<Any?>` inherits the whole selection.
+Header, Trigger and Panel retain that item state. Item takes only `disabled: Boolean?`
+from Collapsible alongside its own `value: Any?` and `onOpenChange`. Panel takes
+only `hiddenUntilFound` and `keepMounted` from Root. Both retain DOM props and
+refs. The shared DOM parent still exposes `defaultValue: Any?` (gap 12).
+
+To migrate an existing call that sets `defaultValue`, specialize Root with the
+element type and infer the callback arguments. The [sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/AccordionSample.kt)
+uses `Accordion.Root<AccordionRootProps<String>>` for uncontrolled single selection
+and `Accordion.Root<AccordionRootProps<Int>>` for controlled multiple selection.
 
 #### Menu payload API
 

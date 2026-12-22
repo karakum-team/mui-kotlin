@@ -7,9 +7,12 @@
 
 package baseui
 
+import kotlinx.js.JsPlainObject
+
 external interface AccordionItemProps :
-    BaseUiDivProps,
-    UseCollapsibleRootParameters {
+    BaseUiDivProps {
+    var disabled: Boolean?
+
     /**
      * A unique value that identifies this accordion item.
      * If no value is provided, a unique ID will be generated automatically.
@@ -31,21 +34,22 @@ external interface AccordionItemProps :
     var onOpenChange: ((open: Boolean, eventDetails: AccordionItemChangeEventDetails) -> Unit)?
 }
 
-external interface AccordionItemState : AccordionRootState {
+@JsPlainObject
+external interface AccordionItemState : AccordionRootState<Any?> {
     /**
      * Whether the accordion item's panel is currently hidden.
      */
-    var hidden: Boolean
+    val hidden: Boolean
 
     /**
      * The item index.
      */
-    var index: Int
+    val index: Int
 
     /**
      * Whether the component is open.
      */
-    var open: Boolean
+    val open: Boolean
 }
 
 external interface AccordionItemChangeEventDetails : BaseUIChangeEventDetails

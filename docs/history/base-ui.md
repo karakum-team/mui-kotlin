@@ -2,9 +2,8 @@
 
 ## Current handoff
 
-Group 4 now includes [Select](#bui-034--select-2026-12-16) and
-[Combobox](#bui-036--combobox-2026-12-16). Coverage is 39 of 43 runtime modules.
-The next step is to agree on [Autocomplete](../plans/base-ui.md#group-4--last--design-uncertain-work).
+All 43 runtime modules are integrated. See the [live plan](../plans/base-ui.md#resume-here)
+for the latest acceptance checkpoint and remaining Group 4 type gaps.
 
 ## Group 1 acceptance record (2026-10-01)
 
@@ -2988,4 +2987,160 @@ no browser errors. The existing Slider warning and two form field issues
 remained on the aggregate route.
 
 Independent read-only review found no issues, including a second review
-after the separator fix. Human review and commit are pending.
+after the separator fix. Committed in `7e28cb6b`.
+
+## BUI-060 — Accordion value API study (2026-12-22)
+
+Studied `7e28cb6b` with `@base-ui/react@1.9.0`. The [proposal and example](../plans/base-ui.md#accordion-value-api-study)
+were tested in an isolated prototype. The user approved variant B, including
+the Item and Panel projections, all five states and the expanded sample.
+See [BUI-061](#bui-061--accordion-value-api-2026-12-22) for implementation and verification.
+
+**Upstream.** The accordion entry point re-exports `AccordionValue<Value = any> = Value[]`.
+Root uses it for both optional inputs, the required first callback argument
+and the required state value, regardless of `multiple`. The initial empty
+array can be frozen. Item declares `value?: any` and extends the default
+root state through its own state. Its state value contains the selections
+of the entire group. A missing or null item value falls back to a string ID.
+Object and array values are compared by reference.
+
+**Existing output.** [BaseUi.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUi.kt)
+substitutes the default element type and folds the alias. The
+[root declarations](../../mui-kotlin/src/jsMain/kotlin/baseui/AccordionRoot.kt)
+retain `ReadonlyArray<Any>` in the callback but widen both inputs and state
+to `Any?`. A consumer compiled scalar inputs, `Item.open`, `Item.defaultOpen`
+and root selection properties on Panel. Item and Panel inherit entire
+parents after the generator discards the selections in `Partial<Pick<…>>`
+and `Pick<…>`. Item also inherits a required `disabled`.
+
+**Alternatives.**
+
+- A. Use `ReadonlyArray<Any?>` throughout. This checks array shape but loses
+  the element type between input, callback and state.
+- B (recommended). Keep the alias and generic root props, use covariant
+  read-only root state and retain non-generic children. Locally project
+  the selected fields on Item and Panel. The five runtime exports stay intact.
+- C. Give Item its own parameter. The compiler still accepted a string Item
+  under an integer Root. It rejected `Item { value = "a" }` without explicit
+  item props. The extra parameter adds a migration cost without checking
+  the relationship across React children.
+
+**kotlin-wrappers.** At upstream revision `21007fa3`,
+[Options](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react-select/src/jsMain/kotlin/react/select/Options.kt)
+aliases [ReadonlyArray](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-js/src/webMain/kotlin/js/array/ReadonlyArray.kt),
+which projects `JsArray<out T>`. [Select](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-mui-material/src/jsMain/generated/mui/material/Select.kt)
+uses star-projected props on [FC](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react/src/jsMain/kotlin/react/FC.kt).
+The contravariant props parameter also permits a local
+`val TypedRoot: FC<AccordionRootProps<Int>> = Accordion.Root`.
+[HTMLAttributes](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react-dom/src/jsMain/generated/react/dom/html/HTMLAttributes.kt)
+still exposes `defaultValue: Any?` through a DOM upcast and on Panel.
+The prototype retained the existing override suppressions. Removing them or
+adding `override` alone failed compilation. The compiler warns that suppressed
+errors have unspecified behavior (gap 12).
+
+**Prototype consumer.** Kotlin/JS 2.4.21 with wrappers 2026.11.4 compiled the
+plan example across a KLIB boundary, plus `create`, DOM refs, all three root
+state helpers, plain-object factories and copy, nullable elements and nested
+arrays. All 31 invalid cases failed, including mismatched arrays and callbacks,
+state mutation and leaked parent props. Five further cases failed on a
+star-projected Root. Existing `Accordion.Root { … }` calls can omit type
+arguments when no array is assigned and callbacks accept unknown elements.
+The old sample failed at both the array assignment and its explicit
+`ReadonlyArray<Any>` callback on a star-projected Root. Specializing the
+props and inferring the callback parameters preserves the string element type.
+
+**Chrome DevTools MCP, linked prototype.** Single selection changed from
+`["a"]` to `["b"]`. Calling `details.cancel()` on the next request kept
+`["b"]` open. Toggling it closed produced `[]`. Controlled multiple selection
+followed `[2] → [2, 1] → [1] → [1, 2]` with clicks and Enter. The typed sum,
+item state and mounted panel state tracked the selection. Distinct objects
+with equal data selected independently. An array-valued item remained one
+element with its original reference. Both an omitted item value and an
+explicit string reached an integer root callback as strings, observed through
+a widened read. No browser errors occurred.
+
+**Unchanged baseline.** A clean build, library and playground compilation,
+development sync, 182 generator tests, 21 verifier tests and 11,220 runtime
+bindings passed. All 1,386 generated files matched byte-for-byte. Through
+Chrome DevTools MCP, `#/baseui/accordion` mounted once with no checklist.
+Clicks and Enter switched from the first panel to the second, closed both
+and reopened the first. ARIA state, panel content and `trigger-press` agreed.
+The same interaction passed with Space on `#/all`. All 69 samples mounted
+and the console and summary agreed at 400/400 before and after interaction.
+The existing Slider warning and two form issues remained, with no browser errors.
+
+## BUI-061 — Accordion value API (2026-12-22)
+
+Implemented [variant B](../plans/base-ui.md#accordion-value-api-study) on
+`7e28cb6b` with `@base-ui/react@1.9.0`. The
+[Accordion adapter](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiAccordion.kt)
+checks the public exports, array alias, generic root contracts, state
+hierarchy and the selected parent members. The type-only
+[AccordionValue](../../mui-kotlin/src/jsMain/kotlin/baseui/AccordionValue.kt)
+aliases `ReadonlyArray<Value>`. [Root](../../mui-kotlin/src/jsMain/kotlin/baseui/AccordionRoot.kt)
+preserves the unbounded element type on both inputs, the change callback and
+the read-only root state. All three [state helpers](../../mui-kotlin/src/jsMain/kotlin/baseui/AccordionRoot.ext.kt)
+pass that parameter through.
+
+All five states use `@JsPlainObject` with `val` members.
+[Item](../../mui-kotlin/src/jsMain/kotlin/baseui/AccordionItem.kt) inherits
+the root selection at the default element type `Any?` through its state.
+Its props keep the optional item value and change callback and pick only
+optional `disabled` from Collapsible. [Panel](../../mui-kotlin/src/jsMain/kotlin/baseui/AccordionPanel.kt)
+picks only `hiddenUntilFound` and `keepMounted` from Root. Both keep div
+attributes and refs. React children still cannot enforce matching item values.
+DOM `defaultValue` and general utility conversion remain in gaps 12 and 19.
+
+**Consumer.** The previous library accepted scalar root inputs, Item open
+props and root selection props on Panel. A separate Kotlin/JS 2.4.21 consumer
+with wrappers 2026.11.4 compiled the plan example against the new library,
+plus a locally specialized `FC`, `create`, DOM refs, state helpers, plain-object
+factories and copy, nullable elements and nested arrays. The compiler rejected
+all 42 invalid uses, including mistyped array elements, incompatible callbacks,
+mutation of state or array elements, writes through star-projected props and
+the former parent properties.
+
+**Chrome DevTools MCP, linked consumer.** All five state factories and root
+copy passed. Two objects with equal data selected independently. Calling
+`details.cancel()` on a third item left the second open. Selecting and removing
+array-valued items preserved their identities and order, including re-adding
+the first item with Enter. The console contained no errors.
+
+**Build and output.** The library and playground compiled, development
+sync and a clean production build passed. All 192 generator tests and 21
+runtime export tests passed. The [ten Accordion tests](../../buildSrc/src/test/kotlin/karakum/mui/BaseUiAccordionTest.kt)
+cover the five parts, helpers, immutable state, selected members, re-exports
+and changes to the pinned declarations. The first run counted KDoc examples
+as callback signatures. The tests now match the declarations directly.
+The Gradle browser test tasks had no test sources. Browser verification used
+Chrome DevTools MCP.
+
+Only eight generated files changed, all for Accordion. The 11,220 requested
+bindings and their resolutions matched the baseline, including all five
+Accordion members. All 1,387 files matched the candidate byte-for-byte
+after clean regeneration. The compact sorted JSON map of relative paths to
+SHA-256 hashes had SHA-256
+`196414a313172589e5621d6e15e7b58428a669f013218ca07e517571cee0cff2`.
+
+**Playground.** The [registered sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/AccordionSample.kt)
+retains the uncontrolled string example and adds controlled integer multiple
+selection. A screenshot and DOM measurements revealed 24 px of padding on a
+closed `hidden="until-found"` panel. Moving the padding to its contents
+reduced the closed height to zero. The instructions now describe Tab,
+Enter and Space. Arrow keys did not move focus with Base UI 1.9.0.
+
+On `#/baseui/accordion`, one mount passed 6/6 checks. Clicks and Space
+switched the single selection, closed both panels and reopened the first.
+The numeric sequence was `[2] → [2, 1] → [1] → [] → [2]`. The callback
+values, sums, rendered panels and ARIA links agreed. Tab skipped disabled
+Section 3. Disabling and enabling the group preserved the selection and
+callback counts. A synthetic `beforematch` event opened Section 1 with
+reason `none` and retained Section 2. The native Find dialog was not tested.
+
+On `#/all`, all 69 distinct samples mounted once. The console and
+`#all-summary` agreed at 406/406 before and after switching, closing and
+reopening both accordions and toggling the disabled group. Both routes had
+zero failed checks and no console errors. The aggregate route retained the
+existing Slider warning and two form field issues.
+
+Independent read-only review found no issues. Human review and commit are pending.

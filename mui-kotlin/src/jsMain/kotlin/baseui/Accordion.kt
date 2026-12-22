@@ -16,6 +16,6 @@ external object Accordion {
     val Header: FC<AccordionHeaderProps>
     val Item: FC<AccordionItemProps>
     val Panel: FC<AccordionPanelProps>
-    val Root: FC<AccordionRootProps>
+    val Root: FC<AccordionRootProps<*>>
     val Trigger: FC<AccordionTriggerProps>
 }

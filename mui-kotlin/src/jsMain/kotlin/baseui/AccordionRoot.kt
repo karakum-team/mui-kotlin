@@ -7,23 +7,23 @@
 
 package baseui
 
-import js.array.ReadonlyArray
+import kotlinx.js.JsPlainObject
 
-external interface AccordionRootProps :
+external interface AccordionRootProps<Value> :
     BaseUiDivProps {
     /**
      * The controlled value of the item(s) that should be expanded.
      *
      * To render an uncontrolled accordion, use the `defaultValue` prop instead.
      */
-    var value: Any? /* ReadonlyArray<Any> */
+    var value: AccordionValue<Value>?
 
     /**
      * The uncontrolled value of the item(s) that should be initially expanded.
      *
      * To render a controlled accordion, use the `value` prop instead.
      */
-    var defaultValue: Any? /* ReadonlyArray<Any> */
+    var defaultValue: AccordionValue<Value>?
 
     /**
      * Whether the component should ignore user interaction.
@@ -51,7 +51,7 @@ external interface AccordionRootProps :
      * Event handler called when an accordion item is expanded or collapsed.
      * Provides the new value as an argument.
      */
-    var onValueChange: ((value: ReadonlyArray<Any>, eventDetails: AccordionRootChangeEventDetails) -> Unit)?
+    var onValueChange: ((value: AccordionValue<Value>, eventDetails: AccordionRootChangeEventDetails) -> Unit)?
 
     /**
      * Whether multiple items can be open at the same time.
@@ -60,17 +60,18 @@ external interface AccordionRootProps :
     var multiple: Boolean?
 }
 
-external interface AccordionRootState {
+@JsPlainObject
+external interface AccordionRootState<out Value> {
     /**
      * The current value.
      * Treat it as read-only: it may be a shared frozen array when no value is set.
      */
-    var value: Any? /* ReadonlyArray<Any> */
+    val value: AccordionValue<Value>
 
     /**
      * Whether the component should ignore user interaction.
      */
-    var disabled: Boolean
+    val disabled: Boolean
 }
 
 external interface AccordionRootChangeEventDetails : BaseUIChangeEventDetails
