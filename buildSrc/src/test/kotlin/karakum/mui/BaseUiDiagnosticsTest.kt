@@ -93,24 +93,24 @@ class BaseUiDiagnosticsTest {
     }
 
     @Test
-    fun keepsOmissionDiagnosticsForUnsupportedPopoverExports() {
+    fun keepsOmissionDiagnosticsForUnsupportedDialogExports() {
         val module = BaseUiModule(
-            id = "popover",
-            namespace = "Popover",
+            id = "dialog",
+            namespace = "Dialog",
             parts = listOf(
-                part("Root", "PopoverRoot"),
-                part("Handle", "PopoverHandle"),
-                part("createHandle", "createPopoverHandle"),
+                part("Root", "DialogRoot"),
+                part("Handle", "DialogHandle"),
+                part("createHandle", "createDialogHandle"),
             ),
         )
         val diagnostics = mutableListOf<String>()
 
-        val body = assertNotNull(baseUiNamespaceObject(module, setOf("PopoverRootProps"), diagnostics::add))
+        val body = assertNotNull(baseUiNamespaceObject(module, setOf("DialogRootProps"), diagnostics::add))
 
         assertEquals(
             listOf(
-                "Base UI Popover: no generated PopoverHandleProps, 'Handle' not exposed",
-                "Base UI Popover: no generated createPopoverHandleProps, 'createHandle' not exposed",
+                "Base UI Dialog: no generated DialogHandleProps, 'Handle' not exposed",
+                "Base UI Dialog: no generated createDialogHandleProps, 'createHandle' not exposed",
             ),
             diagnostics,
         )

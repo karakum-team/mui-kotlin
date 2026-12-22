@@ -7,6 +7,7 @@ internal val BASE_UI_ANCHORED_POPUPS = mapOf(
     "menu" to "Menu",
     "tooltip" to "Tooltip",
     "preview-card" to "PreviewCard",
+    "popover" to "Popover",
 )
 
 internal fun baseUiPopupExports(namespace: String) = mapOf(
@@ -85,6 +86,7 @@ private fun validatePopupParts(module: BaseUiModule, namespace: String, director
 
         "tooltip" -> validateBaseUiTooltipPayload(root, trigger)
         "preview-card" -> validateBaseUiPreviewCardPayload(root, trigger)
+        "popover" -> validateBaseUiPopoverPayload(root, trigger)
         else -> error("Unsupported anchored popup: $namespace")
     }
 }

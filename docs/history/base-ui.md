@@ -2422,6 +2422,188 @@ incompatible payloads, projected writes, button refs and invalid callback result
   detached and controlled interactions. The standalone favicon 404, existing
   Slider warning and two form field ID/name issues were the only diagnostics.
 
-Independent read-only review found no issues. Human review and commit are
-pending. Four handle pairs remain in gap 4. [Popover](../plans/base-ui.md#popover-api-study)
-is next.
+Independent read-only review found no issues. Committed in `8302745e` on
+`main` and `origin/main`. Four handle pairs remain in gap 4.
+
+## BUI-052 — Popover API study (2026-12-22)
+
+Studied `8302745e` with installed `@base-ui/react@1.9.0`.
+[Variant B](../plans/base-ui.md#popover-payload-api) was approved for BUI-053.
+Only the plan and history changed during the study. [BUI-029](#bui-029--popover-2026-12-12) already
+covers eleven components, actions and change reasons.
+
+**Options**
+
+- A. Keep non-generic props and add typed helpers. Existing `Any?` setters
+  would still accept a wrong payload or handle. Kotlin rejects narrowing
+  a mutable property in a subtype. A common `PopupHandle<P>` would also
+  allow exchanging distinct components' handles.
+- B (recommended). Follow [Tooltip](#bui-048--tooltip-payload-api-2026-12-22)
+  and [Preview Card](#bui-051--preview-card-payload-api-2026-12-22). Keep the
+  component values, parameterize both props and expose the JS class through
+  its namespace with a Kotlin alias. Reuse the shared params and the root-only
+  `children` extension. One internal cast stores the callback unchanged.
+  Explicit props types need `<*>` or a concrete type argument.
+- C. Extra `Popover.Root<Page>` and `Popover.Trigger<Page>` builders compiled
+  alongside B. They require extension imports and make a type argument stand
+  for either payload or props. Popover has no selection mode for them to set.
+
+**Upstream and generator.** `popover/index.parts.d.ts` and `index.parts.mjs`
+export the eleven parts plus `createHandle` and `Handle` through
+`@base-ui/react/popover`. The factory constructs a new `PopoverHandle`.
+`store/PopoverHandle.d.ts` fits the [anchored handle contract](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPopup.kt)
+with a required string ID, `close()` and the read-only `isOpen` getter.
+Keep Dialog's nullable ID and `openWithPayload` separate.
+
+- Validate the generic function `PopoverRoot<Payload = unknown>` taking
+  `PopoverRoot.Props<Payload>`. Tooltip and Preview Card declare callable constants.
+  The trigger's callable uses `PopoverTriggerProps<Payload> & React.RefAttributes<HTMLElement>`
+  directly. [BaseUiPopover.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPopover.kt)
+  already checks the `NativeButtonProps & BaseUIComponentProps<'button', PopoverTriggerState>`
+  intersection and seven members before conversion to an interface.
+- Add Root and Trigger to the payload allow-list in
+  [BaseUi.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUi.kt) to retain
+  `Payload` on both props and the trigger helper receivers. Apply
+  `baseUiPopupKnownTypes("Popover")` only to the root and trigger declarations in
+  [Generator.kt](../../buildSrc/src/main/kotlin/karakum/mui/Generator.kt).
+  The existing Popover actions-ref mapping is global. Adding generic entries
+  there would affect unrelated declarations. Preserve the nine reasons,
+  `actionsRef`, button attributes and the `className`, `style` and `render` helpers.
+- For implementation, check the 13 namespace values, signature drift, single
+  callback emission alone and with the other three modules, and unchanged
+  output elsewhere. Replace the negative cases that assume Popover lacks
+  handle support in `BaseUiDiagnosticsTest`, `BaseUiMenuTest` and
+  `BaseUiPreviewCardTest` with a namespace outside the anchored popup list.
+
+**Wrappers.** Checked [JetBrains/kotlin-wrappers `21007fa3fc`](https://github.com/JetBrains/kotlin-wrappers/commit/21007fa3fc6f5d575047dc5f7cb3d902f20bc122)
+on 2026-12-22. [RichTreeView](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-muix-tree-view/src/jsMain/generated/muix/tree/view/RichTreeView.kt)
+uses a projected [FC](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react/src/jsMain/kotlin/react/FC.kt).
+[ChildrenBuilder](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react/src/jsMain/kotlin/react/ChildrenBuilder.kt)
+and [create](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react/src/jsMain/kotlin/react/create.kt)
+take the concrete props type. [PropsWithChildren](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react/src/jsMain/kotlin/react/PropsWithChildren.kt)
+has mutable `ReactNode?` children. [ConsumerProps](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react/src/jsMain/kotlin/react/Consumer.kt)
+supports a callback alone. [PropsWithSx.sx](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-mui-system/src/jsMain/generated/mui/system/sx.kt)
+illustrates a same-name extension. [JSX](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react/src/jsMain/kotlin/react/jsx/runtime/jsx.kt)
+reports competing child sources and keeps the builder nodes.
+[ButtonHTMLAttributes](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react-dom/src/jsMain/generated/react/dom/html/ButtonHTMLAttributes.kt)
+inherits [DOMAttributes](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react-dom/src/jsMain/generated/react/dom/DOMAttributes.kt).
+The [contravariant Ref](https://github.com/JetBrains/kotlin-wrappers/blob/21007fa3fc6f5d575047dc5f7cb3d902f20bc122/kotlin-react/src/jsMain/kotlin/react/Ref.kt)
+lets the existing button receiver accept a general HTMLElement ref too.
+
+**Pinned consumer.** Built temporary bindings and a separate Kotlin/JS 2.4.21
+consumer with wrappers 2026.11.4 and the generated `PayloadChildRenderFunction`.
+The plan example and the existing sample body compiled against the prototype.
+Checked the constructor, alias, factory, component and callback identities,
+detached no-op calls, both refs, `.create` and state helpers. Compilation
+rejected 24 invalid uses including mixed handles in both directions, wrong
+payloads, projected writes, anchor refs, invalid children, missing or null IDs
+and writes to read-only properties. It also rejected both bare props types,
+a union override of `children` and a narrowed writable `payload`. An inline
+trigger with a different payload type and no handle compiled as expected.
+
+**Chrome DevTools MCP.** Mounted the isolated Kotlin/JS prototype against the
+real package and exercised the existing playground separately.
+
+- Tab focused the detached button. Enter opened a dialog and focused Close.
+  Escape returned focus and retained the payload. A default hover left it
+  closed. The opt-in hover trigger opened with its payload and kept focus
+  outside. Popover uses `useClick` and optional mouse hover (300/0 ms by
+  default). Tooltip and Preview Card use `useFocus`. Opening by ID worked
+  directly after Escape without Preview Card's deferred blur workaround.
+- Switching to a button without a payload by press or `open("index")` produced
+  another `true` change, updated `triggerId` and cleared the value. Handle
+  close reported `imperative-action` and Close reported `close-press`.
+  The mounted handle threw for an unregistered ID. Ordinary inline children
+  opened and dismissed. The prototype console was empty.
+- `#/baseui/popover` mounted once and passed 6/6. At 1800×920 with the lower
+  trigger near y=762, both routes alternated between top (zero positioner
+  height) and bottom (166 px) over 40 frames, 20 each. The Close center
+  fell below the viewport on bottom frames. A temporary CSS rule using the
+  two positioner size variables kept the lower popup above (166 px) and
+  the upper one below (185 px) for 40/40 frames each on both routes.
+  Root action and Close returned focus to the lower button. The CSS test
+  changed only the browser pages.
+- `#/all` mounted 69 distinct samples. The console and `#all-summary` agreed
+  on 379/379 with zero failures before and after interactions. The only
+  diagnostics were the known Slider warning and two form field ID/name issues.
+
+**Baseline.** After `kotlinNpmInstall`, an isolated clean build passed both
+Kotlin/JS compilations, development bundle sync, 163 generator tests, 21 verifier
+tests and 11,220 runtime bindings. All 1,378 generated files matched the checkout
+byte for byte, including `SelectValue.ext.kt`.
+
+## BUI-053 — Popover payload API (2026-12-22)
+
+Implemented the [approved design](../plans/base-ui.md#popover-payload-api)
+on `8302745e` with `@base-ui/react@1.9.0`. The generator validates the generic
+root function, the flat callable trigger and its native button intersection.
+The shared popup adapter emits the distinct `Popover.Handle<Payload>` class,
+`PopoverHandle` alias and `Popover.createHandle<Payload>()`. Only Root and
+Trigger use the payload mappings. The trigger keeps its button props and
+state helpers. The root keeps ordinary children and accepts the same render
+callback as Menu, Tooltip and Preview Card.
+
+**Playground.** The original controlled example uses both positioner size
+variables to preserve the dimensions measured by `Viewport`. The second
+controlled root shares a stable handle with Project, Team and Index.
+It tracks the active ID on every open request, including switches while open.
+It clears the controlled ID on close and displays the actual payload separately.
+
+**Build and generation.** Both Kotlin/JS compilations, the production build and
+development bundle sync passed. All 168 generator tests and 21 verifier tests
+passed. Of 11,220 runtime binding requests, only `@base-ui/react/popover`
+changed. It now checks the two handle exports alongside the eleven components.
+Six generated files changed, all for Popover, including the new
+`Popover.types.kt`. After a clean build all 1,379 paths and contents matched
+the prepared candidate byte for byte. The SHA-256 of the sorted file manifest
+was `2283640f574d9c92476710d4b8773a6eda820979a1c0c1bde161212583d26bab`.
+
+**Consumer checks.** A separate Kotlin/JS 2.4.21 consumer with wrappers
+2026.11.4 compiled the plan example against the generated library. React DOM
+Server rendered the example, an inline trigger and a detached button with a
+custom `render` callback. Checks covered constructor and factory identity,
+the alias, detached no-op calls, FC and callback identity, both ref types,
+state helpers and present and missing payloads. The compiler rejected all 31
+invalid uses including cross-component handles in both directions, mismatched
+payloads, projected writes, anchor refs, invalid children and read-only writes.
+
+**Chrome DevTools MCP.** The two issues had separate causes.
+
+- The [study](#bui-052--popover-api-study-2026-12-22) reproduced a zero-height
+  positioner on alternating frames. Sizing it with the two Base UI variables
+  kept the popup anchored and the Close button reachable.
+- During implementation the detached status wrapped when Team opened on
+  `#/all`. Its height changed from 22 to 45 px. The button moved away from
+  the stationary pointer and repeatedly opened and closed. Both status lines
+  now follow their own triggers. After rebuilding, at 1050×920 both status
+  lines wrapped without moving Profile or Team. At 1800×920 the Team status
+  also wrapped without moving its button. Each hover target stayed under
+  the pointer with its popup open for 40/40 sampled frames.
+
+**Final playground verification**
+
+- `#/baseui/popover` mounted once and passed 8/8 API checks and 1/1 DOM
+  check, including the detached button ref and type. At 1800×920 with
+  Activity near y=762, both routes kept Activity above its button (166 px)
+  and Profile below its button (185 px) for 40/40 frames per placement.
+  The center of Close remained reachable on every frame. The root action
+  on the standalone route and Close on the aggregate route both returned
+  focus to Activity.
+- Tab moved to Project without opening the panel. Enter opened it and
+  focused Close. Pressing Index switched the payload to the empty state
+  and Escape restored focus to Index. Hovering over Team opened the panel
+  with its own payload. Escape dismissed it and retained that payload.
+- On `#/all`, switching from Team to Project and then Index kept the panel
+  open, changed the controlled ID twice and cleared Index's payload.
+  Escape returned focus to Index. Opening Project by ID and closing through
+  the handle reported `imperative-action`. Closing cleared the controlled ID,
+  retained Project's payload and returned focus to the Open button.
+  The `isOpen` snapshot agreed with the controlled state.
+- All 69 distinct samples mounted. Console totals and `#all-summary` matched
+  at 382/382 with zero failures before and after interaction. Reloading
+  requested the missing favicon (404). The aggregate route also showed the
+  existing Slider warning and two form field ID/name issues.
+
+Independent read-only review found no issues, including on the follow-up
+after the hover fix. Human review and commit are pending. The three remaining
+handle pairs belong to the [Dialog family](../plans/base-ui.md#dialog-family-api-study).

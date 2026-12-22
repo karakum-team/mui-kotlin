@@ -1925,8 +1925,9 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val scrollAreaParts = modules.singleOrNull { it.id == "scroll-area" }?.parts.orEmpty()
     val scrollAreaFiles = scrollAreaParts.mapTo(mutableSetOf()) { it.file }
     val scrollAreaRoot = scrollAreaParts.singleOrNull { it.declaredName == "ScrollAreaRoot" }?.file
-    val popoverRoot = modules.singleOrNull { it.id == "popover" }
-        ?.parts?.singleOrNull { it.declaredName == "PopoverRoot" }?.file
+    val popoverParts = modules.singleOrNull { it.id == "popover" }?.parts.orEmpty()
+    val popoverRoot = popoverParts.singleOrNull { it.declaredName == "PopoverRoot" }?.file
+    val popoverTrigger = popoverParts.singleOrNull { it.declaredName == "PopoverTrigger" }?.file
     val navigationMenuRoot = modules.singleOrNull { it.id == "navigation-menu" }
         ?.parts?.singleOrNull { it.declaredName == "NavigationMenuRoot" }?.file
     val contextMenuRoot = modules.singleOrNull { it.id == "context-menu" }
@@ -1976,6 +1977,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             in menuPayloadFiles -> BASE_UI_MENU_KNOWN_TYPES
             in tooltipPayloadFiles -> BASE_UI_TOOLTIP_KNOWN_TYPES
             in previewCardPayloadFiles -> BASE_UI_PREVIEW_CARD_KNOWN_TYPES
+            popoverRoot, popoverTrigger -> baseUiPopupKnownTypes("Popover")
             navigationMenuContent -> BASE_UI_NAVIGATION_MENU_KNOWN_TYPES
             in selectFiles -> BASE_UI_SELECT_KNOWN_TYPES
             in comboboxFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
@@ -2005,7 +2007,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     typesDir.resolve("alert-dialog/root/AlertDialogRoot.d.ts") ->
                         adaptBaseUiAlertDialogRoot(it, typesDir.resolve("dialog/root/DialogRoot.d.ts").readText())
                     typesDir.resolve("alert-dialog/trigger/AlertDialogTrigger.d.ts") -> adaptBaseUiAlertDialogTrigger(it)
-                    typesDir.resolve("popover/trigger/PopoverTrigger.d.ts") -> adaptBaseUiPopoverTrigger(it)
+                    popoverTrigger -> adaptBaseUiPopoverTrigger(it)
                     selectRoot -> adaptBaseUiSelectRoot(it, reasonParts)
                     in comboboxFiles -> adaptBaseUiComboboxPart(it)
                     in autocompleteFiles -> adaptBaseUiAutocompletePart(it)

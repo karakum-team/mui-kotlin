@@ -12,7 +12,7 @@ import react.PropsWithChildren
 import react.ReactNode
 import react.RefObject
 
-external interface PopoverRootProps : PropsWithChildren {
+external interface PopoverRootProps<Payload> : PropsWithChildren {
     /**
      * Whether the popover is initially open.
      *
@@ -80,13 +80,13 @@ external interface PopoverRootProps : PropsWithChildren {
      * A handle to associate the popover with a trigger.
      * If specified, allows external triggers to control the popover's open state.
      */
-    var handle: Any? /* PopoverHandle<Payload> */
+    var handle: PopoverHandle<Payload>?
 
     /**
      * The content of the popover.
      * This can be a regular React node or a render function that receives the `payload` of the active trigger.
      */
-    override var children: ReactNode? /* React.ReactNode | PayloadChildRenderFunction<Payload> */
+    override var children: ReactNode?
 }
 
 @JsPlainObject

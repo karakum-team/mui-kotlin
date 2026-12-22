@@ -5,18 +5,31 @@ import emotion.react.Global
 import emotion.react.styles
 import playground.shell.*
 import react.FC
+import react.Fragment
+import react.Key
 import react.Props
+import react.create
 import react.dom.html.ReactHTML.button
 import react.dom.html.ReactHTML.div
 import react.dom.html.ReactHTML.p
+import react.useEffectOnce
 import react.useRef
 import react.useState
 import web.cssom.*
 import web.cssom.LineStyle.Companion.dashed
 import web.cssom.LineStyle.Companion.solid
 import web.dom.ElementId
+import web.dom.document
 import web.html.ButtonType
+import web.html.HTMLButtonElement
 import web.html.button
+
+private data class PopoverPage(val triggerId: String, val title: String, val description: String, val hover: Boolean)
+
+private val popoverPages = listOf(
+    PopoverPage("popover-page-project", "Project", "Open Project by pressing the trigger or by ID.", hover = false),
+    PopoverPage("popover-page-team", "Team", "Team details also open on hover.", hover = true),
+)
 
 val PopoverSample: Sample = Sample(
     id = "popover",
@@ -26,21 +39,47 @@ val PopoverSample: Sample = Sample(
     covers = listOf(
         "Popover.Root/Trigger/Portal/Positioner/Popup/Arrow/Backdrop/Title/Description/Close/Viewport",
         "PopoverRootProps.actionsRef / onOpenChange / PopoverRootChangeEventReason / triggerId / modal",
+        "Popover.Handle / createHandle / open / close / isOpen, detached button refs and typed payload children",
         "UseAnchorPositioningSharedParameters.side / align / sideOffset / alignOffset / collisionPadding",
         "PopoverPositionerState.side / align / anchorHidden and PopoverViewportState.transitioning",
     ),
     fileName = "PopoverSample.kt",
     refs = listOf(Ref("Base UI Popover", "https://base-ui.com/react/components/popover")),
-    notes = "The upper anchor has room below. The lower anchor uses the viewport collision boundary and should flip above. " +
-            "Hover or activate either one, switch between them, " +
-            "then close with Escape, the close button, " +
-            "the backdrop, or the root action.",
+    notes = "Hover over Profile or press either button. Near the bottom edge, Activity should open above its button. " +
+        "Close with Escape, Close, the backdrop or the root action. " +
+        "Below the stage, press Project, hover over Team or switch to Index to clear the payload. " +
+        "Try opening Project by ID and closing it through the handle.",
     content = FC<Props> {
         val actions = useRef<PopoverRootActions>()
         var isOpen by useState(false)
         var activeTriggerId by useState<String?>(null)
         var lastReason by useState("none")
         var lastCompletion by useState("none")
+        val (pageHandle) = useState { Popover.createHandle<PopoverPage>() }
+        val (handleChecks) = useState {
+            val direct: PopoverHandle<PopoverPage> = Popover.Handle()
+            listOf(
+                Check("Popover.Handle and Popover.createHandle produce distinct handles", direct !== pageHandle),
+                Check("Both popover handles start closed", !direct.isOpen && !pageHandle.isOpen),
+            )
+        }
+        val pageButton = useRef<HTMLButtonElement>()
+        var pageOpen by useState(false)
+        var pageTrigger by useState<String?>(null)
+        var pageReason by useState("none")
+        val (pageChanges, setPageChanges) = useState(0)
+        var domChecks by useState<List<Check>?>(null)
+
+        useEffectOnce {
+            val button = pageButton.current
+            domChecks = listOf(
+                Check(
+                    "Detached trigger forwards its native button ref and type",
+                    button != null && button == document.getElementById(ElementId(popoverPages.first().triggerId)) &&
+                        button.tagName == "BUTTON" && button.getAttribute("type") == "button",
+                ),
+            )
+        }
 
         Global {
             styles {
@@ -78,8 +117,13 @@ val PopoverSample: Sample = Sample(
                     zIndex = integer(1000)
                     backgroundColor = Color("rgb(15 23 42 / 12%)")
                 }
-                "#popover-positioner" { zIndex = integer(1001) }
-                "#popover-popup" {
+                "#popover-positioner, #popover-page-positioner" { zIndex = integer(1001) }
+                "#popover-positioner" {
+                    // Viewport can take the popup out of flow. Keep its measured size for collision detection.
+                    width = `var`(CustomPropertyName<Length>(PopoverPositionerCssVariables.positionerWidth))
+                    height = `var`(CustomPropertyName<Length>(PopoverPositionerCssVariables.positionerHeight))
+                }
+                "#popover-popup, #popover-page-popup" {
                     boxSizing = BoxSizing.borderBox
                     width = 280.px
                     padding = 16.px
@@ -89,8 +133,8 @@ val PopoverSample: Sample = Sample(
                     backgroundColor = NamedColor.white
                     boxShadow = BoxShadow(0.px, 12.px, 28.px, Color("rgb(16 24 40 / 18%)"))
                 }
-                "#popover-title" { margin = 0.px }
-                "#popover-description" { marginTop = 8.px }
+                "#popover-title, #popover-page-title" { margin = 0.px }
+                "#popover-description, #popover-page-description" { marginTop = 8.px }
                 "#popover-viewport" {
                     overflow = Overflow.hidden
                     marginTop = 12.px
@@ -102,13 +146,22 @@ val PopoverSample: Sample = Sample(
                     gap = 8.px
                     marginTop = 16.px
                 }
-                ".popover-close" {
+                ".popover-close, .popover-page-trigger" {
                     padding = 7.px
                     border = Border(1.px, solid, Color("#98a2b3"))
                     borderRadius = 5.px
                     color = Color("#182230")
                     backgroundColor = NamedColor.white
                     cursor = Cursor.pointer
+                }
+                ".popover-page-controls" {
+                    display = Display.flex
+                    flexWrap = FlexWrap.wrap
+                    gap = 12.px
+                    marginTop = 16.px
+                }
+                ".popover-page-trigger[${PopoverTriggerDataAttributes.popupOpen}]" {
+                    backgroundColor = Color("#e0eaff")
                 }
             }
         }
@@ -161,24 +214,19 @@ val PopoverSample: Sample = Sample(
                     PopoverRootChangeEventReason.none,
                 ).map { it.toString() }.distinct().size == 9
                 ),
-            )
+            ) + handleChecks
         }
-
-        StatusLine {
-            id = "popover-status"
-            fields = listOf(
-                "open" to isOpen.toString(),
-                "reason" to lastReason,
-                "trigger" to (activeTriggerId ?: "none"),
-                "complete" to lastCompletion,
-                "requested" to "bottom/start",
-            )
+        domChecks?.let {
+            CheckList {
+                id = "popover-dom-checks"
+                checks = it
+            }
         }
 
         div {
             id = ElementId("popover-sample-shell")
             className = ClassName("popover-sample-shell")
-            p { +"Both anchors request a bottom placement; the lower one should flip above when the viewport has too little room below." }
+            p { +"Both anchors request a bottom placement. The lower one should flip above when there is too little room below." }
             Popover.Root {
                 open = isOpen
                 triggerId = activeTriggerId
@@ -278,6 +326,120 @@ val PopoverSample: Sample = Sample(
                                         className = ClassName("popover-close")
                                         onClick = { actions.current?.close() }
                                         +"Close with root action"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Keep each status below its triggers so wrapping text cannot move them away from the pointer.
+            StatusLine {
+                id = "popover-status"
+                fields = listOf(
+                    "open" to isOpen,
+                    "reason" to lastReason,
+                    "trigger" to (activeTriggerId ?: "none"),
+                    "complete" to lastCompletion,
+                    "requested" to "bottom/start",
+                )
+            }
+
+            div {
+                id = ElementId("popover-page-controls")
+                className = ClassName("popover-page-controls")
+                for (page in popoverPages) {
+                    Popover.Trigger<PopoverTriggerProps<PopoverPage>> {
+                        key = Key(page.triggerId)
+                        id = ElementId(page.triggerId)
+                        if (page == popoverPages.first()) ref = pageButton
+                        type = ButtonType.button
+                        nativeButton = true
+                        handle = pageHandle
+                        payload = page
+                        if (page.hover) {
+                            openOnHover = true
+                            delay = 180
+                            closeDelay = 120
+                        }
+                        className = ClassName("popover-page-trigger")
+                        +page.title
+                    }
+                }
+                Popover.Trigger<PopoverTriggerProps<PopoverPage>> {
+                    id = ElementId("popover-page-index")
+                    type = ButtonType.button
+                    className = ClassName("popover-page-trigger")
+                    handle = pageHandle
+                    +"Index"
+                }
+                button {
+                    id = ElementId("popover-page-open")
+                    type = ButtonType.button
+                    className = ClassName("popover-close")
+                    onClick = { pageHandle.open(popoverPages.first().triggerId) }
+                    +"Open Project by ID"
+                }
+            }
+
+            Popover.Root<PopoverRootProps<PopoverPage>> {
+                handle = pageHandle
+                open = pageOpen
+                triggerId = pageTrigger
+                modal = false
+                onOpenChange = { next, details ->
+                    pageOpen = next
+                    pageTrigger = if (next) details.trigger?.id?.toString() else null
+                    pageReason = details.reason.toString()
+                    setPageChanges { it + 1 }
+                }
+                children { args ->
+                    val page = args.payload
+                    Fragment.create {
+                        StatusLine {
+                            id = "popover-page-status"
+                            fields = listOf(
+                                "open" to pageOpen,
+                                "isOpen" to pageHandle.isOpen,
+                                "trigger" to (pageTrigger ?: "none"),
+                                "payload" to (page?.title ?: "none"),
+                                "reason" to pageReason,
+                                "changes" to pageChanges,
+                            )
+                        }
+                        Popover.Portal {
+                            Popover.Positioner {
+                                id = ElementId("popover-page-positioner")
+                                side = Side.bottom
+                                align = Align.start
+                                sideOffset = 8
+                                collisionPadding = 12
+                                Popover.Popup {
+                                    id = ElementId("popover-page-popup")
+                                    Popover.Title {
+                                        id = ElementId("popover-page-title")
+                                        +(page?.title ?: "Index")
+                                    }
+                                    Popover.Description {
+                                        id = ElementId("popover-page-description")
+                                        +(page?.description ?: "This trigger has no payload.")
+                                    }
+                                    div {
+                                        className = ClassName("popover-actions")
+                                        Popover.Close {
+                                            id = ElementId("popover-page-close")
+                                            type = ButtonType.button
+                                            className = ClassName("popover-close")
+                                            +"Close"
+                                        }
+                                        button {
+                                            id = ElementId("popover-page-handle-close")
+                                            type = ButtonType.button
+                                            className = ClassName("popover-close")
+                                            onClick = { pageHandle.close() }
+                                            +"Close through handle"
+                                        }
                                     }
                                 }
                             }

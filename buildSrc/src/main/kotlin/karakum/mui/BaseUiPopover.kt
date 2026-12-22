@@ -1,13 +1,28 @@
 package karakum.mui
 
+import java.io.File
+
+internal fun validateBaseUiPopoverPayload(root: File, trigger: File) {
+    root.requireBaseUiDeclarations(
+        "export declare function PopoverRoot<Payload = unknown>(props: PopoverRoot.Props<Payload>): React.JSX.Element;",
+    )
+    trigger.requireBaseUiDeclarations(
+        "export declare const PopoverTrigger: PopoverTrigger;",
+        "export interface PopoverTrigger { <Payload>(componentProps: PopoverTriggerProps<Payload> & React.RefAttributes<HTMLElement>): React.JSX.Element; }",
+        POPOVER_TRIGGER_PROPS_HEADER,
+    )
+}
+
+private const val POPOVER_TRIGGER_PROPS_HEADER = "export type PopoverTriggerProps<Payload = unknown> = " +
+        "NativeButtonProps & BaseUIComponentProps<'button', PopoverTriggerState> & {"
+
 /**
  * PopoverTriggerProps is the only Popover component props declaration written as an intersection
  * type alias. The generator handles its interface equivalent, so normalize that pinned upstream
  * shape locally while retaining every native button and Popover-specific member.
  */
 internal fun adaptBaseUiPopoverTrigger(content: String): String {
-    val header = "export type PopoverTriggerProps<Payload = unknown> = " +
-            "NativeButtonProps & BaseUIComponentProps<'button', PopoverTriggerState> & {"
+    val header = POPOVER_TRIGGER_PROPS_HEADER
     val start = content.indexOf(header)
     require(start >= 0 && content.indexOf(header, start + header.length) < 0) {
         "Unsupported PopoverTriggerProps declaration"

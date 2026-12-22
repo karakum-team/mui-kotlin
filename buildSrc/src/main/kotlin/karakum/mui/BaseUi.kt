@@ -129,6 +129,8 @@ private val BASE_UI_PAYLOAD_PARAMETERS = mapOf(
     "TooltipTrigger" to setOf("Payload = unknown"),
     "PreviewCardRoot" to setOf("Payload = unknown"),
     "PreviewCardTrigger" to setOf("Payload = unknown"),
+    "PopoverRoot" to setOf("Payload = unknown"),
+    "PopoverTrigger" to setOf("Payload = unknown"),
 )
 
 private val BASE_UI_GENERIC_PARAMETERS = BASE_UI_VALUE_PARAMETERS + BASE_UI_PAYLOAD_PARAMETERS
@@ -1106,9 +1108,9 @@ private val FOREIGN_ALIASES = mapOf(
  *
  * Explicitly supported value- and payload-generic props are the exception: their parameter is kept,
  * not substituted. The header is normalized to `<T = unknown>`, the generic shape the converter already
- * preserves, so `RadioGroupProps<Value>` keeps `value: Value?` and Menu, Tooltip and PreviewCard keep their
- * trigger `payload: Payload?`. A `string`
- * bound (`ToggleProps<Value extends string>`) is dropped from the header the same way and recorded in
+ * preserves, so `RadioGroupProps<Value>` keeps `value: Value?` and Menu, Tooltip, PreviewCard and Popover
+ * keep their trigger `payload: Payload?`. A `string` bound (`ToggleProps<Value extends string>`) is
+ * dropped from the header the same way and recorded in
  * the component's documentation instead ([baseUiValueBound]). `readonly Value[]` as a whole member type
  * (`ToggleGroupProps.value`) is rewritten to `Value[]`, which the shared conversion already emits as
  * `ReadonlyArray<Value>`; the callback's `Value[]` needs nothing. A parameter list outside the

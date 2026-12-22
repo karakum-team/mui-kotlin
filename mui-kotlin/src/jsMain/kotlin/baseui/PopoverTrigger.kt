@@ -10,7 +10,7 @@ package baseui
 import kotlinx.js.JsPlainObject
 import web.dom.ElementId
 
-external interface PopoverTriggerProps :
+external interface PopoverTriggerProps<Payload> :
     NativeButtonProps,
     BaseUiButtonProps {
     /**
@@ -24,12 +24,12 @@ external interface PopoverTriggerProps :
     /**
      * A handle to associate the trigger with a popover.
      */
-    var handle: Any? /* PopoverHandle<Payload> */
+    var handle: PopoverHandle<Payload>?
 
     /**
      * A payload to pass to the popover when it is opened.
      */
-    var payload: Any? /* Payload */
+    var payload: Payload?
 
     /**
      * ID of the trigger. In addition to being forwarded to the rendered element,

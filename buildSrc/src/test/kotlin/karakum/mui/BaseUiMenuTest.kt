@@ -34,16 +34,18 @@ class BaseUiMenuTest {
     }
 
     @Test
-    fun menuTooltipAndPreviewCardShareOnlyOneCallbackDeclaration() = withMenu { directory, menu ->
+    fun anchoredPopupsShareOnlyOneCallbackDeclaration() = withMenu { directory, menu ->
         val tooltip = directory.tooltipFixture()
         val previewCard = directory.previewCardFixture()
-        val combined = baseUiPopupDeclarations(listOf(menu, tooltip, previewCard), directory)
-        assertEquals(listOf("PayloadChildRenderFunction", "Menu.types", "Tooltip.types", "PreviewCard.types"), combined.map { it.first })
+        val popover = directory.popoverFixture()
+        val combined = baseUiPopupDeclarations(listOf(menu, tooltip, previewCard, popover), directory)
+        assertEquals(listOf("PayloadChildRenderFunction", "Menu.types", "Tooltip.types", "PreviewCard.types", "Popover.types"), combined.map { it.first })
         assertEquals(1, combined.count { "typealias PayloadChildRenderFunction" in it.second })
         assertEquals("typealias MenuHandle<Payload> = Menu.Handle<Payload>", combined[1].second)
         assertEquals("typealias TooltipHandle<Payload> = Tooltip.Handle<Payload>", combined[2].second)
         assertEquals("typealias PreviewCardHandle<Payload> = PreviewCard.Handle<Payload>", combined[3].second)
-        assertTrue(baseUiPopupDeclarations(listOf(BaseUiModule("popover", "Popover", emptyList())), directory).isEmpty())
+        assertEquals("typealias PopoverHandle<Payload> = Popover.Handle<Payload>", combined[4].second)
+        assertTrue(baseUiPopupDeclarations(listOf(BaseUiModule("dialog", "Dialog", emptyList())), directory).isEmpty())
     }
 
     @Test

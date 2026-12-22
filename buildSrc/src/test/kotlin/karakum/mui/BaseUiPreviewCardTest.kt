@@ -29,7 +29,7 @@ class BaseUiPreviewCardTest {
         assertContains(children, "block: PayloadChildRenderFunction<P>")
         assertContains(children, "children = unsafeCast(block)")
         assertContains(children, "Render this preview card")
-        for (part in listOf("PreviewCardTrigger", "PreviewCardPopup", "PopoverRoot", "DialogRoot")) {
+        for (part in listOf("PreviewCardTrigger", "PreviewCardPopup", "PopoverTrigger", "DialogRoot")) {
             assertEquals("", baseUiPopupChildrenHelper(part))
         }
 

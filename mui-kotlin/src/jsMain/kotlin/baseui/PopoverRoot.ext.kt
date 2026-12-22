@@ -2,6 +2,7 @@
 
 package baseui
 
+import js.reflect.unsafeCast
 import seskar.js.JsValue
 
 sealed /* union */
@@ -34,4 +35,14 @@ external interface PopoverRootChangeEventReason {
         @JsValue("none")
         val none: PopoverRootChangeEventReason
     }
+}
+
+/**
+ * Render this popover from the active trigger's payload, which can be absent.
+ * Use this callback as the only source of children for the root.
+ */
+fun <P> PopoverRootProps<P>.children(
+    block: PayloadChildRenderFunction<P>,
+) {
+    children = unsafeCast(block)
 }
