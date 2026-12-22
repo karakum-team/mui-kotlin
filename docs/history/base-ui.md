@@ -2129,7 +2129,7 @@ Relative to the BUI-045 clean baseline, six Menu files changed and
   warning and DevTools issue about two fields without an ID or name.
 
 Independent read-only review of the final implementation found no issues.
-Human verification and commit remain pending.
+The implementation landed with Tooltip in `64660dba` (see [BUI-049](#bui-049--preview-card-handoff-2026-12-22)).
 
 ## BUI-047 — Tooltip payload API study (2026-12-22)
 
@@ -2191,7 +2191,8 @@ the implementation.
 Implemented [variant B](../plans/base-ui.md#tooltip-payload-api) from
 [BUI-047](#bui-047--tooltip-payload-api-study-2026-12-22) on top of the
 uncommitted [Menu implementation](#bui-046--menu-payload-api-2026-12-16)
-at HEAD `764c9a07`. Both changes await human verification and commit.
+at HEAD `764c9a07`. Both changes subsequently landed in `64660dba`
+(see [BUI-049](#bui-049--preview-card-handoff-2026-12-22)).
 
 **Generator.** Menu and Tooltip share the anchored handle template in
 `BaseUiPopup.kt`. It matches exports by name because the two modules list
@@ -2241,3 +2242,33 @@ read-only properties. Independent code review found no issues.
 
 Five handle pairs remain in gap 4. Preview Card is next. Gap 19 positioning
 work remains separate.
+
+## BUI-049 — Preview Card handoff (2026-12-22)
+
+Verified `64660dba` on both `main` and `origin/main`. The commit includes
+the [Menu study](#bui-045--menu-payload-api-study-2026-12-16),
+[Menu implementation](#bui-046--menu-payload-api-2026-12-16),
+[Tooltip study](#bui-047--tooltip-payload-api-study-2026-12-22) and
+[Tooltip implementation](#bui-048--tooltip-payload-api-2026-12-22).
+The studies explain why both designs kept public FCs and ordinary props,
+used separate JS classes for type safety and shared the render callback.
+
+**Next request.** Start with the [Preview Card API study](../plans/base-ui.md#preview-card-api-study).
+No design has been selected for Preview Card. The next deliverable is a
+comparison and recommendation. For later implementation checks, the requested
+browser workflow is Chrome DevTools CLI with `--headless=false` on
+`#/baseui/preview-card` and `#/all`.
+
+**Generation baseline.** Clean generation in an isolated copy of `64660dba`
+matched 1,376 of 1,377 checked-in files byte for byte. The sole difference
+was the addition of `import js.reflect.unsafeCast` in `SelectValue.ext.kt`,
+also observed in BUI-045. Account for this when comparing future generator
+output. Keep the generated import and avoid manual edits to generated files.
+
+**Fresh checkout.** Run `./gradlew kotlinNpmInstall` before tests that read
+installed typings. In the isolated checkout, `:buildSrc:test` ran before
+`:kotlinNpmInstall` on the first combined build and seven tests failed.
+After installation the clean build passed, including both Kotlin/JS
+compilations, 160 generator tests and 11,220 runtime bindings. The same
+single import difference remained. This handoff changes documentation only.
+Browser checks were last run for BUI-048.

@@ -12,13 +12,11 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 integration. Group 4 still has open type and export gaps, including `Menu.useFilter`,
 five `Handle` / `createHandle` pairs and Toast promise and custom data typing.
 
-1. Review [Menu (BUI-046)](../history/base-ui.md#bui-046--menu-payload-api-2026-12-16)
-   and [Tooltip (BUI-048)](../history/base-ui.md#bui-048--tooltip-payload-api-2026-12-22)
-   for human commit. Tooltip builds on the uncommitted Menu changes. Keep the regenerated
-   `js.reflect.unsafeCast` import in `SelectValue.ext.kt` recorded in BUI-045.
-2. Continue Group 4, gap 4, with Preview Card. Compare its declarations and trigger
-   behavior with the [Tooltip API](#tooltip-payload-api) before agreeing on its scope.
-   Verify Preview Card separately before Popover.
+1. **Next — [Preview Card API study](#preview-card-api-study)** (Group 4, gap 4).
+   Menu and Tooltip landed together in `64660dba`. See the
+   [handoff and generation baseline](../history/base-ui.md#bui-049--preview-card-handoff-2026-12-22).
+2. Present Kotlin API options and a recommendation for review. Implementation and
+   browser verification follow approval of the design. Finish Preview Card before Popover.
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -85,6 +83,9 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   integrates useRender with typed state, refs and conditional rendering.
 - **Committed in `764c9a07`:** [BUI-044](../history/base-ui.md#bui-044--mergeprops-2026-12-16)
   completes module integration with the four merge-props functions.
+- **Committed in `64660dba`:** [Menu (BUI-046)](../history/base-ui.md#bui-046--menu-payload-api-2026-12-16)
+  and [Tooltip (BUI-048)](../history/base-ui.md#bui-048--tooltip-payload-api-2026-12-22)
+  expose distinct handles and share the payload callback types.
 
 ### Module coverage
 
@@ -1001,7 +1002,7 @@ The following changes also affect integrated modules.
   value-or-array callbacks, payloads, and Toast `Data` / promise result types (gap 20).
   [Menu](#menu-payload-api) is implemented in [BUI-046](../history/base-ui.md#bui-046--menu-payload-api-2026-12-16).
   [Tooltip](#tooltip-payload-api) follows in [BUI-048](../history/base-ui.md#bui-048--tooltip-payload-api-2026-12-22).
-  Continue with Preview Card and Popover, then the Dialog family.
+  Continue with [Preview Card](#preview-card-api-study) and Popover, then the Dialog family.
 - [ ] **Model utility types faithfully** (gap 19): `Omit`, `Pick`, `Partial`, their nesting, and
   omitted/redeclared members. Close existing Field, Accordion, Collapsible, and Toast limitations
   as part of the shared solution.
@@ -1169,6 +1170,34 @@ join the eight component values on `@base-ui/react/tooltip`.
 [TooltipSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/TooltipSample.kt)
 keeps the controlled Provider example and adds three detached triggers.
 Positioning `Omit` fidelity remains gap 19.
+
+#### Preview Card API study
+
+[BUI-030](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12)
+already integrated eight parts, root actions and change reasons.
+[PreviewCardSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/PreviewCardSample.kt)
+exercises the existing API. Root and Trigger already expose generic props through
+public FCs. The namespace omits `Handle` and `createHandle`. Both `handle`
+props are `Any?`. The trigger preserves `payload: Payload?`, while root
+`children` exposes only the node branch of the upstream union.
+
+- Compare `build/js/node_modules/@base-ui/react/preview-card/` with Tooltip.
+  Check `index.parts.d.ts`, `store/PreviewCardHandle.d.ts`, root and trigger
+  declarations and their runtime behavior. The trigger renders an anchor.
+  Check link attributes, ref type, hover and focus before carrying over
+  assumptions from Tooltip's button trigger.
+- Compare [BaseUiPreviewCard.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPreviewCard.kt)
+  with [BaseUiTooltip.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiTooltip.kt)
+  and [BaseUiPopup.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPopup.kt).
+  Use the [Tooltip API](#tooltip-payload-api) as a candidate. Check whether a
+  shared template can preserve distinct handle types and ordinary node children.
+- Revisit the [BUI-047 wrappers references](../history/base-ui.md#bui-047--tooltip-payload-api-study-2026-12-22)
+  against recent JetBrains/kotlin-wrappers source. Cite the revision and distinguish
+  recent precedent from what compiles with the pinned dependencies.
+  Show Kotlin call sites for inline and detached triggers, absent payload and
+  imperative access. Explain which invalid uses the compiler can reject. Prefer
+  ordinary props and FC builders. Justify any custom setter or factory with a
+  concrete benefit and a comparable wrappers example.
 
 #### Select root API
 
