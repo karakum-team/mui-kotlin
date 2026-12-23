@@ -12,13 +12,13 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 integration. Group 4 still has open type gaps, including utility types and
 indexed access in component props.
 
-1. **[Tooltip.Positioner](#tooltip-positioner-api-study)** (gaps 19 and 12)
-   awaits human review and commit. [BUI-069](../history/base-ui.md#bui-069--tooltip-positioner-api-2026-12-23)
-   implements variant B with an explicit `override var side: Side?`.
-2. Suggested next study after acceptance — `Menu.Positioner` (gaps 19 and 12).
+1. **Next — `Menu.Positioner` API study** (Group 4, gaps 19 and 12).
+   Start from [Tooltip.Positioner](#tooltip-positioner-api-study), committed in `e5834fb4`.
    Check both indexed redeclarations, `side` and `align`, against the shared
    types and the defaults for root menus, submenus and menubars. Check the
    impact on `ContextMenu.Positioner` before agreeing on a Kotlin API.
+2. After Menu, reassess the [remaining positioning work](#group-4--last--design-uncertain-work)
+   in `ContextMenu.Positioner` against the resulting parent type.
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -106,6 +106,8 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   separates the data and render state and types the validation flags in Field and Form.
 - **Committed in `d97ab3dd`** — [Collapsible (BUI-067)](../history/base-ui.md#bui-067--collapsible-state-api-2026-12-23)
   projects the three read-only Root properties and preserves separate Trigger and Panel states.
+- **Committed in `e5834fb4`** — [Tooltip.Positioner (BUI-069)](../history/base-ui.md#bui-069--tooltip-positioner-api-2026-12-23)
+  preserves both parents and declares `override var side: Side?` without file-level override suppressions.
 
 ### Module coverage
 
@@ -731,9 +733,10 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    Fixing it means giving `toFunctionType` a real parameter-list parser instead of its replacement chain,
    so each parameter and the return type can be widened independently
    (`(value: Any? /* … */, eventDetails: SliderRootChangeEventDetails) -> Unit`). That is a change with a
-   wide MUI blast radius, hence deferred. Examples include conditional types, a union in return
-   position, `unknown`, and Toast's `React.MouseEvent | React.KeyboardEvent` parameter. Each failure
-   prints a line, so the population is visible rather than guessed at.
+   wide MUI blast radius, hence deferred. At `e5834fb4` the generator reports six widened
+   callbacks. Besides the two Slider callbacks, these are `onItemHighlighted` on Menu Root,
+   Menu SubmenuRoot and Context Menu Root, and `handleTrigger` in `useCollapsibleRoot.kt`
+   with its `React.MouseEvent | React.KeyboardEvent` parameter.
 15. **Base UI warns about every `render` callback written in Kotlin.** It rejects a `render` function
    whose name starts with a capital, assuming a React component was passed by mistake. Kotlin/JS names a
    lambda after the declaration enclosing it, and a component `val` is `PascalCase` by convention, so the
@@ -1026,6 +1029,11 @@ The following changes also affect integrated modules.
   [BUI-067](#collapsible-state-api-study) covers Collapsible state.
   [BUI-069](#tooltip-positioner-api-study) covers Tooltip positioning.
   Menu positioning and the shared converter remain open.
+  [ContextMenuPositioner.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/ContextMenuPositioner.kt)
+  inherits `MenuPositionerProps` but widens `side`, `align` and `arrowPadding`
+  to `Any?`. The shared parent already uses `Any?` for `anchor`, `sideOffset`
+  and `alignOffset`. Assess those unions separately. Upstream redeclares
+  `positionMethod` as deprecated and ineffective for Context Menu.
 - [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent
   conversion of callback parameters/return types (gap 14). This includes indexed accesses whose
   parent member type also requires generic, union or utility-type resolution.

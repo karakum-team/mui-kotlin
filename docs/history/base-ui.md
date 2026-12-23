@@ -3793,3 +3793,14 @@ Opening Save by ID and closing through the handle reported
 `actionsRef`. All 69 samples mounted once. The console and `#all-summary`
 agreed on 419/419 before and after these interactions. The existing
 Slider warning and two form field issues remained on the aggregate route.
+
+**Commit and handoff (2026-12-23).** Confirmed `e5834fb4` on both `main` and
+`origin/main`. The [live plan](../plans/base-ui.md#resume-here) now starts
+with the Menu positioning study. The backlog distinguishes the Context Menu
+indexed properties from unions already widened on the shared parent and
+records the six callback diagnostics observed at this revision.
+
+An isolated clean build reproduced all 1,389 generated files byte for byte.
+Both Kotlin/JS compilations, 219 generator tests, 21 verifier tests and
+11,220 runtime bindings passed. This status update changed documentation
+only. Browser checks were not repeated.
