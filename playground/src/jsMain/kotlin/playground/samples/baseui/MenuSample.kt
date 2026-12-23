@@ -25,6 +25,9 @@ import web.html.*
 private data class MenuTrack(val triggerId: String, val title: String)
 private data class MenuSong(val title: String)
 
+private fun MenuPositionerState.placementClasses() =
+    "bui-positioner--${side} bui-positioner--${align}"
+
 private val menuSongs = listOf(MenuSong("Café"), MenuSong("Morning Café"))
 
 private val menuTracks = listOf(
@@ -49,7 +52,7 @@ val MenuSample: Sample = Sample(
         "value-or-callback props",
         "inferred div onClick events on Item/CheckboxItem/RadioItem/SubmenuTrigger",
         "preventBaseUIHandler/baseUIHandlerPrevented",
-        "anchor positioning (side/align/offsets/collisionPadding)",
+        "Menu.Positioner side/align overrides, root and submenu defaults, offsets and collisionPadding",
         "Menu.useFilter / MenuFilter / MenuFilterOptions, typed matching and provider substring/prefix modes",
         "Menu.Handle / createHandle / open / close / isOpen, detached triggers and typed payload children",
     ),
@@ -64,7 +67,7 @@ val MenuSample: Sample = Sample(
     ),
     notes = "All 25 Menu components run here, including the state-based `className`, `style` and `render` helpers. " +
             "Open Song with and without the offset and compare its left edge with the popup. " +
-            "The positioner reports its side and alignment, and Share opens a submenu. " +
+            "With room, Share opens at the inline end of its trigger and the track menu centers below its trigger. " +
             "Search for cafe to compare substring and prefix matching, including accented labels. " +
             "Shift-click Shuffle to prevent the toggle, then click normally to toggle it. " +
             "Switch between Dawn, Dusk and Playlist to see the active payload change or clear. " +
@@ -128,6 +131,11 @@ val MenuSample: Sample = Sample(
                 }
 
                 ".bui-positioner" { zIndex = integer(1000) }
+                "#menu-song-positioner > .bui-popup" {
+                    // Override the viewport's inline absolute positioning on flip.
+                    // Filtering resizes the list without updating the measured CSS variables.
+                    position = important(Position.relative)
+                }
 
                 ".bui-popup" {
                     padding = 4.px
@@ -295,9 +303,8 @@ val MenuSample: Sample = Sample(
                 }
 
                 Menu.Positioner {
-                    // The anchor-positioning props, inherited from `UseAnchorPositioningSharedParameters`.
-                    // `side` and `align` are the generated seskar unions; the offsets and the collision
-                    // padding are `Any?`, since each is a union with a callback or an object arm.
+                    id = ElementId("menu-song-positioner")
+                    // Request an explicit placement for the offset comparison.
                     side = Side.bottom
                     align = Align.start
                     sideOffset = 8
@@ -309,7 +316,7 @@ val MenuSample: Sample = Sample(
                     // The same two values read back off the state, which is how the positioner reports
                     // where it actually landed — flip `side` above and the class name follows.
                     className { state ->
-                        ClassName("bui-positioner bui-positioner--${state.side} bui-positioner--${state.align}")
+                        ClassName("bui-positioner ${state.placementClasses()}")
                     }
 
                     Menu.Popup {
@@ -538,11 +545,7 @@ val MenuSample: Sample = Sample(
                                     className = ClassName("bui-portal bui-portal--sub")
 
                                     Menu.Positioner {
-                                        // A submenu wants the logical inline end rather than a physical
-                                        // side, so that it opens leftwards in an RTL document.
-                                        side = Side.inlineEnd
-                                        align = Align.start
-
+                                        // Omit side and align for the submenu defaults (inline-end, start).
                                         // The callback arm of `sideOffset`, upstream `number |
                                         // OffsetFunction`. The union has no Kotlin spelling, so the prop is
                                         // `Any?` and both arms assign: the parent menu passes a plain
@@ -551,7 +554,7 @@ val MenuSample: Sample = Sample(
                                         sideOffset = { _: Any -> 4 }
 
                                         className { state ->
-                                            ClassName("bui-positioner bui-subpositioner bui-positioner--${state.side}")
+                                            ClassName("bui-positioner bui-subpositioner ${state.placementClasses()}")
                                         }
 
                                         Menu.Popup {
@@ -612,7 +615,9 @@ val MenuSample: Sample = Sample(
                     }
                     Menu.Portal {
                         Menu.Positioner {
-                            className = ClassName("bui-positioner")
+                            // Omit side and align for the ordinary root defaults (bottom, center).
+                            id = ElementId("menu-track-positioner")
+                            className { state -> ClassName("bui-positioner ${state.placementClasses()}") }
                             sideOffset = 6
                             Menu.Popup {
                                 id = ElementId("menu-track-popup")

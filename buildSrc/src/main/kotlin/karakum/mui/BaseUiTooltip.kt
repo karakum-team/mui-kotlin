@@ -62,7 +62,7 @@ internal fun validateBaseUiTooltipPositioner(typesDir: File) {
         """,
     )
     typesDir.resolve("internals/useAnchorPositioning.d.ts").requireBaseUiDeclarations(
-        "export type Side = 'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start';",
+        BASE_UI_POSITIONER_SIDE_UNION,
         BASE_UI_SHARED_POSITIONING_PARAMETERS,
     )
 }

@@ -1,19 +1,9 @@
 package playground.samples.baseui
 
-import baseui.Align
-import baseui.Menu
-import baseui.Menubar
-import baseui.Side
-import baseui.className
+import baseui.*
 import emotion.react.Global
 import emotion.react.styles
-import playground.shell.Check
-import playground.shell.CheckList
-import playground.shell.Kind
-import playground.shell.Libraries
-import playground.shell.Ref
-import playground.shell.Sample
-import playground.shell.StatusLine
+import playground.shell.*
 import react.FC
 import react.Props
 import react.dom.html.ReactHTML.button
@@ -21,23 +11,14 @@ import react.dom.html.ReactHTML.div
 import react.dom.html.ReactHTML.p
 import react.dom.html.ReactHTML.section
 import react.useState
-import web.cssom.AlignItems
-import web.cssom.Border
-import web.cssom.BoxSizing
-import web.cssom.ClassName
-import web.cssom.Color
-import web.cssom.Cursor
-import web.cssom.Display
-import web.cssom.FlexDirection
+import web.cssom.*
 import web.cssom.LineStyle.Companion.solid
-import web.cssom.NamedColor
-import web.cssom.Outline
-import web.cssom.integer
-import web.cssom.number
-import web.cssom.px
 import web.dom.ElementId
 import web.html.ButtonType
 import web.html.button
+
+private fun menubarPlacement(state: MenuPositionerState) =
+    ClassName("bui-menubar-positioner bui-menubar-positioner--${state.side} bui-menubar-positioner--${state.align}")
 
 val MenubarSample: Sample = Sample(
     id = "menubar",
@@ -49,6 +30,7 @@ val MenubarSample: Sample = Sample(
         "MenubarProps.disabled",
         "MenubarProps.modal",
         "MenubarProps.loopFocus",
+        "MenubarProps.orientation and Menu.Positioner defaults",
         "MenubarState.hasSubmenuOpen",
         "Integration with Menu.Root / Menu.Trigger / Menu.Popup",
         "className/style/render state helpers",
@@ -58,11 +40,13 @@ val MenubarSample: Sample = Sample(
         Ref("docs/plans/base-ui.md", "https://github.com/karakum-team/mui-kotlin/blob/main/docs/plans/base-ui.md"),
         Ref("Base UI Menubar", "https://base-ui.com/react/components/menubar"),
     ),
-    notes = "Direct component export from @base-ui/react/menubar. Coordinates menus within a horizontal bar, " +
-        "handling roving tabIndex, keyboard navigation between menus, modal state, and disabled state.",
+    notes = "Switch the bar orientation and open File or Edit. With room, menus open below a horizontal bar " +
+            "and at the inline end of a vertical bar. Both align to the start of their trigger.",
     content = FC<Props> {
         var lastAction by useState("None")
         var menubarDisabled by useState(false)
+        var vertical by useState(false)
+        val barOrientation = if (vertical) MenuRootOrientation.vertical else MenuRootOrientation.horizontal
 
         Global {
             styles {
@@ -90,6 +74,15 @@ val MenubarSample: Sample = Sample(
                 ".bui-menubar--disabled, .bui-menubar[data-disabled]" {
                     backgroundColor = Color("#eaecf0")
                     borderColor = Color("#d0d5dd")
+                }
+                ".bui-menubar[aria-orientation=vertical]" {
+                    display = Display.inlineFlex
+                    flexDirection = FlexDirection.column
+                    alignItems = AlignItems.stretch
+                }
+                "#menubar-controls" {
+                    display = Display.flex
+                    gap = 8.px
                 }
                 ".bui-menubar-trigger" {
                     padding = 8.px
@@ -166,6 +159,7 @@ val MenubarSample: Sample = Sample(
                 fields = listOf(
                     "lastAction" to lastAction,
                     "disabled" to menubarDisabled.toString(),
+                    "orientation" to barOrientation,
                 )
             }
 
@@ -174,6 +168,7 @@ val MenubarSample: Sample = Sample(
             Menubar {
                 id = ElementId("bui-menubar-container")
                 disabled = menubarDisabled
+                orientation = barOrientation
                 className { state ->
                     ClassName(if (state.hasSubmenuOpen) "bui-menubar bui-menubar--active" else "bui-menubar")
                 }
@@ -186,9 +181,7 @@ val MenubarSample: Sample = Sample(
                     }
                     Menu.Portal {
                         Menu.Positioner {
-                            side = Side.bottom
-                            align = Align.start
-                            className = ClassName("bui-menubar-positioner")
+                            className(::menubarPlacement)
                             Menu.Popup {
                                 className = ClassName("bui-menubar-popup")
                                 Menu.Item {
@@ -216,9 +209,7 @@ val MenubarSample: Sample = Sample(
                     }
                     Menu.Portal {
                         Menu.Positioner {
-                            side = Side.bottom
-                            align = Align.start
-                            className = ClassName("bui-menubar-positioner")
+                            className(::menubarPlacement)
                             Menu.Popup {
                                 className = ClassName("bui-menubar-popup")
                                 Menu.Item {
@@ -240,11 +231,18 @@ val MenubarSample: Sample = Sample(
             }
 
             div {
+                id = ElementId("menubar-controls")
                 button {
                     id = ElementId("menubar-toggle-disabled-btn")
                     type = ButtonType.button
                     onClick = { menubarDisabled = !menubarDisabled }
                     +if (menubarDisabled) "Enable Menubar" else "Disable Menubar"
+                }
+                button {
+                    id = ElementId("menubar-toggle-orientation-btn")
+                    type = ButtonType.button
+                    onClick = { vertical = !vertical }
+                    +if (vertical) "Use horizontal bar" else "Use vertical bar"
                 }
             }
         }

@@ -12,13 +12,14 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 integration. Group 4 still has open type gaps, including utility types and
 indexed access in component props.
 
-1. **Next — `Menu.Positioner` API study** (Group 4, gaps 19 and 12).
-   Start from [Tooltip.Positioner](#tooltip-positioner-api-study), committed in `e5834fb4`.
-   Check both indexed redeclarations, `side` and `align`, against the shared
-   types and the defaults for root menus, submenus and menubars. Check the
-   impact on `ContextMenu.Positioner` before agreeing on a Kotlin API.
-2. Follow the [agreed sequence](#agreed-sequence-for-the-remaining-work) from
-   `ContextMenu.Positioner` through Slider and the shared generator work.
+1. **[Menu.Positioner](#menu-positioner-api-study)** (Group 4, gaps 19 and 12)
+   is ready for human review and commit. [BUI-071](../history/base-ui.md#bui-071--menu-positioner-api-2026-12-23)
+   implements variant B with explicit overrides of `side` and `align`.
+2. **Next study — `ContextMenu.Positioner`.** Compare its indexed properties
+   with the updated Menu parent, including the three types lost in Context Menu
+   and the three unions already widened in the shared parent. Check the deprecated
+   `positionMethod` and the state hierarchy. Then follow the [agreed sequence](#agreed-sequence-for-the-remaining-work)
+   through Slider and the shared generator work.
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -714,8 +715,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 12. **Base UI still suppresses `VIRTUAL_MEMBER_HIDDEN` and
    `VAR_TYPE_MISMATCH_ON_OVERRIDE` by default.** Base UI redeclares inherited
    props and `WithBaseUIEvent<T>` changes the inherited DOM handler types.
-   [Tooltip.Positioner](#tooltip-positioner-api-study) now compiles without
-   either suppression. Other declarations still need individual checks.
+    [Tooltip.Positioner](#tooltip-positioner-api-study) and
+    [Menu.Positioner](#menu-positioner-api-study) now compile without either
+    suppression. Other declarations still need individual checks.
 13. **Separator filename collision superseded in the pinned typings.** An earlier Combobox
     re-export via `../separator/index.js` could emit `separator.kt` alongside Menu's
     `Separator.kt`. In 1.9.0 the Combobox and Autocomplete part indexes re-export their own
@@ -780,7 +782,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    [Collapsible](#collapsible-state-api-study) projects the three selected hook
    properties on Root. [Tooltip positioning](#tooltip-positioner-api-study)
    retains the shared `side` type and overrides its documentation.
-   Menu has a separate two-key `Omit` for `side` and `align`.
+   [Menu positioning](#menu-positioner-api-study) preserves the indexed types
+   of `side` and `align` with Menu-specific documentation.
 
 20. **Closed for Toast data, promise results and sample coverage.**
    [BUI-031](../history/base-ui.md#bui-031--anchored-toast-2026-12-16) covers the 11 parts,
@@ -833,6 +836,7 @@ with the Item and Panel projections, Toast variant B with the option projections
 Field validity variant B with the expanded Field and Form samples, Collapsible
 variant B with the three read-only states and expanded sample, and Tooltip.Positioner
 variant B with the `side` override and expanded positioning example.
+Menu.Positioner variant B covers both overrides and the Menu and Menubar samples.
 Agree on the remaining API designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
@@ -1003,8 +1007,8 @@ existing bindings and recent examples in `JetBrains/kotlin-wrappers`. Present a 
 before implementation. Follow the [execution protocol](#approved-execution-protocol)
 and move [Resume here](#resume-here) forward after each accepted step.
 
-1. **Menu.Positioner** (gaps 19 and 12). Resolve the two redeclarations against
-   the shared parent and verify the impact on Context Menu.
+1. **[Menu.Positioner](#menu-positioner-api-study)** (gaps 19 and 12).
+   BUI-071 resolves both redeclarations and preserves the Context Menu output.
 2. **ContextMenu.Positioner** (gaps 19 and 12). Recheck the indexed properties
    against the resulting Menu API. Separate type losses introduced by Context
    Menu from unions already widened in the shared parent.
@@ -1064,7 +1068,8 @@ The following changes also affect integrated modules.
   [BUI-065](#field-validity-api-study) covers Field validity and
   [BUI-067](#collapsible-state-api-study) covers Collapsible state.
   [BUI-069](#tooltip-positioner-api-study) covers Tooltip positioning.
-  Menu positioning and the shared converter remain open.
+  [BUI-071](#menu-positioner-api-study) covers Menu positioning.
+  Context Menu positioning and the shared converter remain open.
   [ContextMenuPositioner.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/ContextMenuPositioner.kt)
   inherits `MenuPositionerProps` but widens `side`, `align` and `arrowPadding`
   to `Any?`. The shared parent already uses `Any?` for `anchor`, `sideOffset`
@@ -1084,6 +1089,59 @@ The following changes also affect integrated modules.
 - [ ] Replace blanket override suppressions with correct declarations (gap 12), and investigate
   the Kotlin callback-name warning (gap 15). The latter is low-impact polish, not a rendering
   blocker; record a decision if the upstream heuristic cannot be addressed cleanly.
+
+#### Menu Positioner API study
+
+[BUI-071](../history/base-ui.md#bui-071--menu-positioner-api-2026-12-23)
+implements **variant B** from [BUI-070](../history/base-ui.md#bui-070--menu-positioner-api-study-2026-12-23)
+following [Tooltip.Positioner](#tooltip-positioner-api-study). It keeps the
+two parents, both local KDocs and the existing `Menu.Positioner` FC.
+
+```kotlin
+external interface MenuPositionerProps :
+    UseAnchorPositioningSharedParameters,
+    BaseUiDivProps {
+    override var align: Align?
+    override var side: Side?
+}
+
+private fun UseAnchorPositioningSharedParameters.spacing() {
+    align = Align.center
+    sideOffset = 8
+}
+
+val Example = FC<Props> {
+    Menu.Positioner {
+        spacing()
+        side = Side.bottom
+        align = Align.start
+        className { state -> ClassName("at-${state.side}-${state.align}") }
+    }
+}
+```
+
+Leave both props unset for context-specific defaults. These are requested
+placements before collision handling. Read the resolved values from state.
+
+| Parent             | Side         | Align    |
+|--------------------|--------------|----------|
+| Ordinary root      | `bottom`     | `center` |
+| Submenu            | `inline-end` | `start`  |
+| Horizontal menubar | `bottom`     | `start`  |
+| Vertical menubar   | `inline-end` | `start`  |
+| Context Menu root  | `bottom`     | `start`  |
+
+The generator checks both indexed declarations, the omitted keys and the
+shared types. Only `MenuPositionerProps` gets the overrides. Both mutable
+state members remain independent. The state hierarchy and helpers are unchanged.
+[MenuPositioner.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/MenuPositioner.kt)
+compiles without the two file suppressions.
+
+[MenuSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenuSample.kt)
+sets explicit props on Song for the offset comparison. Share and the detached
+track menu use their defaults. [MenubarSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/MenubarSample.kt)
+switches between horizontal and vertical bars. Compare the state-derived
+classes with `data-side` and `data-align` after collision handling.
 
 #### Tooltip Positioner API study
 

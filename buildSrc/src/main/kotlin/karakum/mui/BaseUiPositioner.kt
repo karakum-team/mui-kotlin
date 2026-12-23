@@ -4,6 +4,13 @@ package karakum.mui
 internal const val BASE_UI_POSITIONER_IMPORT =
     """import type { Side, Align, UseAnchorPositioningSharedParameters } from "../../internals/useAnchorPositioning.js";"""
 internal const val BASE_UI_POSITIONER_SIDE = "side?: Side | undefined;"
+internal const val BASE_UI_POSITIONER_SIDE_UNION =
+    "export type Side = 'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start';"
+
+internal val BASE_UI_POSITIONER_INDEXED_TYPES = mapOf(
+    "UseAnchorPositioningSharedParameters['side']" to "Side",
+    "UseAnchorPositioningSharedParameters['align']" to "Align",
+)
 
 internal const val BASE_UI_SHARED_POSITIONING_PARAMETERS = """
     export interface UseAnchorPositioningSharedParameters {

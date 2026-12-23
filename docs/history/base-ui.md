@@ -3815,3 +3815,111 @@ Only documentation changed. The isolated build and both Kotlin/JS compilations
 passed using the same sources as `e5834fb4`. All 1,389 generated files matched
 the working tree byte for byte. Checked the new links and whitespace.
 Browser checks were not repeated.
+
+## BUI-070 — Menu Positioner API study (2026-12-23)
+
+Studied `da5e2682` with Base UI 1.9.0. The [proposal](../plans/base-ui.md#menu-positioner-api-study)
+led to approval of variant B for [BUI-071](#bui-071--menu-positioner-api-2026-12-23).
+The study changed only documentation in the working tree.
+
+**Contract.** `menu/positioner/MenuPositioner.d.ts` omits `side` and `align`
+from `UseAnchorPositioningSharedParameters` and reintroduces both through
+indexed access to the original properties. Types and optionality match.
+`MenuPositioner.mjs` selects defaults by parent before calling the shared
+hook, which defaults to bottom and center. The state reads the resolved
+placement. The Menu import lists Align before Side, reversing the order
+in the [Tooltip import](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPositioner.kt).
+Validate the imported names and source when reusing the shared checks.
+
+**Options.** A inherits both properties directly and loses the property
+documentation for submenus and menubars. B keeps both local declarations
+as overrides and preserves shared positioning helpers. C projects the
+remaining ten properties alongside the two local ones and loses assignability
+to the shared interface. B fits the identical writable types. Unlike Toast's
+anchor, neither property needs a narrower type.
+
+**Wrappers evidence.** Rechecked JetBrains/kotlin-wrappers HEAD at
+[`0e6b6010`](https://github.com/JetBrains/kotlin-wrappers/commit/0e6b6010cfe5f0913804c1f58cc794621fca4616).
+[VideoHTMLAttributes](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react-dom/src/jsMain/generated/react/dom/html/VideoHTMLAttributes.kt#L8-L10)
+overrides the nullable Boolean inherited from
+[MediaHTMLAttributes](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react-dom/src/jsMain/generated/react/dom/html/MediaHTMLAttributes.kt).
+The handwritten [SelectProps](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react-select/src/jsMain/kotlin/react/select/SelectProps.kt#L17-L34)
+retains property documentation on its override of
+[PropsWithClassName.className](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react/src/jsMain/kotlin/react/PropsWithClassName.kt).
+These are precedents for the Kotlin declaration shape. Base UI supplies the defaults.
+
+**State and Context Menu.** [MenuPositionerState](../../mui-kotlin/src/jsMain/kotlin/baseui/MenuPositioner.kt)
+has two non-null mutable placement fields. Matching the first `var` in the file
+would rely on declaration order. Scope both overrides to the props interface.
+`ContextMenuPositionerState` extends this state. Any conversion to a read-only
+plain object must consider both together. At runtime Context Menu re-exports
+the Menu function. Root context menus use start alignment, a pointer anchor
+by default and fixed positioning. With no side and non-center alignment the
+offsets default to -5 on the side axis and 2 on the alignment axis.
+
+**Verification.** An isolated clean build passed both Kotlin/JS compilations,
+219 generator tests, 21 verifier tests and 11,220 runtime bindings. All 1,389
+generated files matched the working tree byte for byte. Separate temporary
+Kotlin/JS 2.4.21 fixtures with wrappers 2026.11.4 compiled A, B and C and a
+consumer across a KLIB boundary. B supported both parents, FC usage, shared
+spacing, all three state helpers and the existing Context Menu child shape.
+The negative fixture produced 19 expected diagnostics, including hidden
+members, incompatible mutable overrides, state overrides without a parent,
+invalid writes and the projection's lost parent. The existing child still
+accepts invalid writes through its own `Any?` properties. The same writes
+through a Menu reference failed. Browser checks followed in BUI-071.
+
+## BUI-071 — Menu Positioner API (2026-12-23)
+
+Implemented [variant B](../plans/base-ui.md#menu-positioner-api-study) on
+`da5e2682` with the BUI-070 study in the working tree.
+[BaseUiMenu.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiMenu.kt)
+checks the two exports, imports, component, omitted keys, indexed declarations,
+state and shared types in Base UI 1.9.0. [Overrides.kt](../../buildSrc/src/main/kotlin/karakum/mui/Overrides.kt)
+limits both overrides to the props interface, independent of state declaration
+order. [MenuPositioner.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/MenuPositioner.kt)
+was the only changed generated file. It adds `override` to `align` and `side`
+and removes both file suppressions. The public FC, helpers, state and Context
+Menu declarations are unchanged. Context Menu's widened properties remain open.
+
+**Verification.** The candidate and clean builds passed both compilations,
+development sync, 223 generator tests, 21 verifier tests and 11,220 runtime
+bindings. Four [Menu positioner tests](../../buildSrc/src/test/kotlin/karakum/mui/BaseUiMenuPositionerTest.kt)
+cover conversion, reversed declaration order and 15 upstream mutations.
+Runtime requests matched the BUI-070 baseline after normalizing checkout
+paths. Resolutions matched byte for byte. All 1,389 generated files matched
+the formatted candidate. The compact sorted JSON map of relative paths
+to SHA-256 hashes had SHA-256
+`960c54db8d61c8bb3882a9363c38d936e94b22205a2e4cd0e0a8dcc211f7fed7`.
+
+Temporary Kotlin/JS 2.4.21 consumer fixtures with wrappers 2026.11.4 compiled
+against the generated library. They covered the FC, both parents, Context
+Menu assignability, all 12 positioning props, six sides, three alignments
+and the state helpers. The negative fixture produced all 12 expected errors,
+including invalid writes, unsafe reads and widened mutable overrides.
+
+**Visible Chrome.** Chrome DevTools CLI ran with `--headless=false`.
+With the viewport mounted, a flip above Song took the popup out of flow
+and left a zero-sized positioner. Using the measured CSS variables alone
+retained a stale height after filtering. A scoped relative-position rule
+keeps the immediate Song popup in flow. The playground build, development
+sync, affected browser checks and independent review were repeated after
+the adjustment. The final review reported no findings.
+
+- `#/baseui/menu` passed 11/11 checks. The positioner and popup both measured
+  266 × 509.5 px, shrank to 150 px tall for `cafe` and returned to 509.5 px
+  after clearing. Song kept an 8 px gap. Share opened at inline-end/start
+  with a 4 px gap. Dawn opened at bottom/center with room.
+- `#/baseui/menubar` passed 3/3. File opened at bottom/start horizontally and
+  inline-end/start vertically. The resolved classes matched the DOM attributes.
+- `#/baseui/context-menu` passed 5/5. A dispatched `contextmenu` event
+  opened a fixed bottom/start popup. Hover opened More actions at
+  inline-end/start. Escape dismissed the menus.
+- `#/all` mounted 69 distinct samples. The console and `#all-summary` agreed
+  on 419/419 before and after interactions. Song opened below with room
+  and above near the lower edge. Changing `alignOffset` from -4 to 0 moved
+  its left edge from 330 to 334 px in both placements across the two routes.
+  The aggregate retained the Slider warning and two form field issues.
+  The initial standalone load also requested a missing favicon.
+
+Human review and commit remain pending. The next study is Context Menu positioning.

@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 external interface MenuPositionerProps :
@@ -16,7 +11,7 @@ external interface MenuPositionerProps :
      * Submenus and menubars default to `'start'`.
      * @default 'center'
      */
-    var align: Align?
+    override var align: Align?
 
     /**
      * Which side of the anchor element to align the popup against.
@@ -25,7 +20,7 @@ external interface MenuPositionerProps :
      * Submenus and vertical menubars default to `'inline-end'`.
      * @default 'bottom'
      */
-    var side: Side?
+    override var side: Side?
 }
 
 external interface MenuPositionerState {

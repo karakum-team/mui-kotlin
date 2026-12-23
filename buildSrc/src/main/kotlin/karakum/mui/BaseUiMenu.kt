@@ -4,6 +4,44 @@ import java.io.File
 
 internal val BASE_UI_MENU_FILTER_NAMESPACE_EXPORTS = mapOf("useFilter" to "getFilter")
 
+/** Menu omits two writable props to document context-specific defaults, then indexes the original types. */
+internal fun validateBaseUiMenuPositioner(typesDir: File) {
+    val menu = typesDir.resolve("menu")
+    menu.resolve("index.d.ts").requireBaseUiDeclarations(
+        """export * as Menu from "./index.parts.js";""",
+        """export type * from "./positioner/MenuPositioner.js";""",
+    )
+    menu.resolve("index.parts.d.ts").requireBaseUiDeclarations(
+        """export { MenuPositioner as Positioner } from "./positioner/MenuPositioner.js";""",
+    )
+    menu.resolve("positioner/MenuPositioner.d.ts").requireBaseUiDeclarations(
+        """import type { Align, Side, UseAnchorPositioningSharedParameters } from "../../internals/useAnchorPositioning.js";""",
+        """import type { BaseUIComponentProps } from "../../internals/types.js";""",
+        """export declare const MenuPositioner: React.ForwardRefExoticComponent<Omit<MenuPositionerProps, "ref"> & React.RefAttributes<HTMLDivElement>>;""",
+        """
+        export interface MenuPositionerProps extends Omit<UseAnchorPositioningSharedParameters, 'side' | 'align'>, BaseUIComponentProps<'div', MenuPositionerState> {
+          align?: UseAnchorPositioningSharedParameters['align'] | undefined;
+          side?: UseAnchorPositioningSharedParameters['side'] | undefined;
+        }
+        """,
+        """
+        export interface MenuPositionerState {
+          open: boolean;
+          side: Side;
+          align: Align;
+          anchorHidden: boolean;
+          nested: boolean;
+          instant: string | undefined;
+        }
+        """,
+    )
+    typesDir.resolve("internals/useAnchorPositioning.d.ts").requireBaseUiDeclarations(
+        BASE_UI_POSITIONER_SIDE_UNION,
+        "export type Align = 'start' | 'center' | 'end';",
+        BASE_UI_SHARED_POSITIONING_PARAMETERS,
+    )
+}
+
 /** Validate the public hook and aliases before missing paths or duplicate names can hide drift. */
 internal fun baseUiMenuFilterExport(indexParts: File, index: File): BaseUiPart {
     require(indexParts.isFile && index.isFile) { "Missing Menu public declarations" }

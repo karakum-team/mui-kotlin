@@ -1675,15 +1675,13 @@ private val BASE_UI_KNOWN_TYPES = mapOf(
     "Side" to "Side",
     "Direction" to "Direction",
     "DirectionalChangeReason" to "DirectionalChangeReason",
-    // 1.8 redeclares these inherited members through indexed access; keep their original types.
-    "UseAnchorPositioningSharedParameters['side']" to "Side",
-    "UseAnchorPositioningSharedParameters['align']" to "Align",
     "React.HTMLAttributes<Element>['id']" to "String?",
     "React.RefObject<DialogRootActions | null>" to "react.RefObject<DialogRootActions>",
     "React.RefObject<AlertDialogRootActions | null>" to "react.RefObject<AlertDialogRootActions>",
     "React.Dispatch<React.SetStateAction<string | null | undefined>>" to "react.StateSetter<String?>",
 ) + BASE_UI_DRAWER_KNOWN_TYPES + BASE_UI_POPOVER_KNOWN_TYPES + BASE_UI_METER_ROOT_NUMERIC_TYPES +
-    BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES + BASE_UI_INDEXED_ACCESS_TYPES
+        BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES + BASE_UI_INDEXED_ACCESS_TYPES +
+        BASE_UI_POSITIONER_INDEXED_TYPES
 
 // Bounded representation of `BaseUIEvent<React.MouseEvent<T>>`, used by the known div onClick indexed
 // access. The general intersection/mapped-type conversion remains deferred.
@@ -1852,6 +1850,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val modules = baseUiModules(typesDir, BASE_UI_MODULES)
     val metadata = baseUiMetadata(typesDir, modules)
     val menu = modules.singleOrNull { it.id == "menu" }
+    if (menu != null) validateBaseUiMenuPositioner(typesDir)
     val menuPayloadFiles = menu?.parts?.filter { it.declaredName in setOf("MenuRoot", "MenuTrigger") }
         ?.mapTo(mutableSetOf()) { it.file }.orEmpty()
     val menuSubmenuRoot = menu?.parts?.singleOrNull { it.declaredName == "MenuSubmenuRoot" }?.file
@@ -2449,14 +2448,14 @@ private fun RuntimeBindings.generate(
         // Base UI parts routinely re-declare an inherited prop to give it a narrower type or their own
         // documentation (`MenuSubmenuRootProps` re-states `onOpenChange` and `closeParentOnEsc` from
         // `MenuRootProps`). Emitting a real `override` needs the parent's member types, which the
-        // Override machinery usually only resolves for MUI shapes. TooltipPositioner validates the
-        // shared side declaration and emits a checked override, so keep diagnostics enabled there.
+        // Override machinery usually only resolves for MUI shapes. Tooltip and Menu validate the
+        // shared positioning members and emit checked overrides, so keep diagnostics enabled there.
         //
         // VAR_TYPE_MISMATCH_ON_OVERRIDE for the same reason plus one of Base UI's own: every DOM event
         // handler inherited through `BaseUIComponentProps` is re-typed by the `WithBaseUIEvent<T>` mapped
         // type, which adds `preventBaseUIHandler` to the event. A part that re-declares such a handler
         // (`MenuItemProps.onClick`) therefore legitimately widens the plain DOM signature.
-        if (pkg == Package.baseUi && componentName != "TooltipPositioner") {
+        if (pkg == Package.baseUi && componentName != "TooltipPositioner" && componentName != "MenuPositioner") {
             suppressKeys += "VIRTUAL_MEMBER_HIDDEN"
             suppressKeys += "VAR_TYPE_MISMATCH_ON_OVERRIDE"
         }
