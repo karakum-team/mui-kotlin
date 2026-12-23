@@ -1,30 +1,28 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
-import js.promise.Promise
-import react.Props
+import kotlinx.js.JsPlainObject
 
-external interface ToastManager<Data> {
+/**
+ * Use an object type for Data and pass the same type to Toast.useToastManager.
+ * React context cannot check that both entry points agree.
+ */
+@JsPlainObject
+external interface ToastManager<Data : Any> {
     @JsName(" subscribe")
-    var subscribe: (listener: (data: ToastManagerEvent) -> Unit) -> () -> Unit
+    val subscribe: (listener: (data: ToastManagerEvent) -> Unit) -> () -> Unit
 
-    var add: (options: ToastManagerAddOptions<Props>) -> String
-
-    var close: (id: String?) -> Unit
-
-    var update: ToastManagerUpdate<Data>
-
-    var promise: (promiseValue: Promise<Props>, options: ToastManagerPromiseOptions<Props, Props>) -> Promise<*>
+    val add: (options: ToastManagerAddOptions<Data>) -> String
+    val close: ToastManagerClose
+    val update: ToastManagerUpdate<Data>
+    val promise: ToastManagerPromise<Data>
 }
 
+@JsPlainObject
 external interface ToastManagerEvent {
-    var action: CreateToastManagerAction
+    val action: CreateToastManagerAction
 
-    var options: Any
+    /** The event payload depends on the action and can include control callbacks. */
+    val options: Any
 }

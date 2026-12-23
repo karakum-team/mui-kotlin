@@ -476,6 +476,7 @@ internal fun baseUiNamespaceObject(
     val namespaceExports = when (module.id) {
         "menu" -> baseUiPopupExports(namespace) + BASE_UI_MENU_FILTER_NAMESPACE_EXPORTS
         in BASE_UI_POPUPS -> baseUiPopupExports(namespace)
+        "toast" -> BASE_UI_TOAST_NAMESPACE_EXPORTS
         "combobox" -> BASE_UI_COMBOBOX_NAMESPACE_EXPORTS
         "autocomplete" -> BASE_UI_AUTOCOMPLETE_NAMESPACE_EXPORTS
         else -> emptyMap()
@@ -488,16 +489,13 @@ internal fun baseUiNamespaceObject(
         when (module.id) {
             "menu" -> baseUiPopupHandleMembers(namespace) + "\n" + baseUiMenuFilterNamespaceFunctions()
             in BASE_UI_POPUPS -> baseUiPopupHandleMembers(namespace)
+            "toast" -> baseUiToastNamespaceFunctions()
             "combobox" -> baseUiComboboxNamespaceFunctions()
             "autocomplete" -> baseUiAutocompleteNamespaceFunctions()
             else -> error("Unsupported Base UI namespace: ${module.id}")
         }
     } else null
-    val extraMembers = nonComponents.mapNotNull { BASE_UI_NAMESPACE_METHODS[it.alias] } + listOfNotNull(namespaceMembers)
-    val unexposed = nonComponents.filter {
-        it.alias !in BASE_UI_NAMESPACE_METHODS &&
-                it.alias !in namespaceExports
-    }
+    val unexposed = nonComponents.filter { it.alias !in namespaceExports }
 
     // Each omission is logged as well as documented in the object: a part missing from an otherwise
     // plausible-looking namespace object is not visible in the generated output.
@@ -522,7 +520,7 @@ internal fun baseUiNamespaceObject(
 
     val members = components.joinToString("\n") { part ->
         "val ${part.alias}: react.FC<${baseUiComponentPropsType(part.declaredName)}>"
-    } + (if (components.isNotEmpty() && extraMembers.isNotEmpty()) "\n\n" else "") + extraMembers.joinToString("\n")
+    } + (namespaceMembers?.let { "\n\n$it" } ?: "")
 
     // Emitted without indentation, as every generated body is — `formatDeclarations` lays out the tree
     // afterwards.
@@ -538,11 +536,6 @@ $members
 }
 """.trim()
 }
-
-private val BASE_UI_NAMESPACE_METHODS = mapOf(
-    "createToastManager" to "fun <Data : Any> createToastManager(): ToastManager<Data>",
-    "useToastManager" to "fun <Data : Any> useToastManager(): UseToastManagerReturnValue<Data>",
-)
 
 /**
  * Names of the `external interface` declarations in the given file bodies — the props and state types
@@ -585,7 +578,8 @@ internal fun baseUiStateHelpers(
     componentName: String,
     body: String,
 ): String {
-    val propsName = "${componentName}Props"
+    // Both the component and manager can supply state-dependent props to the same positioner.
+    val propsName = if (componentName == "ToastPositioner") "ToastPositionerSharedProps" else "${componentName}Props"
     val genericParameter = BASE_UI_GENERIC_PARAMETER_NAMES[componentName]
     val props = propsName + (genericParameter?.let { "<$it>" } ?: "")
     val typeParameters = genericParameter?.let { "<$it> " } ?: ""
@@ -798,22 +792,6 @@ internal fun adaptBaseUiContent(
         .replace("FilterDropdownRoot.ChangeEventDetails", "BaseUIChangeEventDetails")
         .interfaceStateAliases()
         .interfaceEventDetails()
-        .replace(
-            "export interface ToastRootState",
-            "export type ToastRootSwipeDirection = 'up' | 'down' | 'left' | 'right';\nexport interface ToastRootState",
-        )
-        .replace(
-            "swipeDirection: 'up' | 'down' | 'left' | 'right' | undefined;",
-            "swipeDirection: ToastRootSwipeDirection | undefined;",
-        )
-        .replace(
-            Regex("""swipeDirection\?:\s*'up'\s*\|\s*'down'\s*\|\s*'left'\s*\|\s*'right'\s*\|\s*\([^)]+\)\[\]\s*\|\s*undefined;"""),
-            "swipeDirection?: ToastRootSwipeDirection | ReadonlyArray<ToastRootSwipeDirection> | undefined;",
-        )
-        .replace(
-            Regex("""transitionStatus\?:\s*'starting'\s*\|\s*'ending'\s*\|\s*undefined;"""),
-            "transitionStatus?: TransitionStatus | undefined;",
-        )
         .resolveNamespaceStubs()
         .resolveComponentProps()
         .inlineForeignAliases()

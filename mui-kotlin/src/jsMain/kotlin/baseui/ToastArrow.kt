@@ -7,22 +7,25 @@
 
 package baseui
 
+import kotlinx.js.JsPlainObject
+
 external interface ToastArrowProps :
     BaseUiDivProps
 
+@JsPlainObject
 external interface ToastArrowState {
     /**
      * The side of the anchor the component is placed on.
      */
-    var side: Side
+    val side: Side
 
     /**
      * The alignment of the component relative to the anchor.
      */
-    var align: Align
+    val align: Align
 
     /**
      * Whether the arrow cannot be centered on the anchor.
      */
-    var uncentered: Boolean
+    val uncentered: Boolean
 }

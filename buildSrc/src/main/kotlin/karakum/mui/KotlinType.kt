@@ -231,7 +231,6 @@ private val STANDARD_TYPE_MAP = mapOf(
     "Readonly<boolean>" to "Boolean",
     "string[]" to "ReadonlyArray<String>",
     "TValue[]" to "ReadonlyArray<TValue>",
-    "ToastObject<Data>[]" to "ReadonlyArray<ToastObject<Data>>",
     "ItemValue[]" to "ReadonlyArray<ItemValue>",
     "OptionValue[]" to "ReadonlyArray<OptionValue>",
     "TOption[]" to "ReadonlyArray<TOption>",

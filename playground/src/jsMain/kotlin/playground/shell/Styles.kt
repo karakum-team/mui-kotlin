@@ -18,6 +18,7 @@ import web.cssom.Margin
 import web.cssom.NamedColor
 import web.cssom.None.Companion.none
 import web.cssom.Normal.Companion.normal
+import web.cssom.OverflowWrap
 import web.cssom.Padding
 import web.cssom.Position
 import web.cssom.TextAlign
@@ -159,6 +160,21 @@ val ShellStyles = FC<Props> {
             ".pg-index code, .pg-meta code" {
                 fontFamily = FontFamily.monospace
                 whiteSpace = WhiteSpace.nowrap
+            }
+
+            // Keep navigation available without squeezing the sample beside a fixed-width sidebar.
+            "@media (max-width: 700px)" {
+                ".pg-shell" { display = Display.block }
+                ".pg-sidebar" {
+                    position = Position.static
+                    width = auto
+                    height = 8.rem
+                    borderRight = none
+                    borderBottom = Border(1.px, solid, lineColor)
+                }
+                ".pg-main" { padding = Padding(12.px, 4.px) }
+                ".pg-meta" { overflowWrap = OverflowWrap.anywhere }
+                ".pg-meta code" { whiteSpace = normal }
             }
 
             ".pg-not-found" {

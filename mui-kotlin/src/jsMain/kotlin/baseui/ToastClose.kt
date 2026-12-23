@@ -7,13 +7,16 @@
 
 package baseui
 
+import kotlinx.js.JsPlainObject
+
 external interface ToastCloseProps :
     NativeButtonProps,
     BaseUiButtonProps
 
+@JsPlainObject
 external interface ToastCloseState {
     /**
      * The type of the toast.
      */
-    var type: String?
+    val type: String?
 }

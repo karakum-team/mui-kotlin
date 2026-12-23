@@ -9,31 +9,31 @@ import web.cssom.ClassName
 import web.html.HTMLElement
 
 /**
- * The state-dependent arm of `ToastPositionerProps.className`, upstream
+ * The state-dependent arm of `ToastPositionerSharedProps.className`, upstream
  * `string | ((state: ToastPositionerState) => string | undefined)`.
  *
  * The prop itself is `Any?`: it is inherited through [BaseUiDivProps] from a parent shared by every part that
  * renders this tag, which cannot name one part's state type. Assign a [ClassName] directly
  * when the class does not depend on state.
  */
-fun ToastPositionerProps.className(
+fun ToastPositionerSharedProps.className(
     block: (state: ToastPositionerState) -> ClassName?,
 ) {
     className = block
 }
 
 /**
- * The state-dependent arm of `ToastPositionerProps.style`, upstream
- * `CSSProperties | ((state: ToastPositionerState) => CSSProperties | undefined)`. See [ToastPositionerProps.className].
+ * The state-dependent arm of `ToastPositionerSharedProps.style`, upstream
+ * `CSSProperties | ((state: ToastPositionerState) => CSSProperties | undefined)`. See [ToastPositionerSharedProps.className].
  */
-fun ToastPositionerProps.style(
+fun ToastPositionerSharedProps.style(
     block: (state: ToastPositionerState) -> CSSProperties?,
 ) {
     style = block
 }
 
 /**
- * The callback arm of `ToastPositionerProps.render`, upstream
+ * The callback arm of `ToastPositionerSharedProps.render`, upstream
  * `ReactElement | ((props: HTMLProps, state: ToastPositionerState) => ReactElement)`.
  *
  * `props` are the ones Base UI expects on the element the callback returns; upstream types them as its
@@ -50,7 +50,7 @@ fun ToastPositionerProps.style(
  * wrappers' `jsx` reports "Both `children` source options used" and keeps the builder's, dropping the
  * ones that came in through `props`.
  */
-fun ToastPositionerProps.render(
+fun ToastPositionerSharedProps.render(
     block: (props: HTMLAttributes<HTMLElement>, state: ToastPositionerState) -> ReactElement<*>,
 ) {
     render = block

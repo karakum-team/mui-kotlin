@@ -3143,4 +3143,184 @@ reopening both accordions and toggling the disabled group. Both routes had
 zero failed checks and no console errors. The aggregate route retained the
 existing Slider warning and two form field issues.
 
-Independent read-only review found no issues. Human review and commit are pending.
+Independent read-only review found no issues. Accepted in `acfb7545`.
+
+## BUI-062 — Toast data and promise API study (2026-12-23)
+
+Studied `acfb7545` with `@base-ui/react@1.9.0` using separate Kotlin/JS
+declarations and consumers. The user approved [variant B](../plans/base-ui.md#toast-data-and-promise-api-study)
+including option projections and the expanded playground. See
+[BUI-063](#bui-063--toast-data-and-promise-api-2026-12-23) for implementation and verification.
+
+**Before implementation.** The [namespace](../../buildSrc/src/main/kotlin/karakum/mui/BaseUi.kt)
+already exposed both generic functions. The
+[manager](../../mui-kotlin/src/jsMain/kotlin/baseui/createToastManager.kt) and
+[hook](../../mui-kotlin/src/jsMain/kotlin/baseui/useToastManager.kt) used
+`Props` for add options and `Promise<Props>` for the input, with a
+`Promise<*>` return. A baseline consumer compiled unrelated data, add options
+with bookkeeping fields, a string for the manager positioner's toast, and
+promise options with a numeric loading value, a Boolean success value and
+no error handler. The [sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToastSample.kt)
+worked around the empty update options with its own mutable interface.
+
+**Pinned contracts.** The Toast entry point re-exports the manager and hook
+types and the root toast alias. In `toast/useToastManager.d.ts` and
+`toast/createToastManager.d.ts`, `T extends Data = Data` applies per operation.
+Only `promise` adds an independent `Value`. Both the input and output are
+`Promise<Value>`. Loading accepts a string or update object. Success and
+error also accept functions returning either form. Error takes `any`.
+Add omits `animation`, absent on the object, and retains `transitionStatus`.
+Update explicitly omits the status. Each projection has a different ID contract.
+
+In `toast/store.mjs`, updates merge own properties and increment `updateKey`.
+The store ignores updates to missing or closing toasts. Promise settlement
+updates the loading ID, overrides the type and resets an omitted final
+timeout to the Provider default. `toast/utils/resolvePromiseOptions.mjs`
+converts strings to descriptions, including strings returned by callbacks.
+The error branch rejects again. `toast/createToastManager.mjs` returns the
+original promise unless a subscribed Provider supplies the handled chain.
+
+**Alternatives**
+
+- A. Thread `Data` and `Value` through the existing signatures while leaving
+  the message fields widened. Callers retain the result type, but the compiler
+  cannot check the handlers, their return values or the loading restriction.
+- B (recommended). Bind reads to the manager's `Data`. Covariant immutable
+  options accept subtype data. Use a callable generic `promise` and two
+  unions with factories. This keeps both static and computed messages and
+  requires no casts in the consumer.
+- C. Mirror the per-call `<T : Data>` on add, update and promise. Ordinary
+  Kotlin calls compiled, including updates without data. The compiler also
+  accepted `update<Sub>(id)` after adding a base instance and allowed access
+  to a subclass-only property. Variant B rejected the narrower updater.
+
+**kotlin-wrappers.** At upstream revision `0e6b6010`,
+[Promise](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-js/src/webMain/kotlin/js/promise/Promise.kt)
+supports nullable results and uses
+[JsErrorLike](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-js/src/webMain/kotlin/js/errors/JsErrorLike.kt)
+with a nullable rejection parameter. This handles arbitrary reasons without
+assuming a Kotlin exception or JavaScript Error.
+[PromiseResult](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-js/src/webMain/kotlin/js/promise/PromiseResult.kt)
+also accepts a synchronous value and would widen the input.
+[PromiseWithResolvers](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-js/src/webMain/kotlin/js/promise/PromiseWithResolvers.kt)
+and [StateSetter](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react/src/jsMain/kotlin/react/StateSetter.kt)
+illustrate callable properties and overloads.
+[Action](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react/src/jsMain/kotlin/react/Action.kt)
+and the local [Form adapter](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiForm.kt)
+provide precedents for factories that preserve the underlying JS representation.
+
+**Prototype consumer.** Kotlin/JS 2.4.21 and wrappers 2026.11.4 compiled the
+plan example across a KLIB boundary. The compiler inferred the success
+parameter and return type, accepted Kotlin classes and plain JS objects,
+subtype writes, nullable results and reusable static messages. It rejected
+all 37 invalid cases, including wrong data, mismatched or asynchronous
+callbacks, `PromiseLike`, missing required options, writes to immutable
+properties and leaked fields. React still accepted mismatched manager and
+hook types in separate components. The plain-object factory emitted the
+exact `" subscribe"` key and a title-only patch contained just `title`.
+
+**Chrome DevTools MCP, linked prototype.** The initial standalone compile
+omitted Seskar and emitted calls to a nonexistent `.invoke` method. Compiling
+the declarations with the library's Seskar 4.66.0 plugin produced direct JS
+calls. The repeated run had no console errors. An object update and a
+callback preserved the same data object and zero timeout through two updates.
+The manager showed loading then success or error under the same ID. The
+callback and caller received the same result object or rejection reason.
+The hook handled a null result and a rejection without a reason. Closing
+one or all worked. A late resolution returned the result without reopening
+a dismissed toast. A detached manager returned the original promise and
+skipped the callback.
+
+**Unchanged baseline.** The isolated clean build, library and playground
+compilation, development sync, 192 generator tests, 21 verifier tests and
+11,220 runtime bindings passed. All 1,387 generated files matched byte for
+byte. Through Chrome DevTools MCP, `#/baseui/toast` mounted once with 4/4
+checks. All four update paths, anchored upsert, action, targeted manager
+close and component close worked. The initial 404 was for the favicon.
+The repeat run had no console errors. On `#/all`, all 69 samples mounted
+once. The summary and console agreed at 406/406 before and after interaction,
+with the existing Slider warning and two form field issues. No implementation
+review or verification of regenerated Toast changes was performed.
+
+## BUI-063 — Toast data and promise API (2026-12-23)
+
+Implemented [variant B](../plans/base-ui.md#toast-data-and-promise-api-study)
+on `acfb7545` with `@base-ui/react@1.9.0`. The
+[Toast adapter](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiToast.kt)
+checks the namespace, re-exports, operation signatures and the projected
+member sets. It replaces the special cases for Toast generics, arrays
+and the update stub. All 13 runtime members remain on `Toast`.
+
+**API.** The [external manager](../../mui-kotlin/src/jsMain/kotlin/baseui/createToastManager.kt)
+and [hook](../../mui-kotlin/src/jsMain/kotlin/baseui/useToastManager.kt)
+share four operations. Object and callback updates use the manager's
+`Data`. The [callable promise and message factories](../../mui-kotlin/src/jsMain/kotlin/baseui/ToastManager.types.kt)
+preserve a separate `Value` per call. `JsErrorLike?` permits arbitrary
+rejection reasons. The event's heterogeneous `options` remain `Any`.
+All eleven part states and the method-free manager, event, toast and options
+interfaces are immutable plain JS objects.
+
+Stored toasts, add options and patches have separate factories. Only the
+stored object requires a string ID. A patch can change the optional data
+without writing internal fields. The two positioning interfaces share the
+DOM props, selected positioning fields and state helpers, with `toast`
+required only on the component. The root alias is public. The button
+attributes still expose the inherited DOM ref. The Kotlin object bound,
+React context and remaining union limitations are recorded in the plan.
+
+**Consumer verification.** A separate Kotlin/JS 2.4.21 consumer using
+wrappers 2026.11.4 compiled both plan examples against the built KLIB,
+plus subtype data, plain JS data, nullable results, reused static messages,
+all three positioning helpers on both receivers and plain-object copies.
+All 68 invalid examples failed, including incompatible payloads and results,
+invalid message handlers, leaking omitted fields, narrower updater input,
+nullable IDs on close and writes to immutable properties.
+
+Through Chrome DevTools MCP, all eleven state factories and root copy worked.
+A manager constructed from the original functions subscribed through the
+exact `" subscribe"` key. Upsert and two updates preserved the same data
+reference and zero timeout. Explicit null cleared the data. Closing ran
+both lifecycle callbacks once and skipped the late updater. Promise
+handlers and the caller saw the same result or rejection object. A null
+result, rejection without a reason and a manager without a Provider all
+worked. The console contained no errors.
+
+**Playground.** The [registered sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToastSample.kt)
+uses typed data, factory arguments and string keys. The manual controls
+settle promises from the external manager and hook. The portal renders in
+the sample so the stack stays clear of other examples. Automatic dismissal
+is disabled to keep the results visible. At 390 px the fixed-width sidebar
+left a 37 px frame. A [shell breakpoint](../../playground/src/jsMain/kotlin/playground/shell/Styles.kt)
+moves navigation above the sample at widths up to 700 px and wraps metadata.
+Near the bottom edge the toast initially flipped above its trigger and
+covered the other controls. The sample now scrolls just enough to reveal
+the reserved space when the anchor opens or changes. At 390 px, a repeat
+screenshot and DOM measurements showed a 12 px gap below the trigger,
+no covered controls and no horizontal page overflow.
+
+**Chrome DevTools MCP.** On `#/baseui/toast` one mount passed 6/6 checks.
+On `#/all` all 69 distinct samples mounted once. The console and
+`#all-summary` agreed at 408/408 before and after interaction. On both
+routes, the four update paths preserved the source, incremented the update
+key from 0 to 4 and counted two callbacks. Repeated anchored add, action,
+targeted manager close, component close and close-all worked. Each manager
+completed both promise branches under the original toast ID. Closing a
+pending toast still delivered the result or rejection without reopening it.
+The first development load requested a missing favicon. A development
+reload during regeneration also lost the page temporarily. Fresh runs of
+both routes had no failed checks or console errors. The existing Slider
+warning and two form field issues remained on the aggregate route.
+
+**Build and review.** Library and playground compilation, development sync
+and the clean production build passed. All 201 generator tests, including
+[nine Toast tests](../../buildSrc/src/test/kotlin/karakum/mui/BaseUiToastTest.kt),
+and 21 export verifier tests passed. The Gradle browser test tasks had no
+test sources. The 11,220 runtime requests and resolutions matched the
+baseline. Only 17 generated files changed, all for Toast. All 1,389 files
+matched the candidate byte for byte after clean generation. The compact
+sorted JSON map of relative paths to SHA-256 hashes had SHA-256
+`585f9e39c7e2ecf99e9db8a748c56ecb9d75f05dd44543684d9bfea74a039c6e`.
+
+Independent read-only review reported no findings. The plan records that
+Base UI reads only positioning defaults from the manager's positioner props.
+Human review and commit are pending.

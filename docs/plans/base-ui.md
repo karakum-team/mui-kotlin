@@ -9,16 +9,16 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 **All 43 runtime modules** of `@base-ui/react` 1.9.0 have generated imports and
 41 registered samples. Radio and Toggle each share a sample with their group.
 [BUI-044](../history/base-ui.md#bui-044--mergeprops-2026-12-16) completes module
-integration. Group 4 still has open type gaps, including Toast promise and
-custom data typing.
+integration. Group 4 still has open type gaps, including utility types and
+indexed access in Field.
 
-1. **[Accordion value arrays](#accordion-value-api-study)** use variant B.
-   Check the working tree and commit history for human acceptance of
-   [BUI-061](../history/base-ui.md#bui-061--accordion-value-api-2026-12-22).
-2. **Suggested next study — Toast custom data and promise results** (gap 20).
-   Compare the manager, hook and options with the pinned typings. Account for
-   the nested utility types in gap 19. Agree on the Kotlin API before implementation
-   and continue using Chrome DevTools MCP for browser verification.
+1. **[Toast custom data and promise results](#toast-data-and-promise-api-study)**
+   use variant B. Check the working tree and commit history for human acceptance
+   of [BUI-063](../history/base-ui.md#bui-063--toast-data-and-promise-api-2026-12-23).
+2. **Suggested next study — Field validity** (gaps 14 and 19). Compare
+   `FieldValidityData` and `FieldValidityState` with the pinned typings.
+   Decide how to project the omitted `state` and type the replacement
+   `validity` before implementation. Continue using Chrome DevTools MCP.
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -98,6 +98,8 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   complete the seven `Handle` / `createHandle` pairs.
 - **Committed in `7e28cb6b`** — [Menu filtering (BUI-059)](../history/base-ui.md#bui-059--menu-filter-api-2026-12-22)
   completes the 28 public Menu values and shares filter declarations with Autocomplete and Combobox.
+- **Committed in `acfb7545`** — [Accordion (BUI-061)](../history/base-ui.md#bui-061--accordion-value-api-2026-12-22)
+  preserves value arrays, corrects Item and Panel inheritance and types all five states.
 
 ### Module coverage
 
@@ -416,17 +418,13 @@ The implementation history below describes the original integration unless it ex
 - **`toast` module** — added in `f296d5bd` (2026-09-07):
   - Eleven component bindings, their props/state declarations, and element-state helpers where the
     generator recognizes the parent.
-  - `Toast.createToastManager<Data>()` and `Toast.useToastManager<Data>()` are exposed as namespace
-    methods. These are explicit cases in `baseUiNamespaceObject`, not a general converter for all
-    non-component exports. Manager/object/options declarations preserve selected generic parameters,
-    but their members still lose type information; see gap 20.
-  - `ToastPositionerProps` inherits `UseAnchorPositioningSharedParameters`. The multi-parent `Omit`
-    rejection had already been fixed with Accordion; preserving the actual omitted member set remains
-    open (gap 19).
+  - [BUI-063](#toast-data-and-promise-api-study) connects the two generic manager functions
+    to the typed operations, data and result handlers. The manager and component positioners
+    share the selected positioning props. Only the component accepts a toast.
   - `ToastSample.kt` connects an external manager to `Toast.Provider`, adds a toast, reads the list with
     the hook, and renders title, description, and a close button through a portal. The 1.8 update removed
     the Portal cast and added all four manager `update` combinations. BUI-031 added anchored
-    positioning, `Arrow`, `Action` and manager `close(id)`. See gap 20 for the remaining API work.
+    positioning, `Arrow`, `Action` and manager `close(id)`. BUI-063 adds promise controls and `close()`.
 
 - **`accordion` module** — 5 parts (`Root`, `Item`, `Header`, `Trigger`, `Panel`), picked as the fourth for its unique
   declaration shapes. What it cost, each item a generator fix rather than a workaround:
@@ -544,9 +542,7 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    [Menu (BUI-046)](#menu-payload-api) preserves `Payload` through its root, trigger,
    handle and render callback. React context alone cannot check that an inline
    trigger and its parent share a type.
-   Toast now preserves parameters on selected manager/object/options interfaces through explicit
-   converter cases; that does not preserve part-props generics or propagate `Data` through manager
-   methods (gap 20).
+   A Toast provider and its hook also depend on the caller choosing the same data type.
 
    `slider` sharpened this. A dropped parameter is only *quietly* lossy while its name stays unknown to
    `KotlinType`; when the name is one of that table's own (`Value`, `T`, `TValue`, …) the member resolves
@@ -581,7 +577,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    extends the same contract to Popover. The [Dialog family](#dialog-family-api-study)
    shares the payload callback and supports opening without a trigger.
    [Accordion (BUI-061)](#accordion-value-api-study) preserves the element type through both
-   root arrays, the change callback and root state. The Toast `Data` API remains open.
+   root arrays, the change callback and root state. [Toast (BUI-063)](#toast-data-and-promise-api-study)
+   preserves manager data separately from each promise result.
 
    **Select (BUI-034).** [Mode-specific builders](#select-root-api) preserve the item type,
    callback nullability and event details for the pinned Select conditional types. Gaps 4 and 14
@@ -690,7 +687,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
      props can use that parent's Kotlin extensions. `AlertDialogTriggerProps` now has
      its own `className`, `style` and `render` helpers after applying the upstream `Omit`.
      The callbacks still receive `DialogTriggerState`. The AlertDialog sample exercises
-     its `open` and `disabled` fields. `ToastManagerPositionerProps` still has no helpers of its own.
+     its `open` and `disabled` fields. Both Toast positioners use the helpers on
+     `ToastPositionerSharedProps` with `ToastPositionerState`.
 - **Generic helper receivers** use `BASE_UI_GENERIC_COMPONENTS`. Radio, RadioGroup, Toggle,
   ToggleGroup and Navigation Menu root helpers preserve `Value`. The trigger helpers for all
   seven components with handles preserve `Payload`.
@@ -765,33 +763,17 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    FieldValidityData['state']`), so the generated `FieldValidityState : FieldValidityData` carries both
    — and reading the inherited `state` yields `undefined`, the same class of wrongness as gap 3.
 
-   Still open after Toast. Honouring the list means emitting the selected member shape rather than
-   simply inheriting the parent. `ToastManagerPositionerProps` now also inherits a `toast` member that
-   upstream omits, and `ToastManagerAddOptions` inherits excluded bookkeeping fields from
-   `ToastObject`. The Field sample reads `validity`, never the inherited `state`.
+   The Field sample reads `validity`, never the inherited `state`. The shared conversion
+   still discards selections and optionality. Local projections cover
+   [Accordion Item and Panel](#accordion-value-api-study) and
+   [Toast add, update and positioning options](#toast-data-and-promise-api-study),
+   including the nested `Partial<Omit<ToastObject<Data>, …>>` on update.
 
-   The shared multi-parent conversion still discards the member selection and optionality.
-   [BUI-061](#accordion-value-api-study) handles Accordion Item and Panel locally. Nested utility wrappers are
-   still a separate loss: `Partial<Omit<ToastObject<Data>, ...>>` leaves
-   `ToastManagerUpdateOptions<Data>` empty. The old *second-parent rejection* is fixed —
-   `ToastPositionerProps` now inherits positioning props — while these semantic gaps remain.
-
-20. **Toast is integrated, but its typed API and sample coverage are incomplete.**
-   `createToastManager` / `useToastManager` are callable namespace methods, not omitted exports.
-   Remaining observable gaps:
-
-   - Portal element props and the sample Portal cast are resolved in 1.8 (see update record above).
-   - `ToastObject<Data>.data` is `Any?`; manager `add` uses options parameterized with
-     `Props`, and `promise` uses `Promise<Props>` / `Promise<*>`. The declared parameters do not yet
-     preserve the caller's `Data` and promise result types throughout the API. `update` now preserves
-     manager `Data` in both overloads, but not the extra per-call subtype parameter.
-   - `ToastManagerUpdateOptions<Data>` is empty, while `ToastManagerAddOptions` and
-     `ToastManagerPositionerProps` restore omitted members (gap 19).
-   - [BUI-031](../history/base-ui.md#bui-031--anchored-toast-2026-12-16) covers all 11 parts,
-     both update forms on the manager and hook, and both component and manager dismissal.
-     Exercise `promise` and custom data when their types are preserved in Group 4.
-   - The misleading "not exposed" messages for the two supported manager methods are fixed in
-     group 1. Unsupported exports still produce diagnostics; the broader API gaps above remain open.
+20. **Closed for Toast data, promise results and sample coverage.**
+   [BUI-031](../history/base-ui.md#bui-031--anchored-toast-2026-12-16) covers the 11 parts,
+   updates and anchored dismissal. [BUI-063](#toast-data-and-promise-api-study)
+   preserves `Data` across both managers and `Value` across each promise, fixes the
+   options and exercises successful and rejected operations through both entry points.
 
 21. **Closed for direct components, simple named functions and the two local star exports.** Flat modules follow public named
     re-exports through `index.parts.d.ts` and discover function declarations in `index.d.ts`.
@@ -833,8 +815,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 Groups 1–3 are complete. The approved Group 4 scope covers Select, Combobox, Autocomplete,
 Form with the related Field properties, useRender, mergeProps and payload typing for Menu, Tooltip,
 Preview Card, Popover, Dialog, AlertDialog and Drawer. It also covers `Menu.useFilter`,
-the filter generator shared with Autocomplete and Combobox, and the Accordion value API
-with the Item and Panel projections.
+the filter generator shared with Autocomplete and Combobox, the Accordion value API
+with the Item and Panel projections, and Toast variant B with the option projections
+and expanded playground.
 Agree on the remaining API designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
@@ -987,7 +970,8 @@ portals, and event flows have to work together. A successful compilation is only
   [BUI-030](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12).
 - [x] **Toast sample (gap 20).** The anchored toast passes the same object to `Toast.Positioner`
   and `Toast.Root`. The sample exercises `Toast.Arrow`, `Toast.Action` and targeted manager
-  `close(id)` alongside the stacked toast. Update options, promises and custom data remain in Group 4.
+  `close(id)` alongside the stacked toast. [BUI-063](#toast-data-and-promise-api-study)
+  completes the Group 4 data and promise work.
   [BUI-031](../history/base-ui.md#bui-031--anchored-toast-2026-12-16).
 - [x] **Offset verification (gap 11).** On `#/baseui/menu`, toggle `#menu-align-offset` and reopen
   Song. Away from the edges, changing `0` to `-4` shifted the positioner left by 4 CSS pixels
@@ -1015,7 +999,7 @@ below the module list still require design and verification.
 
 The following changes also affect integrated modules.
 - [ ] **Preserve generics end to end** (gap 4), including parameters on props, state helpers,
-  value-or-array callbacks, payloads, and Toast `Data` / promise result types (gap 20).
+  value-or-array callbacks and payloads.
   [Menu](#menu-payload-api) is implemented in [BUI-046](../history/base-ui.md#bui-046--menu-payload-api-2026-12-16).
   [Tooltip](#tooltip-payload-api) follows in [BUI-048](../history/base-ui.md#bui-048--tooltip-payload-api-2026-12-22).
   [Preview Card](#preview-card-payload-api) follows in [BUI-051](../history/base-ui.md#bui-051--preview-card-payload-api-2026-12-22).
@@ -1024,18 +1008,113 @@ The following changes also affect integrated modules.
   [Accordion (BUI-061)](#accordion-value-api-study) covers the root value arrays and state.
 - [ ] **Model utility types faithfully** (gap 19). Cover `Omit`, `Pick`, `Partial`, their nesting,
   and omitted or redeclared members. [BUI-061](#accordion-value-api-study) covers the two
-  Accordion projections. Field, Collapsible and Toast still need a shared solution.
+  Accordion projections. [BUI-063](#toast-data-and-promise-api-study) covers Toast.
+  Field, Collapsible and the shared converter remain open.
 - [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent
   conversion of callback parameters/return types (gap 14). This includes indexed accesses whose
   parent member type also requires generic, union or utility-type resolution.
 - [x] **[Menu filter API](#menu-filter-api-study).** BUI-059 adds the missing namespace
   function and two public type aliases alongside the existing filtering components.
+- [x] **[Toast data and promise results](#toast-data-and-promise-api-study)** (gap 20).
+  [BUI-063](../history/base-ui.md#bui-063--toast-data-and-promise-api-2026-12-23)
+  covers the external manager and hook, immutable data and typed promise handlers.
 - [ ] **Namespace functions and imperative exports.** Cover the remaining generic hooks and
-  factories and Toast update/promise/options typing (gap 20). Check for public re-exports
+  factories. Check for public re-exports
   skipped before diagnostics without exposing unrelated internal declarations.
 - [ ] Replace blanket override suppressions with correct declarations (gap 12), and investigate
   the Kotlin callback-name warning (gap 15). The latter is low-impact polish, not a rendering
   blocker; record a decision if the upstream heuristic cannot be addressed cleanly.
+
+#### Toast data and promise API study
+
+[BUI-063](../history/base-ui.md#bui-063--toast-data-and-promise-api-2026-12-23)
+implements **variant B** from [BUI-062](../history/base-ui.md#bui-062--toast-data-and-promise-api-study-2026-12-23)
+for Base UI 1.9.0.
+Keep `Toast.createToastManager<Data>()` and `Toast.useToastManager<Data>()`.
+Use the same `Data : Any` for the manager, hook, optional `data: Data?` and
+the hook's `ReadonlyArray<ToastObject<Data>>`. Choose `Value` independently
+on every call to `promise`. A single manager can track both `Promise<Receipt>`
+and `Promise<Int?>`.
+
+```kotlin
+data class Job(val id: Int)
+data class Receipt(val name: String)
+
+fun save(manager: ToastManager<Job>, task: Promise<Receipt>): Promise<Receipt> =
+    manager.promise(task, ToastManagerPromiseOptions(
+        loading = ToastMessage(ToastManagerUpdateOptions(data = Job(7), description = ReactNode("Saving…"))),
+        success = ToastPromiseHandler { receipt -> ToastMessage("Saved ${receipt.name}") },
+        error = ToastPromiseHandler { reason -> ToastMessage(reason.toJsErrorOrNull()?.message ?: "Save failed") },
+    ))
+```
+
+Use `js.promise.Promise` and `js.errors.toJsErrorOrNull`. Strings become
+descriptions. The success handler receives the resolved value. The caller
+still handles rejection of the returned promise. Without a subscribed
+Provider, the external manager returns the input promise and skips the handlers.
+
+Both entry points expose the same four `val` operations. `add` returns the
+toast ID. `update` accepts a patch or an updater that reads `ToastObject<Data>` and returns
+`ToastManagerUpdateOptions<Data>`. A string ID cannot prove a more specific
+type for the previous object. `close(id)` targets one toast and `close()` dismisses all.
+
+```kotlin
+val manager = Toast.createToastManager<Job>()
+val id = manager.add(ToastManagerAddOptions(data = Job(7)))
+manager.update(id) { previous ->
+    ToastManagerUpdateOptions(title = ReactNode("Job ${previous.data?.id}"))
+}
+```
+
+```kotlin
+sealed external interface ToastManagerPromise<Data : Any> {
+    operator fun <Value> invoke(
+        promise: Promise<Value>,
+        options: ToastManagerPromiseOptions<Value, Data>,
+    ): Promise<Value>
+}
+
+@JsPlainObject
+external interface ToastManagerPromiseOptions<in Value, out Data : Any> {
+    val loading: ToastMessage<Data>
+    val success: ToastPromiseHandler<Value, Data>
+    val error: ToastPromiseHandler<JsErrorLike?, Data>
+}
+```
+
+`ToastMessage<out Data>` extends
+`ToastPromiseHandler<Any?, Data>`, so a static message fits all three
+required options. Its factories accept a string (returning `ToastMessage<Nothing>`)
+or typed update options. The `ToastPromiseHandler<in Input, out Data>`
+factory accepts a synchronous `(Input) -> ToastMessage<Data>`. Loading cannot be a callback.
+
+The [Toast adapter](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiToast.kt)
+checks the pinned contracts before generic substitution. Managers, options,
+toasts, events and all eleven part states use `@JsPlainObject` with `val`.
+Construct options with named factory arguments. An omitted property stays
+absent from the patch, preserving the stored value.
+
+| Type | ID | Transition status | Ref, height, limited and update key |
+|---|---|---|---|
+| `ToastObject<Data>` | Required `String` | Optional | Optional |
+| `ToastManagerAddOptions<Data>` | Optional `String` | Optional, set by the store | Excluded |
+| `ToastManagerUpdateOptions<Data>` | Excluded | Excluded | Excluded |
+
+Provider accepts `ToastManager<*>?`. Root and Positioner require a star-projected
+toast. `ToastRootToastObject<Data>` aliases `ToastObject<Data>`. Positioner and
+manager positioning props share `anchor: Element?`, `side: Side?`, DOM props and
+state helpers. Only the component takes `toast`. Pass the same object to both
+Root and Positioner as in the [sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToastSample.kt).
+Base UI 1.9.0 reads only positioning defaults from `toast.positionerProps`.
+Apply `className`, `style`, `render` and other DOM props directly to
+`Toast.Positioner` or spread them onto the component explicitly.
+
+Kotlin's `Any` also admits primitives. Prefer object data and use the same
+type at the provider and hook, since React context cannot check that choice.
+`actionProps` uses `ButtonHTMLAttributes<HTMLButtonElement>?`, which still
+exposes `ref` through its DOM parent despite upstream's `ComponentPropsWithoutRef`.
+General utility conversion, unrelated positioning unions and the swipe direction
+prop remain open.
 
 #### Accordion value API study
 

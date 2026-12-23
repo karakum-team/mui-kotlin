@@ -1682,10 +1682,6 @@ private val BASE_UI_KNOWN_TYPES = mapOf(
     "React.RefObject<DialogRootActions | null>" to "react.RefObject<DialogRootActions>",
     "React.RefObject<AlertDialogRootActions | null>" to "react.RefObject<AlertDialogRootActions>",
     "React.Dispatch<React.SetStateAction<string | null | undefined>>" to "react.StateSetter<String?>",
-    // Both manager variants now accept either an options object or an updater. Keep them callable,
-    // with overloads mirroring React's StateSetter, instead of widening the whole function to Any.
-    "<T extends Data = Data>(id: string, updates: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
-    "<T extends Data = Data>(toastId: string, options: ToastManagerUpdateOptions<T> | ((prevToast: ToastObject<T>) => ToastManagerUpdateOptions<T>)) => void" to "ToastManagerUpdate<Data>",
 ) + BASE_UI_DRAWER_KNOWN_TYPES + BASE_UI_POPOVER_KNOWN_TYPES + BASE_UI_METER_ROOT_NUMERIC_TYPES +
     BASE_UI_PROGRESS_ROOT_NUMERIC_TYPES + BASE_UI_OTP_FIELD_KNOWN_TYPES + BASE_UI_INDEXED_ACCESS_TYPES
 
@@ -1772,16 +1768,6 @@ external interface FloatingPortalProps : BaseUiDivProps {
      * wrong for two of the four.
      */
     var container: Any? /* HTMLElement | ShadowRoot | React.RefObject<HTMLElement | ShadowRoot | null> | null */
-}
-
-/**
- * The two arms of the 1.8 Toast manager update function. The manager's Data type is preserved;
- * the additional per-call T extends Data parameter is not represented. UpdateOptions' existing
- * Partial/Omit limitation is unchanged (see docs/plans/base-ui.md).
- */
-sealed external interface ToastManagerUpdate<Data> {
-    operator fun invoke(id: String, updates: ToastManagerUpdateOptions<Data>)
-    operator fun invoke(id: String, updates: (prevToast: ToastObject<Data>) -> ToastManagerUpdateOptions<Data>)
 }
 """.trimIndent()
 
@@ -1874,6 +1860,9 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val accordionTypes = baseUiAccordionDeclarations(modules, typesDir)
     val accordionPartNames = modules.singleOrNull { it.id == "accordion" }?.parts
         ?.associate { it.file to it.declaredName }.orEmpty()
+    val toastTypes = baseUiToastDeclarations(modules, typesDir)
+    val toastPartNames = requireNotNull(modules.singleOrNull { it.id == "toast" }) { "Missing Base UI Toast module" }
+        .parts.associate { it.file to it.declaredName }
     val filterContract = typesDir.resolve("internals/filter.d.ts").normalize()
     val popupHandleFiles = modules.filter { it.id in BASE_UI_POPUPS }
         .mapTo(mutableSetOf()) { module -> module.parts.single { it.alias == "Handle" }.file }
@@ -1914,6 +1903,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         // The following declarations have dedicated, validated contracts.
         .filterNot {
             it in popupHandleFiles || it in comboboxManualFiles || it in autocompleteManualFiles ||
+                    toastPartNames[it] in BASE_UI_TOAST_NAMESPACE_EXPORTS ||
                     it == filterContract || it == form || it == useRender || it == mergeProps
         }
         // A part file can be referenced more than once: `store/MenuHandle.d.ts` backs both `Handle` and
@@ -1963,7 +1953,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val menuRootDeclaration = typesDir.resolve("menu/root/MenuRoot.d.ts").readText()
     val plainPartStates = modules.flatMap { module ->
         when (module.id) {
-            "scroll-area", "dialog", "alert-dialog", "drawer", "popover", "tooltip", "preview-card", "navigation-menu" ->
+            "scroll-area", "dialog", "alert-dialog", "drawer", "popover", "tooltip", "preview-card", "navigation-menu", "toast" ->
                 module.parts
             // These are ContextMenu's own state declarations. Its positioner state inherits the
             // non-plain MenuPositionerState and must not be annotated as a plain JS object.
@@ -1988,6 +1978,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             scrollAreaRoot -> BASE_UI_SCROLL_AREA_KNOWN_TYPES + ("number" to "Double")
             in scrollAreaFiles -> BASE_UI_SCROLL_AREA_KNOWN_TYPES
             in accordionPartNames -> BASE_UI_ACCORDION_KNOWN_TYPES
+            in toastPartNames -> baseUiToastKnownTypes(toastPartNames.getValue(file))
             in menuPayloadFiles -> BASE_UI_MENU_KNOWN_TYPES
             in tooltipPayloadFiles -> BASE_UI_TOOLTIP_KNOWN_TYPES
             in previewCardPayloadFiles -> BASE_UI_PREVIEW_CARD_KNOWN_TYPES
@@ -2027,6 +2018,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     )
                     popoverTrigger -> adaptBaseUiPopoverTrigger(it)
                     in accordionPartNames -> adaptBaseUiAccordionPart(it, accordionPartNames.getValue(file))
+                    in toastPartNames -> adaptBaseUiToastPart(it, toastPartNames.getValue(file), typesDir)
                     selectRoot -> adaptBaseUiSelectRoot(it, reasonParts)
                     in comboboxFiles -> adaptBaseUiComboboxPart(it)
                     in autocompleteFiles -> adaptBaseUiAutocompletePart(it)
@@ -2074,7 +2066,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         "TransitionStatus" to BASE_UI_TRANSITION_STATUS,
         "BaseUIMouseEvent" to BASE_UI_MOUSE_EVENT,
         "Stubs" to BASE_UI_STUBS,
-    ) + popupTypes.filterNot { it.first == "AlertDialog.types" } + filterTypes + accordionTypes + listOfNotNull(
+    ) + popupTypes.filterNot { it.first == "AlertDialog.types" } + filterTypes + accordionTypes + toastTypes + listOfNotNull(
         form?.let {
             "Form.types" to baseUiFormDeclarations(
                 it.readText(),
@@ -2708,6 +2700,8 @@ private val KDOC_LINK = Regex("""\[([A-Za-z_][A-Za-z0-9_]*)""")
 // Negative lookahead `(?![A-Za-z0-9_])` ensures `react.dom.events.MouseEvent` doesn't accidentally
 // match inside `react.dom.events.MouseEventHandler`.
 private val IMPORTED_FQNS = listOf(
+    "js.errors.JsErrorLike",
+
     // mui.base
     "mui.base.BadgeOwnProps",
     "mui.base.ButtonOwnProps",

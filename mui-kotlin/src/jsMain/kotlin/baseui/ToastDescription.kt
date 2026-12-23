@@ -7,12 +7,15 @@
 
 package baseui
 
+import kotlinx.js.JsPlainObject
+
 external interface ToastDescriptionProps :
     BaseUiPProps
 
+@JsPlainObject
 external interface ToastDescriptionState {
     /**
      * The type of the toast.
      */
-    var type: String?
+    val type: String?
 }

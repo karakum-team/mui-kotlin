@@ -7,6 +7,8 @@
 
 package baseui
 
+import kotlinx.js.JsPlainObject
+
 external interface ToastPortalProps :
     BaseUiDivProps {
     /**
@@ -15,4 +17,5 @@ external interface ToastPortalProps :
     var container: Any? /* HTMLElement | ShadowRoot | React.RefObject<HTMLElement | ShadowRoot | null> */
 }
 
+@JsPlainObject
 external interface ToastPortalState
