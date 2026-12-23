@@ -3,6 +3,7 @@ package playground.samples.baseui
 import baseui.*
 import emotion.react.Global
 import emotion.react.styles
+import js.objects.unsafeJso
 import playground.shell.*
 import playground.shell.Ref
 import react.*
@@ -10,6 +11,7 @@ import react.dom.html.ReactHTML.button
 import react.dom.html.ReactHTML.div
 import react.dom.html.ReactHTML.p
 import web.cssom.*
+import web.cssom.Auto.Companion.auto
 import web.cssom.LineStyle.Companion.solid
 import web.dom.ElementId
 import web.html.ButtonType
@@ -22,6 +24,40 @@ private val shortcutHints = listOf(
     ShortcutHint("tooltip-trigger-copy", "Copy", "Ctrl+C"),
 )
 
+private fun UseAnchorPositioningSharedParameters.tooltipSpacing() {
+    align = Align.center
+    sideOffset = 8
+    collisionPadding = 12
+}
+
+private fun TooltipPositionerProps.showPlacement() {
+    tooltipSpacing()
+    val requested = side?.toString() ?: "default(top)"
+    className { state -> ClassName("tooltip-positioner--${state.side}--${state.align}") }
+    style { state ->
+        unsafeJso<CSSProperties> { opacity = number(if (state.anchorHidden) 0.0 else 1.0) }
+    }
+    render { props, state ->
+        div.create {
+            +props
+            title = "requested=$requested, side=${state.side}, align=${state.align}, anchorHidden=${state.anchorHidden}"
+        }
+    }
+}
+
+private fun tooltipPositionerChecks(): List<Check> {
+    val props = unsafeJso<TooltipPositionerProps> { tooltipSpacing() }
+    val shared: UseAnchorPositioningSharedParameters = props
+    val omitted = jsTypeOf(props.side) == "undefined"
+    props.side = Side.bottom
+    val fromShared = shared.side
+    shared.side = Side.inlineEnd
+    return listOf(
+        Check("Shared spacing leaves the Tooltip side unset", omitted && props.align == Align.center && props.sideOffset == 8),
+        Check("Tooltip and shared props read each other's side changes", fromShared == Side.bottom && props.side == Side.inlineEnd),
+    )
+}
+
 val TooltipSample: Sample = Sample(
     id = "tooltip",
     library = Libraries.BaseUi,
@@ -31,13 +67,15 @@ val TooltipSample: Sample = Sample(
         "Tooltip.Root/Trigger/Portal/Positioner/Popup/Arrow/Provider/Viewport",
         "TooltipRootProps.actionsRef / onOpenChange / TooltipRootChangeEventReason / triggerId / disabled",
         "Tooltip.Handle / createHandle / open / close / isOpen, detached triggers and typed payload children",
-        "TooltipPositionerProps.side / align / sideOffset / collisionPadding and Omit<UseAnchorPositioningSharedParameters, 'side'>",
-        "TooltipPositionerState.side / align / anchorHidden and TooltipViewportState.transitioning",
+        "TooltipPositionerProps.side override and shared align / sideOffset / collisionPadding",
+        "TooltipPositionerState.side / align / anchorHidden through className, style and render",
+        "TooltipViewportState.transitioning",
     ),
     fileName = "TooltipSample.kt",
     refs = listOf(Ref("Base UI Tooltip", "https://base-ui.com/react/components/tooltip")),
     notes = "Hover or focus a trigger, then press Escape to dismiss the tooltip. " +
-            "The first popup can close through actionsRef. Save and Copy share a second tooltip with shortcut hints. " +
+            "Help requests bottom and can close through actionsRef. Save and Copy use the default top placement. " +
+            "Near the viewport edge, compare the requested and actual sides in the positioner's title. " +
             "Share has no payload. Open Save by ID and close it through the handle.",
     content = FC<Props> {
         val actions = useRef<TooltipRootActions>()
@@ -70,8 +108,17 @@ val TooltipSample: Sample = Sample(
                 ".tooltip-trigger-row" {
                     display = Display.flex
                     flexWrap = FlexWrap.wrap
-                    gap = 12.px
+                    gap = 8.px
                     marginTop = 16.px
+                }
+                // Leave room for either popup between the trigger rows.
+                ".tooltip-placement-note" {
+                    maxWidth = 320.px
+                    minHeight = 96.px
+                    marginLeft = auto
+                }
+                ".tooltip-hint-note" {
+                    minHeight = 42.px
                 }
                 ".tooltip-trigger" {
                     padding = 8.px
@@ -82,10 +129,22 @@ val TooltipSample: Sample = Sample(
                     cursor = Cursor.pointer
                 }
                 "#tooltip-positioner, #tooltip-hint-positioner" { zIndex = integer(1001) }
+                "#tooltip-positioner" {
+                    // The viewport can take the popup out of flow when its placement flips.
+                    width = `var`(CustomPropertyName<Length>(TooltipPositionerCssVariables.positionerWidth))
+                    height = `var`(CustomPropertyName<Length>(TooltipPositionerCssVariables.positionerHeight))
+                }
+                "#tooltip-popup" {
+                    width = 300.px
+                    maxWidth = `var`(CustomPropertyName<Length>(TooltipPositionerCssVariables.availableWidth))
+                }
+                "#tooltip-hint-popup" { maxWidth = 300.px }
                 "#tooltip-popup, #tooltip-hint-popup" {
                     boxSizing = BoxSizing.borderBox
-                    maxWidth = 300.px
                     padding = 12.px
+                    fontFamily = FontFamily.sansSerif
+                    fontSize = 14.px
+                    lineHeight = number(1.4)
                     border = Border(1.px, solid, Color("#344054"))
                     borderRadius = 8.px
                     color = NamedColor.white
@@ -135,6 +194,8 @@ val TooltipSample: Sample = Sample(
                 Check("Positioner metadata is exported", listOf(
                     TooltipPositionerDataAttributes.side,
                     TooltipPositionerCssVariables.availableWidth,
+                    TooltipPositionerCssVariables.positionerWidth,
+                    TooltipPositionerCssVariables.positionerHeight,
                     TooltipPositionerCssVariables.transformOrigin,
                 ).all { it.startsWith("data-") || it.startsWith("--") }),
                 Check("Popup, trigger, arrow and viewport metadata are exported", listOf(
@@ -143,24 +204,12 @@ val TooltipSample: Sample = Sample(
                     TooltipArrowDataAttributes.uncentered,
                     TooltipViewportDataAttributes.activationDirection,
                 ).all { it.startsWith("data-") }),
-            ) + handleChecks
-        }
-
-        StatusLine {
-            id = "tooltip-status"
-            fields = listOf(
-                "open" to isOpen.toString(),
-                "disabled" to isDisabled.toString(),
-                "reason" to lastReason,
-                "trigger" to (activeTriggerId ?: "none"),
-                "complete" to lastCompletion,
-            )
+            ) + handleChecks + tooltipPositionerChecks()
         }
 
         div {
             id = ElementId("tooltip-sample-shell")
             className = ClassName("tooltip-sample-shell")
-            p { +"Focus or hover either trigger. Both use one tooltip root; the viewport changes its content for the active trigger." }
             Tooltip.Provider {
                 delay = 350
                 closeDelay = 120
@@ -208,9 +257,7 @@ val TooltipSample: Sample = Sample(
                         Tooltip.Positioner {
                             id = ElementId("tooltip-positioner")
                             side = Side.bottom
-                            align = Align.center
-                            sideOffset = 8
-                            collisionPadding = 12
+                            showPlacement()
                             Tooltip.Popup {
                                 id = ElementId("tooltip-popup")
                                 className { state ->
@@ -246,45 +293,10 @@ val TooltipSample: Sample = Sample(
                     }
                 }
             }
-            button {
-                id = ElementId("tooltip-toggle-disabled")
-                type = ButtonType.button
-                onClick = { isDisabled = !isDisabled }
-                +(if (isDisabled) "Enable tooltip" else "Disable tooltip")
-            }
-
-            Tooltip.Root<TooltipRootProps<ShortcutHint>> {
-                handle = hintHandle
-                disabled = isDisabled
-                onOpenChange = { next, details ->
-                    hintReason = details.reason.toString()
-                    hintTrigger = if (next) details.trigger?.id?.toString() ?: "none" else "none"
-                }
-                children { args ->
-                    val shortcut = args.payload?.keys
-                    Fragment.create {
-                        StatusLine {
-                            id = "tooltip-hint-status"
-                            fields = listOf(
-                                "isOpen" to hintHandle.isOpen,
-                                "trigger" to hintTrigger,
-                                "payload" to (shortcut ?: "none"),
-                                "reason" to hintReason,
-                            )
-                        }
-                        Tooltip.Portal {
-                            Tooltip.Positioner {
-                                id = ElementId("tooltip-hint-positioner")
-                                side = Side.bottom
-                                sideOffset = 8
-                                Tooltip.Popup {
-                                    id = ElementId("tooltip-hint-popup")
-                                    +(shortcut ?: "No shortcut")
-                                }
-                            }
-                        }
-                    }
-                }
+            p {
+                className = ClassName("tooltip-placement-note")
+                +"Help and Keyboard shortcut share a popup below them. The shortcut hints open above by default. "
+                +"Scroll a trigger near the window edge and open it again to see the placement flip."
             }
 
             div {
@@ -309,6 +321,19 @@ val TooltipSample: Sample = Sample(
                     delay = 120
                     +"Share"
                 }
+            }
+            p {
+                className = ClassName("tooltip-hint-note")
+                +"Save and Copy have keyboard shortcuts. Share has no payload. Use the handle to open Save by ID or close the hint."
+            }
+            div {
+                className = ClassName("tooltip-trigger-row")
+                button {
+                    id = ElementId("tooltip-toggle-disabled")
+                    type = ButtonType.button
+                    onClick = { isDisabled = !isDisabled }
+                    +(if (isDisabled) "Enable tooltip" else "Disable tooltip")
+                }
                 button {
                     id = ElementId("tooltip-hint-open")
                     type = ButtonType.button
@@ -322,6 +347,51 @@ val TooltipSample: Sample = Sample(
                     type = ButtonType.button
                     onClick = { hintHandle.close() }
                     +"Close through handle"
+                }
+            }
+
+            StatusLine {
+                id = "tooltip-status"
+                fields = listOf(
+                    "open" to isOpen.toString(),
+                    "disabled" to isDisabled.toString(),
+                    "reason" to lastReason,
+                    "trigger" to (activeTriggerId ?: "none"),
+                    "complete" to lastCompletion,
+                )
+            }
+
+            Tooltip.Root<TooltipRootProps<ShortcutHint>> {
+                handle = hintHandle
+                disabled = isDisabled
+                onOpenChange = { next, details ->
+                    hintReason = details.reason.toString()
+                    hintTrigger = if (next) details.trigger?.id?.toString() ?: "none" else "none"
+                }
+                children { args ->
+                    val shortcut = args.payload?.keys
+                    Fragment.create {
+                        StatusLine {
+                            id = "tooltip-hint-status"
+                            fields = listOf(
+                                "isOpen" to hintHandle.isOpen,
+                                "trigger" to hintTrigger,
+                                "payload" to (shortcut ?: "none"),
+                                "reason" to hintReason,
+                            )
+                        }
+                        Tooltip.Portal {
+                            Tooltip.Positioner {
+                                id = ElementId("tooltip-hint-positioner")
+                                // Omit side so Tooltip applies its own default of top.
+                                showPlacement()
+                                Tooltip.Popup {
+                                    id = ElementId("tooltip-hint-popup")
+                                    +(shortcut ?: "No shortcut")
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -52,7 +52,7 @@ internal fun baseUiToastDeclarations(
         "Unsupported Toast hook or options contract in useToastManager.d.ts"
     }
     validateToastComponents(directory)
-    validateToastPositioning(typesDir.resolve("internals/useAnchorPositioning.d.ts"))
+    typesDir.resolve("internals/useAnchorPositioning.d.ts").requireBaseUiDeclarations(BASE_UI_SHARED_POSITIONING_PARAMETERS)
 
     return listOf(
         "ToastRootToastObject" to "typealias ToastRootToastObject<Data> = ToastObject<Data>",
@@ -106,37 +106,18 @@ private fun validateToastComponents(directory: File) {
     )
     directory.resolve("positioner/ToastPositioner.d.ts").requireBaseUiDeclarations(
         """import type { ToastObject } from "../useToastManager.js";""",
-        """import type { Side, Align, UseAnchorPositioningSharedParameters } from "../../internals/useAnchorPositioning.js";""",
+        BASE_UI_POSITIONER_IMPORT,
         """export declare const ToastPositioner: React.ForwardRefExoticComponent<Omit<ToastPositionerProps, "ref"> & React.RefAttributes<HTMLDivElement>>;""",
         "export interface ToastPositionerState { side: Side; align: Align; anchorHidden: boolean; }",
         """
         export interface ToastPositionerProps extends $POSITIONER_DOM, $POSITIONER_PARENT {
           $TOAST_ANCHOR
-          side?: Side | undefined;
+          $BASE_UI_POSITIONER_SIDE
           toast: ToastObject<any>;
         }
         """,
     )
 }
-
-private fun validateToastPositioning(file: File) = file.requireBaseUiDeclarations(
-    """
-    export interface UseAnchorPositioningSharedParameters {
-      anchor?: Element | null | VirtualElement | React.RefObject<Element | null> | (() => Element | VirtualElement | null) | undefined;
-      positionMethod?: 'absolute' | 'fixed' | undefined;
-      side?: Side | undefined;
-      sideOffset?: number | OffsetFunction | undefined;
-      align?: Align | undefined;
-      alignOffset?: number | OffsetFunction | undefined;
-      collisionBoundary?: Boundary | undefined;
-      collisionPadding?: Padding | undefined;
-      sticky?: boolean | undefined;
-      arrowPadding?: number | undefined;
-      disableAnchorTracking?: boolean | undefined;
-      collisionAvoidance?: CollisionAvoidance | undefined;
-    }
-    """,
-)
 
 internal fun baseUiToastKnownTypes(declaredName: String): Map<String, String> = when (declaredName) {
     "ToastRoot" -> mapOf("ToastRootToastObject<any>" to "ToastRootToastObject<*>")

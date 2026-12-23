@@ -12,12 +12,13 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 integration. Group 4 still has open type gaps, including utility types and
 indexed access in component props.
 
-1. **[Collapsible state](#collapsible-state-api-study)** (gap 19) awaits human review
-   and commit. [BUI-067](../history/base-ui.md#bui-067--collapsible-state-api-2026-12-23)
-   implements variant B for Root, Trigger and Panel.
-2. Suggested next study after acceptance — [Tooltip positioning](#tooltip-payload-api)
-   (gap 19). Compare the pinned `Omit` and redeclared `side` with shared positioning
-   props, then agree on a Kotlin API before implementation.
+1. **[Tooltip.Positioner](#tooltip-positioner-api-study)** (gaps 19 and 12)
+   awaits human review and commit. [BUI-069](../history/base-ui.md#bui-069--tooltip-positioner-api-2026-12-23)
+   implements variant B with an explicit `override var side: Side?`.
+2. Suggested next study after acceptance — `Menu.Positioner` (gaps 19 and 12).
+   Check both indexed redeclarations, `side` and `align`, against the shared
+   types and the defaults for root menus, submenus and menubars. Check the
+   impact on `ContextMenu.Positioner` before agreeing on a Kotlin API.
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -103,6 +104,8 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   preserves custom data and promise results and projects the add, update and positioning options.
 - **Committed in `b52450d5`** — [Field validity (BUI-065)](../history/base-ui.md#bui-065--field-validity-api-2026-12-23)
   separates the data and render state and types the validation flags in Field and Form.
+- **Committed in `d97ab3dd`** — [Collapsible (BUI-067)](../history/base-ui.md#bui-067--collapsible-state-api-2026-12-23)
+  projects the three read-only Root properties and preserves separate Trigger and Panel states.
 
 ### Module coverage
 
@@ -706,9 +709,11 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
      (`render = span.create { … }`) is merged by Base UI itself; confirmed in the browser, where a
      `GroupLabel` rendered that way still came out with the `id` and `role` its group's
      `aria-labelledby` points at.
-12. **`VIRTUAL_MEMBER_HIDDEN` and `VAR_TYPE_MISMATCH_ON_OVERRIDE` are suppressed package-wide.**
-   Justified — Base UI re-declares inherited props, and `WithBaseUIEvent<T>` re-types every inherited
-   DOM handler — but a real `override` would be better than a blanket suppress.
+12. **Base UI still suppresses `VIRTUAL_MEMBER_HIDDEN` and
+   `VAR_TYPE_MISMATCH_ON_OVERRIDE` by default.** Base UI redeclares inherited
+   props and `WithBaseUIEvent<T>` changes the inherited DOM handler types.
+   [Tooltip.Positioner](#tooltip-positioner-api-study) now compiles without
+   either suppression. Other declarations still need individual checks.
 13. **Separator filename collision superseded in the pinned typings.** An earlier Combobox
     re-export via `../separator/index.js` could emit `separator.kt` alongside Menu's
     `Separator.kt`. In 1.9.0 the Combobox and Autocomplete part indexes re-export their own
@@ -770,8 +775,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    [Toast add, update and positioning options](#toast-data-and-promise-api-study),
    including the nested `Partial<Omit<ToastObject<Data>, …>>` on update.
    [Collapsible](#collapsible-state-api-study) projects the three selected hook
-   properties on Root. [Tooltip positioning](#tooltip-payload-api) still inherits
-   the shared `side` and declares it again.
+   properties on Root. [Tooltip positioning](#tooltip-positioner-api-study)
+   retains the shared `side` type and overrides its documentation.
+   Menu has a separate two-key `Omit` for `side` and `align`.
 
 20. **Closed for Toast data, promise results and sample coverage.**
    [BUI-031](../history/base-ui.md#bui-031--anchored-toast-2026-12-16) covers the 11 parts,
@@ -821,8 +827,9 @@ Form with the related Field properties, useRender, mergeProps and payload typing
 Preview Card, Popover, Dialog, AlertDialog and Drawer. It also covers `Menu.useFilter`,
 the filter generator shared with Autocomplete and Combobox, the Accordion value API
 with the Item and Panel projections, Toast variant B with the option projections,
-Field validity variant B with the expanded Field and Form samples, and Collapsible
-variant B with the three read-only states and expanded sample.
+Field validity variant B with the expanded Field and Form samples, Collapsible
+variant B with the three read-only states and expanded sample, and Tooltip.Positioner
+variant B with the `side` override and expanded positioning example.
 Agree on the remaining API designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
@@ -963,7 +970,8 @@ portals, and event flows have to work together. A successful compilation is only
 - [x] `tooltip` and `preview-card` — expose all eight parts each, root actions and exact change-reason unions.
   Samples verify hover, imperative close and viewport positioning. Preview Card also checks collision-driven
   flipping. Both preserve `Payload` on root and trigger props. BUI-048 and BUI-051 add handles and
-  render-function children to both modules. Tooltip positioning still has gap 19.
+  render-function children to both modules. [BUI-069](#tooltip-positioner-api-study)
+  fixes Tooltip's positioning override.
   [BUI-030](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12).
 - [x] `context-menu` and `navigation-menu` — expose all 19 and 13 parts, respectively. ContextMenu's
   `Menu.Root.Props` cross-module alias resolves, upstream `Omit` exclusions are applied, the deprecated
@@ -1016,7 +1024,8 @@ The following changes also affect integrated modules.
   Accordion projections. [BUI-063](#toast-data-and-promise-api-study) covers Toast.
   [BUI-065](#field-validity-api-study) covers Field validity and
   [BUI-067](#collapsible-state-api-study) covers Collapsible state.
-  Tooltip positioning and the shared converter remain open.
+  [BUI-069](#tooltip-positioner-api-study) covers Tooltip positioning.
+  Menu positioning and the shared converter remain open.
 - [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent
   conversion of callback parameters/return types (gap 14). This includes indexed accesses whose
   parent member type also requires generic, union or utility-type resolution.
@@ -1031,6 +1040,62 @@ The following changes also affect integrated modules.
 - [ ] Replace blanket override suppressions with correct declarations (gap 12), and investigate
   the Kotlin callback-name warning (gap 15). The latter is low-impact polish, not a rendering
   blocker; record a decision if the upstream heuristic cannot be addressed cleanly.
+
+#### Tooltip Positioner API study
+
+[BUI-069](../history/base-ui.md#bui-069--tooltip-positioner-api-2026-12-23)
+implements **variant B** from [BUI-068](../history/base-ui.md#bui-068--tooltip-positioner-api-study-2026-12-23).
+Both parents and the local documentation for Tooltip's default are preserved.
+
+```kotlin
+external interface TooltipPositionerProps :
+    BaseUiDivProps,
+    UseAnchorPositioningSharedParameters {
+    /** @default 'top' */
+    override var side: Side?
+}
+```
+
+The optional prop requests a placement. Leave it unset for the Tooltip
+default. The shared hook defaults to `bottom`. Collision handling can change
+the actual placement, which remains `val side: Side` on the existing
+`@JsPlainObject TooltipPositionerState`. The six-value `Side` union,
+`Tooltip.Positioner: FC<TooltipPositionerProps>` and all three state helpers
+are unchanged.
+
+```kotlin
+private fun UseAnchorPositioningSharedParameters.spacing() {
+    align = Align.center
+    sideOffset = 8
+    collisionPadding = 12
+}
+
+val Example = FC<Props> {
+    Tooltip.Root {
+        Tooltip.Trigger { +"Help" }
+        Tooltip.Portal {
+            Tooltip.Positioner {
+                spacing()
+                side = Side.bottom
+                className { state -> ClassName("at-${state.side}") }
+                Tooltip.Popup { +"Details" }
+            }
+        }
+    }
+}
+```
+
+The generator checks the pinned import, `Omit` key and both optional `Side`
+properties. Only the mutable props member gets `override`.
+[TooltipPositioner.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/TooltipPositioner.kt)
+compiles without the two default file suppressions. The shared parent
+converter and the other generated positioners are unchanged.
+
+[TooltipSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/TooltipSample.kt)
+requests `Side.bottom` on the controlled tooltip and omits `side` for the
+detached triggers. Compare the resolved state on Positioner with
+`data-side`, `data-align` and the measured offset both with room and near
+a viewport edge.
 
 #### Collapsible state API study
 
@@ -1506,7 +1571,7 @@ validates its own root and trigger signatures. Only `Handle` and `createHandle`
 join the eight component values on `@base-ui/react/tooltip`.
 [TooltipSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/TooltipSample.kt)
 keeps the controlled Provider example and adds three detached triggers.
-Positioning `Omit` fidelity remains gap 19.
+[BUI-069](#tooltip-positioner-api-study) covers positioning inheritance.
 
 #### Preview Card payload API
 

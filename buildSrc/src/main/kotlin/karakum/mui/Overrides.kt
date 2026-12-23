@@ -286,6 +286,11 @@ private fun fixComponentOverrides(
             .override("centered")
             .replaceFirst("centered: Boolean", "centered: Boolean?")
 
+        // Only the requested side inherits a member. The resolved side is a separate val on the state.
+        "TooltipPositioner",
+            -> content
+            .override("side", modifier = "var", last = false, all = false)
+
         // The material theme (`createThemeNoVars.d.ts`, see `adapters/CreateThemeNoVars.kt`) re-declares these
         // `mui.system.Theme` / `ThemeOptions` members without the generator noticing the parent has them.
         "createThemeNoVars",

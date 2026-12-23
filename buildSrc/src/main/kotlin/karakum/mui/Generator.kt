@@ -1940,15 +1940,15 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         ?.parts?.singleOrNull { it.declaredName == "NavigationMenuRoot" }?.file
     val contextMenuRoot = modules.singleOrNull { it.id == "context-menu" }
         ?.parts?.singleOrNull { it.declaredName == "ContextMenuRoot" }?.file
-    val tooltipRoot = modules.singleOrNull { it.id == "tooltip" }
-        ?.parts?.singleOrNull { it.declaredName == "TooltipRoot" }?.file
+    val tooltip = modules.singleOrNull { it.id == "tooltip" }
+    if (tooltip != null) validateBaseUiTooltipPositioner(typesDir)
+    val tooltipRoot = tooltip?.parts?.singleOrNull { it.declaredName == "TooltipRoot" }?.file
     val previewCardRoot = modules.singleOrNull { it.id == "preview-card" }
         ?.parts?.singleOrNull { it.declaredName == "PreviewCardRoot" }?.file
     val selectParts = modules.singleOrNull { it.id == "select" }?.parts.orEmpty()
     val selectFiles = selectParts.mapTo(mutableSetOf()) { it.file }
     val selectRoot = selectParts.singleOrNull { it.declaredName == "SelectRoot" }?.file
-    val tooltipPayloadFiles = modules.singleOrNull { it.id == "tooltip" }
-        ?.parts?.filter { it.declaredName in setOf("TooltipRoot", "TooltipTrigger") }
+    val tooltipPayloadFiles = tooltip?.parts?.filter { it.declaredName in setOf("TooltipRoot", "TooltipTrigger") }
         ?.mapTo(mutableSetOf()) { it.file }.orEmpty()
     val previewCardPayloadFiles = modules.singleOrNull { it.id == "preview-card" }
         ?.parts?.filter { it.declaredName in setOf("PreviewCardRoot", "PreviewCardTrigger") }
@@ -2449,14 +2449,14 @@ private fun RuntimeBindings.generate(
         // Base UI parts routinely re-declare an inherited prop to give it a narrower type or their own
         // documentation (`MenuSubmenuRootProps` re-states `onOpenChange` and `closeParentOnEsc` from
         // `MenuRootProps`). Emitting a real `override` needs the parent's member types, which the
-        // Override machinery only resolves for MUI shapes — suppressed package-wide for now, see
-        // docs/plans/base-ui.md.
+        // Override machinery usually only resolves for MUI shapes. TooltipPositioner validates the
+        // shared side declaration and emits a checked override, so keep diagnostics enabled there.
         //
         // VAR_TYPE_MISMATCH_ON_OVERRIDE for the same reason plus one of Base UI's own: every DOM event
         // handler inherited through `BaseUIComponentProps` is re-typed by the `WithBaseUIEvent<T>` mapped
         // type, which adds `preventBaseUIHandler` to the event. A part that re-declares such a handler
         // (`MenuItemProps.onClick`) therefore legitimately widens the plain DOM signature.
-        if (pkg == Package.baseUi) {
+        if (pkg == Package.baseUi && componentName != "TooltipPositioner") {
             suppressKeys += "VIRTUAL_MEMBER_HIDDEN"
             suppressKeys += "VAR_TYPE_MISMATCH_ON_OVERRIDE"
         }

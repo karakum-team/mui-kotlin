@@ -32,6 +32,41 @@ internal fun validateBaseUiTooltipPayload(root: File, trigger: File) {
     )
 }
 
+/** The writable side can override the shared member only while both types and optionality match. */
+internal fun validateBaseUiTooltipPositioner(typesDir: File) {
+    val tooltip = typesDir.resolve("tooltip")
+    tooltip.resolve("index.d.ts").requireBaseUiDeclarations(
+        """export * as Tooltip from "./index.parts.js";""",
+        """export type * from "./positioner/TooltipPositioner.js";""",
+    )
+    tooltip.resolve("index.parts.d.ts").requireBaseUiDeclarations(
+        """export { TooltipPositioner as Positioner } from "./positioner/TooltipPositioner.js";""",
+    )
+    tooltip.resolve("positioner/TooltipPositioner.d.ts").requireBaseUiDeclarations(
+        BASE_UI_POSITIONER_IMPORT,
+        """import type { BaseUIComponentProps } from "../../internals/types.js";""",
+        """export declare const TooltipPositioner: React.ForwardRefExoticComponent<Omit<TooltipPositionerProps, "ref"> & React.RefAttributes<HTMLDivElement>>;""",
+        """
+        export interface TooltipPositionerProps extends BaseUIComponentProps<'div', TooltipPositionerState>, Omit<UseAnchorPositioningSharedParameters, 'side'> {
+          $BASE_UI_POSITIONER_SIDE
+        }
+        """,
+        """
+        export interface TooltipPositionerState {
+          open: boolean;
+          side: Side;
+          align: Align;
+          anchorHidden: boolean;
+          instant: string | undefined;
+        }
+        """,
+    )
+    typesDir.resolve("internals/useAnchorPositioning.d.ts").requireBaseUiDeclarations(
+        "export type Side = 'top' | 'bottom' | 'left' | 'right' | 'inline-end' | 'inline-start';",
+        BASE_UI_SHARED_POSITIONING_PARAMETERS,
+    )
+}
+
 internal val BASE_UI_TOOLTIP_KNOWN_TYPES = baseUiPopupKnownTypes("Tooltip") + mapOf(
     "React.RefObject<TooltipRootActions | null>" to "react.RefObject<TooltipRootActions>",
     "'none' | 'x' | 'y' | 'both'" to "TooltipTrackCursorAxis",

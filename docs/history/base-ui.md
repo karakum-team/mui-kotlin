@@ -3624,5 +3624,172 @@ transition attributes for each rendered part. Both routes had zero failing
 checks and zero console errors. The aggregate retained the existing Slider
 warning and two form field issues.
 
-Independent read-only review reported no findings. Human review and commit
-are pending.
+Independent read-only review reported no findings. Committed in `d97ab3dd`.
+
+## BUI-068 — Tooltip Positioner API study (2026-12-23)
+
+Studied `d97ab3dd` with `@base-ui/react@1.9.0`. The
+[proposal and example](../plans/base-ui.md#tooltip-positioner-api-study)
+led to approval of variant B in [BUI-069](#bui-069--tooltip-positioner-api-2026-12-23).
+All prototypes were separate from the working tree.
+
+**Contract.** `tooltip/positioner/TooltipPositioner.d.ts` combines
+`BaseUIComponentProps<'div', TooltipPositionerState>` with
+`Omit<UseAnchorPositioningSharedParameters, 'side'>` and adds
+`side?: Side | undefined`. The [shared property](../../mui-kotlin/src/jsMain/kotlin/baseui/useAnchorPositioning.kt)
+has exactly the same type and optionality. Both refer to the same six-value
+[Side union](../../mui-kotlin/src/jsMain/kotlin/baseui/useAnchorPositioning.ext.kt).
+The shared hook defaults to `bottom`. Tooltip's own documentation and
+`TooltipPositioner.js` specify `top`. Omit the prop to use that default.
+JavaScript destructuring applies it to an absent or undefined value.
+The component reads the resolved side from the positioning result.
+
+[ParentType.kt](../../buildSrc/src/main/kotlin/karakum/mui/ParentType.kt)
+unwraps the second parent. The baseline
+[props](../../mui-kotlin/src/jsMain/kotlin/baseui/TooltipPositioner.kt)
+hid the shared mutable member under the Base UI file suppressions.
+The runtime object still has a single `side` key.
+
+**Alternatives.**
+
+- A. Inherit the property as-is. Shared helpers work, but the inherited
+  KDoc advertises `bottom` on Tooltip. A note on the interface would not
+  fix the property's completion text.
+- B (recommended). Keep the Tooltip KDoc and add `override var side: Side?`.
+  Both parents, all 12 positioning properties and the existing DSL remain
+  available. Identical mutable property types make the substitution safe.
+  The five read-only state properties remain independent, including
+  `val side: Side`.
+- C. Project the other 11 shared properties alongside Tooltip's own
+  `side`. This preserves the keys and documentation but loses Kotlin
+  assignability to the shared interface. A new base without `side` would
+  have the same compatibility cost. [Toast](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiToast.kt)
+  needs a projection because it changes the writable `anchor` type.
+
+**kotlin-wrappers.** At revision `0e6b6010`,
+[VideoHTMLAttributes](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react-dom/src/jsMain/generated/react/dom/html/VideoHTMLAttributes.kt#L8-L10)
+overrides [MediaHTMLAttributes.playsInline](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react-dom/src/jsMain/generated/react/dom/html/MediaHTMLAttributes.kt)
+with the same nullable Boolean type. The hand-written
+[SelectProps](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react-select/src/jsMain/kotlin/react/select/SelectProps.kt#L17-L34)
+retains its own documentation on an override of
+[PropsWithClassName.className](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react/src/jsMain/kotlin/react/PropsWithClassName.kt).
+
+**Generator scope.** Check the Tooltip export, import, parent selection
+and reintroduced member against the shared declaration. Limit the override
+to the props member. The convenience function in
+[Overrides.kt](../../buildSrc/src/main/kotlin/karakum/mui/Overrides.kt)
+searches for both `var` and `val`. Applying it to the whole file would
+give the standalone state an invalid override. Omit the two file-level
+suppressions for this file and test that the other positioners and
+[state helpers](../../mui-kotlin/src/jsMain/kotlin/baseui/TooltipPositioner.ext.kt)
+are unchanged. Menu has its own two indexed redeclarations. The broader
+conversion and suppression work remains in gaps 19 and 12.
+
+**Prototype.** Kotlin/JS 2.4.21 with wrappers 2026.11.4 compiled all three
+shapes without suppressions. A separate consumer compiled the plan example,
+the shared positioning helper, the three state callbacks and state factory
+and copy across a KLIB boundary. All 12 negative cases failed as expected,
+including the current hidden member, a non-null mutable override, a state
+override with no parent, incompatible sides, state mutation, an incompatible
+callback and the projection's loss of assignability.
+
+**Chrome DevTools MCP prototype.** With room, the omitted side placed the
+tooltip above its trigger. `Side.bottom` placed it below. Moving the
+trigger to 18 px from the corresponding edge and reopening by keyboard
+flipped each placement. `Side.inlineEnd` reported `inline-end` on the
+right in LTR. Writing `Side.right` through the shared parent reported
+`right`. In all six cases the gap was 8 px, the alignment was centered
+and the state-derived class and title matched the DOM placement.
+
+**Unchanged baseline.** In an isolated checkout the first parallel run
+started 12 installed-package tests before npm declarations were available.
+After installation, a sequential clean build passed both compilations,
+the production build, development sync, 215 generator tests, 21 verifier
+tests and 11,220 runtime bindings. The Gradle browser tasks had no test
+sources. All 1,389 generated files matched the working tree byte for byte.
+The binding requests matched after normalizing the checkout root and
+the resolutions matched byte for byte.
+
+Chrome DevTools MCP confirmed a single mount and 6/6 checks on
+`#/baseui/tooltip`. On `#/all` all 69 samples mounted once and both the
+console and `#all-summary` reported 417/417 before and after interaction.
+On both routes Help and Save opened below their triggers on hover with
+an offset within 0.2 px of 8 px. Escape closed each tooltip. No console
+errors occurred. The aggregate retained the Slider warning and two form
+field issues.
+
+Both baseline examples set `Side.bottom`. The
+[sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/TooltipSample.kt)
+listed Positioner state coverage but read `side` on Arrow. The study
+left the generator and sample unchanged.
+
+## BUI-069 — Tooltip Positioner API (2026-12-23)
+
+Implemented [variant B](../plans/base-ui.md#tooltip-positioner-api-study)
+on `d97ab3dd` with `@base-ui/react@1.9.0`.
+[BaseUiTooltip.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiTooltip.kt)
+checks both entry points, imports, the component, the `Omit` parent, the
+reintroduced property, the state shape and the six `Side` values. Tooltip
+and Toast now share the [positioning contract](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiPositioner.kt)
+for the import, optional `side` and all 12 shared properties.
+
+[Overrides.kt](../../buildSrc/src/main/kotlin/karakum/mui/Overrides.kt)
+targets only the mutable member. [Generator.kt](../../buildSrc/src/main/kotlin/karakum/mui/Generator.kt)
+skips `VIRTUAL_MEMBER_HIDDEN` and `VAR_TYPE_MISMATCH_ON_OVERRIDE` for
+the Base UI Tooltip positioner. The generated props keep both parents,
+the `top` default in KDoc and `override var side: Side?`. The resolved
+`val side: Side` on the plain state and the helper signatures are unchanged.
+
+The [sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/TooltipSample.kt)
+uses a shared receiver for alignment, offset and collision padding. Two
+checks exercise omission and writes through both interface types. Help
+requests `bottom`. The detached triggers leave the prop unset. Both
+positioners read the resolved state through `className`, `style` and `render`.
+
+**Build and consumer verification.** Two initial test failures counted
+state names in KDoc as callback declarations. The corrected checks match
+the three signatures individually. All 219 generator tests passed,
+including [four Tooltip positioner tests](../../buildSrc/src/test/kotlin/karakum/mui/BaseUiTooltipPositionerTest.kt)
+covering 13 upstream contract changes. Both Kotlin/JS compilations,
+development sync, a clean production build and all 21 verifier tests
+passed. The two Gradle browser tasks had no test sources. Requests and
+resolutions for all 11,220 runtime bindings matched the baseline byte for
+byte. Only `TooltipPositioner.kt` changed in the generated tree. A byte
+comparison confirmed exactly the new modifier and removal of the file
+annotation. Clean generation reproduced all 1,389 candidate files. The
+compact sorted JSON map of relative paths to SHA-256 hashes had SHA-256
+`a74b440c6c22a24075e23af1f389a77966e240f369af398a75c71b5d8cc81d19`.
+
+A separate Kotlin/JS 2.4.21 consumer with wrappers 2026.11.4 compiled
+the plan example, both parent assignments, all 12 positioning properties,
+all six sides, state factory and copy, and the three helpers against
+both the baseline and clean KLIB. The compiler rejected the same 16
+invalid examples on both builds, including writes to the state, unsafe
+nullable reads, wrong side values and mismatched callback types.
+
+**Playground layout.** Chrome DevTools MCP found two problems during
+verification. With Help open, hit testing at the center of Save reached
+the first popup. Near the bottom edge, the controlled tooltip flipped
+above its trigger but the viewport took the popup out of flow. The
+positioner measured 0 × 0 and the popup narrowed to about 101 px.
+The sample now separates the trigger rows and puts the actions and
+status lines below them. As in the Popover sample, the controlled
+positioner uses the measured width and height from Base UI. Its popup
+is 300 px wide, capped by the available width.
+
+**Chrome DevTools MCP, final build.** On `#/all` at 1800 × 920, focus
+opened Help below and Save above their triggers with room. Moving the
+triggers within 20 px of the bottom and top edges respectively reversed
+both placements. In all four cases the class and title agreed with
+`data-side` and `data-align`, opacity was 1 and `anchorHidden` was false.
+Both popups were centered, inside the viewport and clear of the controls
+and status lines. The gaps were within 0.3 px of 8 px. The positioner
+and popup rectangles matched, including the 300 × 101 px Help popup
+after the flip (rounded).
+
+Opening Save by ID and closing through the handle reported
+`imperative-action`. Disabling blocked the open button. Copy showed
+`Ctrl+C`, Share cleared the payload and Keyboard shortcut closed through
+`actionsRef`. All 69 samples mounted once. The console and `#all-summary`
+agreed on 419/419 before and after these interactions. The existing
+Slider warning and two form field issues remained on the aggregate route.

@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import kotlinx.js.JsPlainObject
@@ -17,7 +12,7 @@ external interface TooltipPositionerProps :
      * May automatically change to avoid collisions.
      * @default 'top'
      */
-    var side: Side?
+    override var side: Side?
 }
 
 @JsPlainObject
