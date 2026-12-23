@@ -12,13 +12,12 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 integration. Group 4 still has open type gaps, including utility types and
 indexed access in component props.
 
-1. **[Field validity](#field-validity-api-study)** uses variant B. Check the
-   working tree and commit history for human acceptance of
-   [BUI-065](../history/base-ui.md#bui-065--field-validity-api-2026-12-23).
-2. **Suggested next study — Collapsible** (gap 19). Compare the three members
-   selected by `CollapsibleRootState` with the generated inheritance from
-   `UseCollapsibleRootReturnValue`. Check the Panel redeclaration and agree
-   on the API before implementation. Continue using Chrome DevTools MCP.
+1. **[Collapsible state](#collapsible-state-api-study)** (gap 19) awaits human review
+   and commit. [BUI-067](../history/base-ui.md#bui-067--collapsible-state-api-2026-12-23)
+   implements variant B for Root, Trigger and Panel.
+2. Suggested next study after acceptance — [Tooltip positioning](#tooltip-payload-api)
+   (gap 19). Compare the pinned `Omit` and redeclared `side` with shared positioning
+   props, then agree on a Kotlin API before implementation.
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -102,6 +101,8 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   preserves value arrays, corrects Item and Panel inheritance and types all five states.
 - **Committed in `b1a26ef3`** — [Toast (BUI-063)](../history/base-ui.md#bui-063--toast-data-and-promise-api-2026-12-23)
   preserves custom data and promise results and projects the add, update and positioning options.
+- **Committed in `b52450d5`** — [Field validity (BUI-065)](../history/base-ui.md#bui-065--field-validity-api-2026-12-23)
+  separates the data and render state and types the validation flags in Field and Form.
 
 ### Module coverage
 
@@ -609,7 +610,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    `TransitionStatus?`. Upstream folds `undefined` into the alias
    (`'starting' | 'ending' | 'idle' | undefined`) rather than marking the members optional, and all six
    members that use it are declared non-optional — so a set would have traded a widening for a lie. The
-   browser confirms it: `transitionStatus` reads `null` whenever nothing is transitioning.
+   browser confirmed a null status on Field. [Collapsible](#collapsible-state-api-study)
+   also uses `idle` for a settled panel. Use `open` to tell whether it is expanded.
 
    Both uses were driven in a browser through `FieldSample`. Interpolating it still yields the bare
    JavaScript string, the way every seskar union does (`status=starting`, `status=ending`). *Comparing*
@@ -767,6 +769,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    [Accordion Item and Panel](#accordion-value-api-study) and
    [Toast add, update and positioning options](#toast-data-and-promise-api-study),
    including the nested `Partial<Omit<ToastObject<Data>, …>>` on update.
+   [Collapsible](#collapsible-state-api-study) projects the three selected hook
+   properties on Root. [Tooltip positioning](#tooltip-payload-api) still inherits
+   the shared `side` and declares it again.
 
 20. **Closed for Toast data, promise results and sample coverage.**
    [BUI-031](../history/base-ui.md#bui-031--anchored-toast-2026-12-16) covers the 11 parts,
@@ -815,8 +820,9 @@ Groups 1–3 are complete. The approved Group 4 scope covers Select, Combobox, A
 Form with the related Field properties, useRender, mergeProps and payload typing for Menu, Tooltip,
 Preview Card, Popover, Dialog, AlertDialog and Drawer. It also covers `Menu.useFilter`,
 the filter generator shared with Autocomplete and Combobox, the Accordion value API
-with the Item and Panel projections, Toast variant B with the option projections
-and Field validity variant B with the expanded Field and Form samples.
+with the Item and Panel projections, Toast variant B with the option projections,
+Field validity variant B with the expanded Field and Form samples, and Collapsible
+variant B with the three read-only states and expanded sample.
 Agree on the remaining API designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
@@ -1008,7 +1014,9 @@ The following changes also affect integrated modules.
 - [ ] **Model utility types faithfully** (gap 19). Cover `Omit`, `Pick`, `Partial`, their nesting,
   and omitted or redeclared members. [BUI-061](#accordion-value-api-study) covers the two
   Accordion projections. [BUI-063](#toast-data-and-promise-api-study) covers Toast.
-  [BUI-065](#field-validity-api-study) covers Field validity. Collapsible and the shared converter remain open.
+  [BUI-065](#field-validity-api-study) covers Field validity and
+  [BUI-067](#collapsible-state-api-study) covers Collapsible state.
+  Tooltip positioning and the shared converter remain open.
 - [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent
   conversion of callback parameters/return types (gap 14). This includes indexed accesses whose
   parent member type also requires generic, union or utility-type resolution.
@@ -1023,6 +1031,72 @@ The following changes also affect integrated modules.
 - [ ] Replace blanket override suppressions with correct declarations (gap 12), and investigate
   the Kotlin callback-name warning (gap 15). The latter is low-impact polish, not a rendering
   blocker; record a decision if the upstream heuristic cannot be addressed cleanly.
+
+#### Collapsible state API study
+
+[BUI-067](../history/base-ui.md#bui-067--collapsible-state-api-2026-12-23)
+implements **variant B** from [BUI-066](../history/base-ui.md#bui-066--collapsible-state-api-study-2026-12-23).
+The three parts retain their names and their `className`, `style` and `render`
+signatures. Root exposes only the members selected by the upstream `Pick`.
+
+```kotlin
+@JsPlainObject
+external interface CollapsibleRootState {
+    val open: Boolean
+    val disabled: Boolean
+    val transitionStatus: TransitionStatus?
+}
+
+@JsPlainObject
+external interface CollapsibleTriggerState : CollapsibleRootState
+
+@JsPlainObject
+external interface CollapsiblePanelState : CollapsibleRootState
+```
+
+Panel redeclares `transitionStatus` with the same type in 1.9.0. Kotlin
+inherits it once. Read each part's own state because Panel can already
+report `idle` while Root reports `starting`. A shared callback can accept
+the parent type.
+
+```kotlin
+private fun stateClass(state: CollapsibleRootState): ClassName =
+    ClassName(if (state.disabled) "disabled" else if (state.open) "open" else "closed")
+
+val Sample = FC<Props> {
+    Collapsible.Root {
+        className(::stateClass)
+        Collapsible.Trigger {
+            className(::stateClass)
+            +"Toggle"
+        }
+        Collapsible.Panel {
+            keepMounted = true
+            className { state ->
+                if (state.transitionStatus == TransitionStatus.ending) ClassName("leaving")
+                else stateClass(state)
+            }
+            +"Content"
+        }
+    }
+}
+```
+
+The [adapter](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiCollapsible.kt)
+checks the three part exports, the `Pick` keys and their source types, the empty
+Trigger extension and the exact Panel redeclaration before shared conversion.
+It reuses the nullable Base UI status mapping and empty-interface conversion.
+Accordion and the shared parent converter are unchanged.
+
+**Migration.** The package does not export the hook. Its existing Kotlin
+interfaces remain available, but part states no longer expose the hook's
+IDs, mount flag, handler or setters. Control Root through `open` and
+`onOpenChange`. Use the generated factories and `copy` for local state values.
+
+[CollapsibleSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/CollapsibleSample.kt)
+exercises the three factories, copies and all nine state helpers. It shows
+controlled toggles, disabling, ARIA linkage, unmounting and `keepMounted`.
+The panel uses a CSS opacity transition. A close without motion can skip `ending`.
 
 #### Field validity API study
 

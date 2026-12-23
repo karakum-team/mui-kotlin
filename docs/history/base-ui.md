@@ -3476,5 +3476,153 @@ worked. Both the settled console and `#all-summary` reported 411/411 before
 and after interaction. There were no console errors. The existing Slider
 warning and two form field issues remained on the aggregate route.
 
+Independent read-only review reported no findings. Committed in `b52450d5`.
+
+## BUI-066 — Collapsible state API study (2026-12-23)
+
+Studied `b52450d5` with `@base-ui/react@1.9.0`. The
+[proposal and example](../plans/base-ui.md#collapsible-state-api-study)
+led to approval of variant B in [BUI-067](#bui-067--collapsible-state-api-2026-12-23).
+The prototype ran separately from the repository.
+
+**Contract.** `collapsible/root/CollapsibleRoot.d.ts` selects `open`,
+`disabled` and `transitionStatus` from the internal hook result. The first
+two are required Booleans. The status alias includes `undefined`. Trigger
+extends Root unchanged. Panel extends Root and repeats the identical status
+type. The entry point exports three components and their types. The hook
+itself has no public value export.
+
+[ParentType.kt](../../buildSrc/src/main/kotlin/karakum/mui/ParentType.kt)
+unwraps `Pick` and loses the selection. At the baseline,
+[Root](../../mui-kotlin/src/jsMain/kotlin/baseui/CollapsibleRoot.kt)
+therefore inherited all ten [hook result properties](../../mui-kotlin/src/jsMain/kotlin/baseui/useCollapsibleRoot.kt).
+A baseline consumer compiled access to `defaultPanelId`, `panelId`, `mounted`,
+`handleTrigger`, `setMounted`, `setOpen` and `setPanelIdState` through the part
+states. It also compiled writes to the public fields. The generated Panel
+repeated the mutable status under the file's member-hiding suppression.
+
+**Alternatives.** All three project the three Root properties.
+
+- A. Repeat `override val transitionStatus: TransitionStatus?` on Panel.
+  This compiled, including factory and copy calls. It requires special
+  override handling for a member whose Kotlin type is unchanged. Repeating
+  the property without `override` failed without the suppression.
+- B (recommended). Declare three read-only `@JsPlainObject` interfaces and
+  inherit the status once. Empty Trigger and Panel subtypes keep their
+  names, helper signatures and factories. Verify the redeclaration still
+  has the same type before dropping it. The existing
+  [empty-parent path](../../buildSrc/src/main/kotlin/karakum/mui/Converter.kt)
+  already preserves Base UI parents.
+- C. Alias both child types to Root. The aliases compiled, but the compiler
+  also accepted a Trigger state as the return value of a Panel state function.
+
+**kotlin-wrappers.** At revision `0e6b6010` the annotated
+[ErrorInfo](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react-dom/src/jsMain/kotlin/react/dom/client/ErrorInfo.kt)
+has two empty annotated subtypes,
+[RecoverableErrorInfo](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react-dom/src/jsMain/kotlin/react/dom/client/RecoverableErrorInfo.kt)
+and [UncaughtErrorInfo](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react-dom/src/jsMain/kotlin/react/dom/client/UncaughtErrorInfo.kt).
+[QueryObserverSuccessResult](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-tanstack-query-core/src/jsMain/generated/tanstack/query/core/QueryObserverSuccessResult.kt)
+uses explicit overrides for narrowed properties. Here the two status
+declarations are identical. Locally, [Accordion](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiAccordion.kt)
+reads `UseCollapsibleRootParameters.disabled` for Item props. Accordion
+has its own state hierarchy and its Panel adds a new status property.
+
+**Prototype.** Kotlin/JS 2.4.21 and wrappers 2026.11.4 compiled the example
+across a KLIB boundary. The test used the existing component imports and
+props with the proposed states and the nine helper signatures in a separate
+package. All 44 negative cases failed, including leaked hook members on
+each part, writes, wrong status types, missing Booleans and sibling
+assignments.
+
+**Chrome DevTools MCP.** Factory and copy calls worked for all three states.
+All 171 calls to `className`, `style` and `render` across the three components
+received plain objects with exactly the three selected keys. Trigger shared
+the Root object. Panel received a separate object. On opening without CSS
+motion, Panel reached `idle` while Root still reported `starting`. Closing
+without motion hid the retained panel while the phase was still `idle`.
+With a CSS transition, Enter closed the panel through `ending` and the
+status then became undefined. Turning off `keepMounted` removed the hidden
+panel. A disabled click produced no change. The four accepted toggles all
+reported `trigger-press`. The prototype console was clean.
+
+**Unchanged baseline.** An isolated clean build, library and playground
+compilation, development sync, 208 generator tests, 21 verifier tests and
+11,220 runtime bindings passed. All 1,389 generated files matched byte for
+byte. Chrome DevTools MCP confirmed a single mount with 5/5 checks on
+`#/baseui/collapsible`. On `#/all` all 69 samples mounted once and the
+console and summary agreed at 411/411 before and after interaction. Both
+routes opened the linked panel, blocked a disabled click and unmounted
+the panel on close. The aggregate kept the existing Slider warning and
+two form field issues. No console errors occurred.
+
+The baseline [sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/CollapsibleSample.kt)
+listed `keepMounted`, `style` and `render` in its coverage, but only Root's
+`className` read state. The Boolean check read local React state. The study
+left the generator and sample unchanged.
+
+## BUI-067 — Collapsible state API (2026-12-23)
+
+Implemented [variant B](../plans/base-ui.md#collapsible-state-api-study)
+on `b52450d5` with `@base-ui/react@1.9.0`. The
+[Collapsible adapter](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiCollapsible.kt)
+checks both entry points, the imports, the Root `Pick` and the three selected
+members of `UseCollapsibleRootReturnValue`. It checks the empty Trigger
+extension and the identical Panel redeclaration before removing the duplicate.
+The existing Base UI conversion preserves empty subtypes and maps the status
+alias to `TransitionStatus?`.
+
+All three states are `@JsPlainObject` interfaces. Only Root declares `open`,
+`disabled` and `transitionStatus`. The properties are read-only. Code accessing
+`defaultPanelId`, `panelId`, `mounted`, `handleTrigger`, `setMounted`, `setOpen`
+or `setPanelIdState` on a part state must migrate. Use the controlled Root
+props for changes. The internal hook types, Accordion, part props, helper
+signatures and shared parent conversion remain unchanged.
+
+The [sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/CollapsibleSample.kt)
+checks all three state factories and copies. Each part uses `className`,
+`style` and `render` and reports its own status through its title. The
+sample checks these effects against committed DOM attributes, records
+change reasons and provides a `keepMounted` toggle and a 220 ms opacity
+transition.
+
+**Build and consumer verification.** Both Kotlin/JS compilations, development
+sync and the clean production build passed. All 215 generator tests passed,
+including [seven Collapsible tests](../../buildSrc/src/test/kotlin/karakum/mui/BaseUiCollapsibleTest.kt).
+All 21 export verifier tests passed. Both Gradle browser test tasks had no
+test sources. The requests and resolutions for 11,220 runtime bindings
+matched the baseline byte for byte. Only `CollapsibleRoot.kt`,
+`CollapsibleTrigger.kt` and `CollapsiblePanel.kt` changed in the generated
+tree. Clean generation reproduced all 1,389 candidate files byte for byte.
+The compact sorted JSON map of relative paths to SHA-256 hashes had SHA-256
+`9cca6aca8a555f37503cc62cd97aae83b6c905da90cbb1944311158300033ea3`.
+
+A separate Kotlin/JS 2.4.21 consumer using wrappers 2026.11.4 compiled the
+plan example, all three factories and copies, upcasts, all nine helper
+calls and the retained hook interfaces against the clean KLIB. All 47
+invalid cases failed on the expected lines. They covered access to internal
+members, assignments to read-only properties, unsafe status reads, invalid
+factory and copy calls, incompatible state types and mismatched callbacks.
+
+**Chrome DevTools MCP.** On `#/baseui/collapsible` one sample mounted and
+passed 8/8 state and export checks plus 3/3 DOM checks. Click, Enter and
+Space toggled the panel. All five accepted changes reported `trigger-press`.
+A disabled click left the open panel and change counter intact. The trigger's
+`aria-expanded` matched `open` and `aria-controls` referenced the panel
+only while open. Closing normally removed the panel. With `keepMounted`,
+it stayed hidden until retention was switched off. At 390 px the screenshot
+and DOM measurements showed the open panel and controls without horizontal
+overflow.
+
+On `#/all` all 69 distinct samples mounted once. The console and
+`#all-summary` agreed at 417/417 before and after interaction. Click and
+Enter exercised the default mount cycle. A disabled click left the closed
+panel unchanged. Enabling retention while closed mounted a hidden panel.
+The same DOM node survived opening and closing until retention was disabled.
+On both routes a mutation observer saw `starting`, `idle`, `ending` and
+the absent status. Classes, inline opacity and titles agreed with the
+transition attributes for each rendered part. Both routes had zero failing
+checks and zero console errors. The aggregate retained the existing Slider
+warning and two form field issues.
+
 Independent read-only review reported no findings. Human review and commit
 are pending.

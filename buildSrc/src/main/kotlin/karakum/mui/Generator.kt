@@ -1860,6 +1860,9 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val accordionTypes = baseUiAccordionDeclarations(modules, typesDir)
     val accordionPartNames = modules.singleOrNull { it.id == "accordion" }?.parts
         ?.associate { it.file to it.declaredName }.orEmpty()
+    val collapsiblePartNames = requireNotNull(modules.singleOrNull { it.id == "collapsible" }) { "Missing Base UI Collapsible module" }
+        .parts.associate { it.file to it.declaredName }
+    validateBaseUiCollapsible(typesDir)
     val toastTypes = baseUiToastDeclarations(modules, typesDir)
     val toastPartNames = requireNotNull(modules.singleOrNull { it.id == "toast" }) { "Missing Base UI Toast module" }
         .parts.associate { it.file to it.declaredName }
@@ -1955,7 +1958,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val menuRootDeclaration = typesDir.resolve("menu/root/MenuRoot.d.ts").readText()
     val plainPartStates = modules.flatMap { module ->
         when (module.id) {
-            "scroll-area", "dialog", "alert-dialog", "drawer", "popover", "tooltip", "preview-card", "navigation-menu", "toast" ->
+            "scroll-area", "dialog", "alert-dialog", "drawer", "popover", "tooltip", "preview-card", "navigation-menu",
+            "collapsible", "toast" ->
                 module.parts
             // These are ContextMenu's own state declarations. Its positioner state inherits the
             // non-plain MenuPositionerState and must not be annotated as a plain JS object.
@@ -2022,6 +2026,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     )
                     popoverTrigger -> adaptBaseUiPopoverTrigger(it)
                     in accordionPartNames -> adaptBaseUiAccordionPart(it, accordionPartNames.getValue(file))
+                    in collapsiblePartNames -> adaptBaseUiCollapsiblePart(it, collapsiblePartNames.getValue(file))
                     in toastPartNames -> adaptBaseUiToastPart(it, toastPartNames.getValue(file), typesDir)
                     fieldRoot -> adaptBaseUiFieldValidityRoot(it)
                     fieldValidity -> adaptBaseUiFieldValidity(it)

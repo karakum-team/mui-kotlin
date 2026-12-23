@@ -7,6 +7,8 @@
 
 package baseui
 
+import kotlinx.js.JsPlainObject
+
 external interface CollapsibleRootProps :
     BaseUiDivProps {
     /**
@@ -36,6 +38,13 @@ external interface CollapsibleRootProps :
     var disabled: Boolean?
 }
 
-external interface CollapsibleRootState : UseCollapsibleRootReturnValue
+@JsPlainObject
+external interface CollapsibleRootState {
+    val open: Boolean
+
+    val disabled: Boolean
+
+    val transitionStatus: TransitionStatus?
+}
 
 external interface CollapsibleRootChangeEventDetails : BaseUIChangeEventDetails

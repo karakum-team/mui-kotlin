@@ -7,6 +7,8 @@
 
 package baseui
 
+import kotlinx.js.JsPlainObject
+
 external interface CollapsiblePanelProps :
     BaseUiDivProps {
     /**
@@ -27,9 +29,5 @@ external interface CollapsiblePanelProps :
     var keepMounted: Boolean?
 }
 
-external interface CollapsiblePanelState : CollapsibleRootState {
-    /**
-     * The transition status of the component.
-     */
-    var transitionStatus: TransitionStatus?
-}
+@JsPlainObject
+external interface CollapsiblePanelState : CollapsibleRootState
