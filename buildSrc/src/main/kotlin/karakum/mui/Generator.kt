@@ -1868,6 +1868,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         .mapTo(mutableSetOf()) { module -> module.parts.single { it.alias == "Handle" }.file }
     val form = modules.singleOrNull { it.id == "form" }?.parts?.single { it.declaredName == "Form" }?.file
     val fieldRoot = typesDir.resolve("field/root/FieldRoot.d.ts")
+    val fieldValidity = typesDir.resolve("field/validity/FieldValidity.d.ts")
+    if (modules.any { it.id == "field" }) validateBaseUiFieldValidity(typesDir)
     if (form != null) validateBaseUiFieldFormTypes(fieldRoot.readText())
     val comboboxParts = modules.singleOrNull { it.id == "combobox" }?.parts.orEmpty()
     val comboboxFiles = comboboxParts.mapTo(mutableSetOf()) { it.file }
@@ -1988,7 +1990,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             in selectFiles -> BASE_UI_SELECT_KNOWN_TYPES
             in comboboxFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
             in autocompleteFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
-            fieldRoot -> BASE_UI_FIELD_FORM_KNOWN_TYPES
+            fieldRoot -> BASE_UI_FIELD_FORM_KNOWN_TYPES + BASE_UI_FIELD_VALIDITY_KNOWN_TYPES
+            fieldValidity -> BASE_UI_FIELD_VALIDITY_KNOWN_TYPES
             else -> emptyMap()
         } + baseUiRootActionsRefKnownTypes(file, contextMenuRoot, navigationMenuRoot)
         generate(
@@ -2001,6 +2004,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             jsPlainObject = { name ->
                 name in plainPartStates ||
                         (file in accordionPartNames && name in BASE_UI_ACCORDION_STATES) ||
+                        ((file == fieldRoot || file == fieldValidity) && name in BASE_UI_FIELD_VALIDITY_PLAIN_OBJECTS) ||
                         (file in scrollAreaFiles && name in BASE_UI_SCROLL_AREA_PLAIN_OBJECT_TYPES) ||
                         (file == mediaQueryEntry && name in setOf("UseMediaQueryOptions", "UseMediaQueryResult", "UseMediaQueryState")) ||
                         name == "DirectionProviderState"
@@ -2019,6 +2023,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     popoverTrigger -> adaptBaseUiPopoverTrigger(it)
                     in accordionPartNames -> adaptBaseUiAccordionPart(it, accordionPartNames.getValue(file))
                     in toastPartNames -> adaptBaseUiToastPart(it, toastPartNames.getValue(file), typesDir)
+                    fieldRoot -> adaptBaseUiFieldValidityRoot(it)
+                    fieldValidity -> adaptBaseUiFieldValidity(it)
                     selectRoot -> adaptBaseUiSelectRoot(it, reasonParts)
                     in comboboxFiles -> adaptBaseUiComboboxPart(it)
                     in autocompleteFiles -> adaptBaseUiAutocompletePart(it)

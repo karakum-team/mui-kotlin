@@ -3323,4 +3323,158 @@ sorted JSON map of relative paths to SHA-256 hashes had SHA-256
 
 Independent read-only review reported no findings. The plan records that
 Base UI reads only positioning defaults from the manager's positioner props.
-Human review and commit are pending.
+Committed in `b1a26ef3`.
+
+## BUI-064 — Field validity API study (2026-12-23)
+
+Studied `b1a26ef3` and `@base-ui/react@1.9.0`. The user approved
+[variant B](../plans/base-ui.md#field-validity-api-study), including the inheritance
+correction and both playground samples. The experiments ran outside the repository.
+See [BUI-065](#bui-065--field-validity-api-2026-12-23) for the implementation.
+
+**Contract.** The Field entry point exports `FieldValidityData` by type
+and the namespace re-exports it as `ValidityData`. In `field/root/FieldRoot.d.ts`
+its required `state` contains ten Boolean constraints and a nullable verdict.
+In `field/validity/FieldValidity.d.ts` the callback state omits `state` and
+adds `validity: FieldValidityData['state']` and `transitionStatus`.
+[ParentType.kt](../../buildSrc/src/main/kotlin/karakum/mui/ParentType.kt)
+drops that exclusion. The [generated data](../../mui-kotlin/src/jsMain/kotlin/baseui/FieldRoot.kt)
+widens the inline object to `Any?`. The
+[callback state](../../mui-kotlin/src/jsMain/kotlin/baseui/FieldValidity.kt)
+widens the indexed access to `Any`. A consumer compiled writes of a string to
+`data.state` and a Boolean to `state.validity`, an upcast from the callback
+state to the data interface and a non-null `Any` read of `value`.
+
+**Alternatives**
+
+- A. Type the flags but retain inheritance. This preserves the upcast and
+  makes the omitted key part of the Kotlin contract.
+- B (recommended). Use one `FieldValidityFlags` type and two independent
+  snapshots. Share the four common properties in the generator. This follows
+  the local projections for Accordion and Toast and keeps the public API small.
+- C. Expose an additional `@JsPlainObject FieldValidityFields` parent. Both
+  child factories and copies compiled. The parent also gets a public factory
+  with neither flags property. No current Field entry point consumes this type.
+
+**kotlin-wrappers.** At revision `0e6b6010`, the browser
+[ValidityState](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-browser/src/webMain/generated/web/validation/ValidityState.kt)
+is a DOM class with `valid: Boolean`.
+[ValidityStateFlags](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-browser/src/webMain/generated/web/validation/ValidityStateFlags.kt)
+has optional inputs and omits the verdict.
+[ColumnFilter](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-tanstack-table-core/src/webMain/generated/tanstack/table/core/ColumnFilter.kt)
+uses a read-only `value: Any?` for an unknown value.
+[ReadonlyArray](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-js/src/webMain/kotlin/js/array/ReadonlyArray.kt)
+keeps the original JS array. The required callback in
+[ConsumerProps](https://github.com/JetBrains/kotlin-wrappers/blob/0e6b6010cfe5f0913804c1f58cc794621fca4616/kotlin-react/src/jsMain/kotlin/react/Consumer.kt)
+returns `ReactNode?`, as does the local
+[Combobox collection](../../mui-kotlin/src/jsMain/kotlin/baseui/ComboboxCollection.kt).
+This permits a valid or pristine field to render nothing.
+
+**Kotlin/JS prototype.** Kotlin 2.4.21 and wrappers 2026.11.4 compiled the
+example across a KLIB boundary, including a null result, named factories,
+copy and reads of all flags. All 23 negative cases failed, including the
+omitted key, mismatched types, writes, missing required flags and a nullable
+callback assignment. The plain-object factories allow nullable parameters
+to be omitted. Explicit null preserved the key. The TypeScript contract still
+requires `valid`, `value` and `initialValue` on the corresponding snapshots.
+
+**Chrome DevTools MCP, linked prototype.** In all 70 observed calls the flag
+object had a plain JS prototype, ten Boolean constraints and a separate verdict.
+The 1.9.0 implementation spreads the original data into the render argument.
+The extra own property `state` pointed to the same object as `validity`.
+This corrects the previous assumption in gap 19. Both `value` and `initialValue`
+started at null.
+Registration captured the initial empty string and validation published
+the current value. The required, malformed and two-message custom failures
+set `valueMissing`, `typeMismatch` and `customError` respectively. The first
+message matched `error`. A valid address cleared both messages. A subsequent
+pending promise set `valid` to null before resolving to a custom error.
+External `invalid` alone produced false with all constraints false and no
+messages. Both transition directions and a null render result worked.
+Chrome reported a missing autocomplete attribute on the probe and no console errors.
+
+**Unchanged baseline.** The isolated clean build, library and playground
+compilation, development sync, 201 generator tests, 21 verifier tests and
+11,220 runtime bindings passed. All 1,389 generated files matched byte for byte.
+Through Chrome DevTools MCP, `#/baseui/field` mounted once with no checklist.
+Imperative validation, the error descriptions, a combined native and custom
+failure, a valid address and `TransitionStatus.ending` worked. Clearing with
+an empty MCP fill left React's value stale. Backspace after typing updated
+the value and showed both required messages. On `#/baseui/form` one mount
+passed 8/8 checks. Cross-field messages, server errors and delayed validation
+worked. On `#/all` all 69 samples mounted once. The settled summary and console
+agreed at 408/408 before and after Field and Form interactions. The existing
+Slider warning and two form field issues remained. There were no console errors.
+No generator or playground implementation, implementation review or verification
+of regenerated Field changes was performed.
+
+## BUI-065 — Field validity API (2026-12-23)
+
+Implemented [variant B](../plans/base-ui.md#field-validity-api-study) on
+`b1a26ef3` with `@base-ui/react@1.9.0`.
+The [Field adapter](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiFieldValidity.kt)
+checks the public exports and the nested object, omission, indexed access and
+render callback before shared conversion. Only the Root and Validity files
+receive the local mappings. All seven Field runtime exports remain unchanged.
+
+The [flags and data](../../mui-kotlin/src/jsMain/kotlin/baseui/FieldRoot.kt)
+and [render state](../../mui-kotlin/src/jsMain/kotlin/baseui/FieldValidity.kt)
+are independent read-only plain objects. Only the data interface exposes
+`state`. The callback reads the same flags through `validity` and can return
+null. Both snapshots expose the first local message, the ordered message array
+and the two nullable values. The broader `FieldRootState` hierarchy, validation
+function, `Field.Error.match` and `Field.Control.defaultValue` are unchanged.
+
+The [Field sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/FieldSample.kt)
+checks factory keys and copy behavior separately from the live callback.
+It renders a status line with the flags and a second callback returns null
+until the address is accepted. The
+[Form sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/FormSample.kt)
+compares all three rendered verdicts with the control attributes and displays
+initial and validated values alongside local messages. Both samples removed
+their private validity interfaces and casts.
+
+**Build and consumer verification.** The library, playground, development
+bundle and clean production build passed. All 208 generator tests passed,
+including [seven Field validity tests](../../buildSrc/src/test/kotlin/karakum/mui/BaseUiFieldValidityTest.kt)
+with 27 upstream contract changes and a nested-brace formatting case.
+All 21 export verifier tests passed. Gradle browser test tasks had no sources.
+The requests and resolutions for all 11,220 runtime bindings matched the
+baseline byte for byte. Only `FieldRoot.kt` and `FieldValidity.kt` changed in
+the generated tree. Clean generation reproduced all 1,389 candidate files
+byte for byte. The compact sorted JSON map of relative paths to SHA-256
+hashes had SHA-256 `8144378dcbe4925f6777e5942d94aa7560f3ea26e7c0b91f77032680e513db33`.
+
+A separate Kotlin/JS 2.4.21 consumer using wrappers 2026.11.4 compiled the
+plan example, the three factories and copies, all flag reads and a Form
+validator against the clean KLIB. All 33 invalid cases failed, including
+access to the omitted key, writes, incompatible callbacks, cross-assignments
+and non-null reads of nullable properties and the callback result.
+
+**Chrome DevTools MCP.** On `#/baseui/field` one mount passed 2/2 checks.
+The pristine verdict was null. Imperative validation and clearing with
+Backspace each showed the required flag and both associated descriptions
+alongside the help text. Malformed input raised both native and custom
+flags. A well-formed address on a different domain raised only the custom
+flag. A valid address cleared the messages, produced `TransitionStatus.ending`
+and displayed the conditional success text. The label targeted the control.
+
+On `#/baseui/form` one mount passed 9/9 checks. External errors made the
+fields invalid with empty local messages. Mismatched addresses published
+two local messages with the first in `error`. The initial MCP fill appended
+to the existing confirmation. Selecting and clearing it with Backspace
+before retyping produced matching values and successful submission in
+`react>typed` order. All three imperative actions worked. Pending availability
+showed a null verdict. Finishing the response for the original name produced
+a custom error. Finishing the next request for a changed name produced true
+and preserved the original `initialValue`. At 390 px screenshots and DOM
+measurements showed no horizontal overflow on either sample route.
+
+On `#/all` 69 distinct samples mounted once. Field validation, external
+errors, multiple local messages and pending and failed availability checks
+worked. Both the settled console and `#all-summary` reported 411/411 before
+and after interaction. There were no console errors. The existing Slider
+warning and two form field issues remained on the aggregate route.
+
+Independent read-only review reported no findings. Human review and commit
+are pending.

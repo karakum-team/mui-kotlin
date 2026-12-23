@@ -33,10 +33,6 @@ private external interface FormProfileValues : FormValues {
     val confirm: String
 }
 
-private external interface FormValiditySnapshot {
-    val valid: Boolean?
-}
-
 private external interface FormFieldStatusProps : Props {
     var prefix: String
 }
@@ -48,9 +44,14 @@ private val FormFieldStatus = FC<FormFieldStatusProps> { props ->
                 id = "${props.prefix}-validity"
                 className = ClassName("bui-form-validity")
                 fields = listOf(
-                    "valid" to state.validity.unsafeCast<FormValiditySnapshot>().valid,
+                    "valid" to state.validity.valid,
                     "errors" to state.errors.size,
                     "messages" to state.errors.joinToString("|"),
+                    "first" to state.error,
+                    "custom" to state.validity.customError,
+                    "missing" to state.validity.valueMissing,
+                    "value" to state.value,
+                    "initial" to state.initialValue,
                 )
             }
         }
@@ -81,14 +82,15 @@ val FormSample: Sample = Sample(
         "Shared validation modes, field override, cross-field validation and invalid focus",
         "Mixed external errors, per-field clearing, FormActions and FieldRootActions",
         "Promise validation and submission while an availability response is pending",
+        "Field.Validity verdict, first and multiple local errors, initial and validated values",
     ),
     fileName = "FormSample.kt",
     refs = listOf(SampleRef("Base UI Form", "https://base-ui.com/react/components/form")),
     notes = "Submit empty fields to focus the first invalid input. Email inherits the selected form mode; " +
             "confirmation always validates on change. Use matching @example.com addresses for a successful typed " +
-            "submission. Add server errors, then edit each field to clear only its own error. The three validate " +
-            "buttons exercise both action refs. The separate availability form uses the default record receiver: " +
-            "submit, then finish the pending response. ‘taken’ fails asynchronously even though submission already ran.",
+            "submission. Add server errors to see valid=false even with no local messages, then edit each field " +
+            "to clear its error. Submit the availability form and compare the pending verdict with the result " +
+            "after finishing the check. ‘taken’ fails asynchronously even though submission already ran.",
     content = FC<Props> {
         var email by useState("")
         var confirmation by useState("")
@@ -121,7 +123,7 @@ val FormSample: Sample = Sample(
             "confirm" to FormError(arrayOf("Confirmation needs review.", "Please enter it again.")),
         )
 
-        useEffect(email, confirmation, mode, submissions, serverBatches, lastAction) {
+        useEffect(email, confirmation, mode, submissions, serverBatches, lastAction, handle, pendingCount) {
             awaitAnimationFrame()
             val element = document.getElementById(ElementId("form-profile"))
             val emailInput = document.getElementById(ElementId("form-email"))
@@ -152,6 +154,19 @@ val FormSample: Sample = Sample(
                     "Descriptions remain associated with each input",
                     emailInput?.getAttribute("aria-describedby")?.split(" ")?.contains("form-email-description") == true &&
                             confirmInput?.getAttribute("aria-describedby")?.split(" ")?.contains("form-confirm-description") == true,
+                ),
+                Check(
+                    "All three Field.Validity verdicts agree with the control attributes",
+                    listOf("form-email", "form-confirm", "form-handle").all { prefix ->
+                        val control = document.getElementById(ElementId(prefix)) ?: return@all false
+                        val valid = when {
+                            control.hasAttribute(FieldControlDataAttributes.invalid) -> false
+                            control.hasAttribute(FieldControlDataAttributes.valid) -> true
+                            else -> null
+                        }
+                        val status = document.getElementById(ElementId("${prefix}-validity"))
+                        status?.textContent?.startsWith("valid=$valid ") == true
+                    },
                 ),
                 Check(
                     "Successful submits run native onSubmit before the typed callback",
@@ -232,6 +247,7 @@ val FormSample: Sample = Sample(
                     fontSize = 11.px
                     margin = 0.px
                     color = Color("#667085")
+                    overflowWrap = OverflowWrap.anywhere
                 }
                 ".bui-form-actions, .bui-form-modes" {
                     display = Display.flex

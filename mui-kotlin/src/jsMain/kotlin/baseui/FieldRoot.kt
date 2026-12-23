@@ -8,6 +8,7 @@
 package baseui
 
 import js.array.ReadonlyArray
+import kotlinx.js.JsPlainObject
 import react.RefObject
 
 external interface FieldRootProps :
@@ -78,16 +79,45 @@ external interface FieldRootProps :
     var actionsRef: RefObject<FieldRootActions>?
 }
 
+@JsPlainObject
+external interface FieldValidityFlags {
+    val badInput: Boolean
+
+    val customError: Boolean
+
+    val patternMismatch: Boolean
+
+    val rangeOverflow: Boolean
+
+    val rangeUnderflow: Boolean
+
+    val stepMismatch: Boolean
+
+    val tooLong: Boolean
+
+    val tooShort: Boolean
+
+    val typeMismatch: Boolean
+
+    val valueMissing: Boolean
+
+    /** Can be null before validation or while an asynchronous validator is pending. */
+    val valid: Boolean?
+}
+
+@JsPlainObject
 external interface FieldValidityData {
-    var state: Any? /* { badInput: boolean; customError: boolean; patternMismatch: boolean; rangeOverflow: boolean; rangeUnderflow: boolean; stepMismatch: boolean; tooLong: boolean; tooShort: boolean; typeMismatch: boolean; valueMissing: boolean; valid: boolean | null; } */
+    val state: FieldValidityFlags
 
-    var error: String
+    /** First local message, or an empty string even when an external error marks the field invalid. */
+    val error: String
 
-    var errors: ReadonlyArray<String>
+    /** Local validation messages in order. Form errors are displayed separately by Field.Error. */
+    val errors: ReadonlyArray<String>
 
-    var value: Any
+    val value: Any?
 
-    var initialValue: Any? /* unknown */
+    val initialValue: Any?
 }
 
 external interface FieldRootActions {

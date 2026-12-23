@@ -7,6 +7,8 @@
 
 package baseui
 
+import js.array.ReadonlyArray
+import kotlinx.js.JsPlainObject
 import react.Props
 import react.ReactNode
 
@@ -22,17 +24,28 @@ external interface FieldValidityProps : Props {
      * </Field.Validity>
      * ```
      */
-    var children: (state: FieldValidityState) -> ReactNode
+    var children: (state: FieldValidityState) -> ReactNode?
 }
 
-external interface FieldValidityState : FieldValidityData {
+@JsPlainObject
+external interface FieldValidityState {
+    /** First local message, or an empty string even when an external error marks the field invalid. */
+    val error: String
+
+    /** Local validation messages in order. Form errors are displayed separately by Field.Error. */
+    val errors: ReadonlyArray<String>
+
+    val value: Any?
+
+    val initialValue: Any?
+
     /**
      * The validity state.
      */
-    var validity: Any /* FieldValidityData['state'] */
+    val validity: FieldValidityFlags
 
     /**
      * The transition status of the component.
      */
-    var transitionStatus: TransitionStatus?
+    val transitionStatus: TransitionStatus?
 }
