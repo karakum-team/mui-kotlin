@@ -3804,3 +3804,14 @@ An isolated clean build reproduced all 1,389 generated files byte for byte.
 Both Kotlin/JS compilations, 219 generator tests, 21 verifier tests and
 11,220 runtime bindings passed. This status update changed documentation
 only. Browser checks were not repeated.
+
+## Remaining work sequence (2026-12-23)
+
+At `5328c7f5` the user agreed to the [remaining work sequence](../plans/base-ui.md#agreed-sequence-for-the-remaining-work)
+and its provisional estimate after Menu positioning. The next deliverable is
+the `Menu.Positioner` API comparison. Individual API designs remain open.
+
+Only documentation changed. The isolated build and both Kotlin/JS compilations
+passed using the same sources as `e5834fb4`. All 1,389 generated files matched
+the working tree byte for byte. Checked the new links and whitespace.
+Browser checks were not repeated.

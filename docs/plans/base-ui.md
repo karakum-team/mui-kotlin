@@ -17,8 +17,8 @@ indexed access in component props.
    Check both indexed redeclarations, `side` and `align`, against the shared
    types and the defaults for root menus, submenus and menubars. Check the
    impact on `ContextMenu.Positioner` before agreeing on a Kotlin API.
-2. After Menu, reassess the [remaining positioning work](#group-4--last--design-uncertain-work)
-   in `ContextMenu.Positioner` against the resulting parent type.
+2. Follow the [agreed sequence](#agreed-sequence-for-the-remaining-work) from
+   `ContextMenu.Positioner` through Slider and the shared generator work.
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -994,6 +994,42 @@ portals, and event flows have to work together. A successful compilation is only
   with bottom/start placement and an 8 px vertical gap. Verified collision padding separately,
   checked inherited positioning props and state helpers, and repeated the comparison on `#/all`.
   [BUI-032](../history/base-ui.md#bui-032--menu-alignoffset-2026-12-16).
+
+### Agreed sequence for the remaining work
+
+The order below was agreed on 2026-12-23. Use the [Group 4 checklist](#group-4--last--design-uncertain-work)
+to track completion. For each API study, compare options with the pinned typings,
+existing bindings and recent examples in `JetBrains/kotlin-wrappers`. Present a recommendation
+before implementation. Follow the [execution protocol](#approved-execution-protocol)
+and move [Resume here](#resume-here) forward after each accepted step.
+
+1. **Menu.Positioner** (gaps 19 and 12). Resolve the two redeclarations against
+   the shared parent and verify the impact on Context Menu.
+2. **ContextMenu.Positioner** (gaps 19 and 12). Recheck the indexed properties
+   against the resulting Menu API. Separate type losses introduced by Context
+   Menu from unions already widened in the shared parent.
+3. **Base UI Slider** (gaps 4 and 14). Preserve scalar and range values through
+   the root props, `onValueChange` and `onValueCommitted`, including event details.
+   The legacy Slider sample belongs to Group 5.
+4. **Shared generator work.** Recount the remaining gaps after the component changes.
+   Take independently verifiable changes in this order, moving a prerequisite
+   forward when needed under the [scheduling rules](#scheduling-and-completion-rules).
+    - Resolve remaining callback types, starting with Menu, Context Menu and
+      Collapsible (gap 14).
+    - Handle `Omit`, `Pick`, `Partial` and nested combinations (gap 19).
+    - Resolve outstanding generics, namespace members, aliases and indexed
+      accesses (gaps 4, 6 and 7).
+    - Audit public exports, including generic hooks, factories and re-exports.
+    - Replace unnecessary override suppressions (gap 12) and record a decision
+      on the Kotlin callback-name warning (gap 15).
+5. **[Group 5](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move).**
+   Migrate Material and playground consumers, retire `@mui/base` and verify
+   the resulting build and browser behavior.
+
+**Planning estimate after Menu.Positioner** (2026-12-23). Allow 8–12 iterations
+for the remainder of Group 4 and 4–6 for Group 5, or 12–18 in total. An iteration
+covers one component or independently verifiable change through verification.
+Revisit the estimate when the impact of shared changes on other MUI output is known.
 
 ### Group 4 — LAST — DESIGN: uncertain work
 
