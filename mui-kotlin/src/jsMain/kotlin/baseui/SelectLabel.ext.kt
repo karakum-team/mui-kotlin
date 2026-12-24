@@ -12,7 +12,7 @@ import web.html.HTMLElement
  * The state-dependent arm of `SelectLabelProps.className`, upstream
  * `string | ((state: SelectLabelState) => string | undefined)`.
  *
- * The prop itself is `Any?`: it is inherited through [BaseUiDivProps] from a parent shared by every part that
+ * The prop itself is `Any?`: it is inherited through [BaseUiDivWithoutIdProps] from a parent shared by every part that
  * renders this tag, which cannot name one part's state type. Assign a [ClassName] directly
  * when the class does not depend on state.
  */

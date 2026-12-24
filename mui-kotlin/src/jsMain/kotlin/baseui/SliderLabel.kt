@@ -8,6 +8,6 @@
 package baseui
 
 external interface SliderLabelProps :
-    BaseUiDivProps
+    BaseUiDivWithoutIdProps
 
 external interface SliderLabelState : SliderRootState

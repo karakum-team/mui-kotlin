@@ -236,6 +236,7 @@ val OTPFieldSample: Sample = Sample(
                         if (slotIndex > 0) ariaLabel = "Verification code digit ${slotIndex + 1}"
                         className { state: OTPFieldInputState ->
                             ClassName("bui-otp-field-slot otp-field-slot-${state.index} " +
+                                "otp-field-slot-length-${state.length} otp-field-slot-complete-${state.complete} " +
                                 "otp-field-slot-filled-${state.filled} otp-field-slot-value-${state.value.ifEmpty { "empty" }}")
                         }
                     }

@@ -13,7 +13,7 @@ import react.ReactNode
 
 external interface SelectItemProps :
     NonNativeButtonProps,
-    BaseUiDivProps,
+    BaseUiDivWithoutIdProps,
     PropsWithChildren {
     override var children: ReactNode?
 

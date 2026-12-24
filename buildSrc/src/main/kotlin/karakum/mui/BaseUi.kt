@@ -915,14 +915,14 @@ internal val BASE_UI_INDEXED_ACCESS_TYPES = mapOf(
     "React.AriaAttributes['aria-valuetext']" to "String",
 )
 
-/** Slot counts are integral; keep this adaptation local to OTP Field's root props and state. */
+/** Slot counts are integral in the root props and both OTP Field states. */
 internal fun adaptBaseUiOtpFieldLength(content: String): String =
-    OTP_FIELD_ROOT_INTERFACE.replace(content) { match ->
+    OTP_FIELD_LENGTH_INTERFACE.replace(content) { match ->
         match.value.replace("\n  length: number;", "\n  length: $BASE_UI_OTP_FIELD_LENGTH;")
     }
 
-private val OTP_FIELD_ROOT_INTERFACE = Regex(
-    """^export interface OTPFieldRoot(?:Props|State)\b[^\{]*\{[\s\S]*?^\}""",
+private val OTP_FIELD_LENGTH_INTERFACE = Regex(
+    """^export interface OTPField(?:RootProps|RootState|InputState)\b[^\{]*\{[\s\S]*?^\}""",
     RegexOption.MULTILINE,
 )
 
@@ -1467,7 +1467,7 @@ private fun String.resolveComponentProps(): String =
     COMPONENT_PROPS.replace(this) { match ->
         val tag = match.groupValues[1]
         "BaseUi" + tag.replaceFirstChar(Char::uppercase) + "Props"
-    }
+    }.replace(Regex("""Omit<BaseUiDivProps,\s*['"]id['"]>"""), "BaseUiDivWithoutIdProps")
 
 // `BaseUIComponentProps<'div', State>` / `<'div', State<T>>` / `<'div', State, RenderProps>`, and the
 // union-of-tags form `<'h1' | 'h2' | … , State>` used by `Popover.Title`. Resolve the heading union to

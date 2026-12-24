@@ -14,7 +14,7 @@ indexed access in component props.
 
 1. Context Menu positioning landed in `6cb3a28e`. [BUI-074](../history/base-ui.md#bui-074--slider-value-modes-2026-12-24)
    covers the scalar and range Slider API.
-2. BUI-075 completes callback conversion. Next, address utility types, namespace and
+2. BUI-075 completes callback conversion and BUI-076 adds utility projections. Next, address namespace and
    indexed references, public export validation and the override audit.
    Follow the [agreed sequence](#agreed-sequence-for-the-remaining-work).
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
@@ -754,13 +754,16 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    `MenuFilterProviderOptions.filter` returns `Boolean`. An optional callback returning a nullable
    value keeps both levels of nullability, e.g. `((a: X) -> Y?)?`.
    [Acceptance record](../history/base-ui.md#bui-024--slider-thumb-callback-nullability-2026-12-01).
-19. **An `Omit<…>` parent gives back the members upstream removed.** `findParentType` unwraps
+19. **Utility projections.** The legacy MUI `findParentType` unwraps
    `Omit<X, 'k'>` to `X` and drops the omit list. [Field validity](#field-validity-api-study)
    now projects `Omit<FieldValidityData, 'state'>` locally. Base UI 1.9.0 spreads the original
    `state` into the callback object. [BUI-064](../history/base-ui.md#bui-064--field-validity-api-study-2026-12-23)
    found both keys pointing to the same object in Chrome. Only `validity` is public on the callback state.
 
-   The shared conversion still discards selections and optionality. Local projections cover
+   [BUI-076](../history/base-ui.md#bui-076--utility-projections-2026-12-25) resolves
+   nested utility types for known objects before the shared MUI converter.
+   The six explicit DOM id exclusions are checked on their receivers.
+   OTP Field input state is an independent slot snapshot. Local projections cover
    [Accordion Item and Panel](#accordion-value-api-study) and
    [Toast add, update and positioning options](#toast-data-and-promise-api-study),
    including the nested `Partial<Omit<ToastObject<Data>, …>>` on update.
@@ -1059,7 +1062,7 @@ The following changes also affect integrated modules.
   [BUI-069](#tooltip-positioner-api-study) covers Tooltip positioning.
   [BUI-071](#menu-positioner-api-study) covers Menu positioning.
   [BUI-073](#context-menu-positioner-api-study) restores `side`, `align` and
-  `arrowPadding` on Context Menu. The shared converter remains open. Assess
+  `arrowPadding` on Context Menu. BUI-076 adds shared projections. Assess
   `anchor`, `sideOffset` and `alignOffset` at the shared parent, where these
   unions still widen to `Any?`.
 - [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent

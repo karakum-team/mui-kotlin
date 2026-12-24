@@ -103,8 +103,7 @@ class BaseUiAutocompleteTest {
                     assertContains(body, "var value: Any?")
                     assertContains(body, "var index: Int?")
                     assertContains(body, "var onClick: react.dom.events.EventHandler<BaseUIMouseEvent<web.html.HTMLDivElement>>?")
-                    // The existing shared DOM parent retains id: tracked utility-type gap 19.
-                    assertContains(body, "BaseUiDivProps")
+                    assertContains(body, "BaseUiDivWithoutIdProps")
                 }
 
                 "Separator" -> {

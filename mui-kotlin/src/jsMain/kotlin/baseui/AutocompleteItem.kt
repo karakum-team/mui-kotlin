@@ -15,7 +15,7 @@ import web.html.HTMLDivElement
 
 external interface AutocompleteItemProps :
     NonNativeButtonProps,
-    BaseUiDivProps,
+    BaseUiDivWithoutIdProps,
     PropsWithChildren {
     override var children: ReactNode?
 

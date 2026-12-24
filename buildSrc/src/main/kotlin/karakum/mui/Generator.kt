@@ -1922,6 +1922,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     // Built over the whole file set up front: namespace references cross files (`MenuSubmenuRoot.d.ts`
     // extends `MenuRoot.Props`), so a per-file map would leave those unresolved.
     val aliases = buildBaseUiAliases(files + listOfNotNull(form), modules)
+    val utilityTypes = BaseUiUtilityTypes(files.map { it.readText() }, aliases)
     val harvestedTypes = harvestBaseUiExportedTypes(files)
     val baseUiKnownTypes = BASE_UI_KNOWN_TYPES + harvestedTypes + ("TextDirection" to "TextDirection")
     val scrollAreaParts = modules.singleOrNull { it.id == "scroll-area" }?.parts.orEmpty()
@@ -1970,6 +1971,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             // These are ContextMenu's own state declarations. Its positioner state inherits the
             // non-plain MenuPositionerState and must not be annotated as a plain JS object.
             "context-menu" -> module.parts.filter { it.declaredName in setOf("ContextMenuRoot", "ContextMenuTrigger") }
+            "otp-field" -> module.parts.filter { it.declaredName == "OTPFieldInput" }
             // Trigger and Label inherit the existing non-plain FieldRootState family.
             "select" -> module.parts.filter { it.declaredName !in setOf("SelectTrigger", "SelectLabel") }
             "combobox" -> module.parts.filter { it.declaredName !in BASE_UI_COMBOBOX_FIELD_STATE_PARTS }
@@ -2066,7 +2068,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     ),
                     reasonParts,
                 )
-                val adapted = adaptBaseUiContent(reasonsResolved, aliases, baseUiKnownTypes)
+                val adapted = adaptBaseUiContent(utilityTypes.project(reasonsResolved), aliases, baseUiKnownTypes)
                 when (file) {
                     popoverRoot -> adaptBaseUiPopoverChangeEventDetails(adapted)
                     contextMenuRoot -> adaptBaseUiContextMenuChangeEventDetails(adapted)
@@ -2083,6 +2085,13 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     }
 
     val handWritten = listOf(
+        "BaseUiDivWithoutIdProps" to """
+            /** Base UI owns the relationship between this element and its label or item. */
+            external interface BaseUiDivWithoutIdProps : BaseUiDivProps {
+                @Deprecated("Base UI manages this id", level = DeprecationLevel.ERROR)
+                override var id: web.dom.ElementId?
+            }
+        """.trimIndent(),
         "TextDirection" to baseUiTextDirection(typesDir.resolve("internals/direction-context/DirectionContext.d.ts").readText()),
         "Orientation" to BASE_UI_ORIENTATION,
         "TransitionStatus" to BASE_UI_TRANSITION_STATUS,

@@ -57,14 +57,23 @@ class BaseUiOtpFieldTest {
                     """.trimIndent()
                 )
             }
+            val field = """
+                export interface FieldRootState {
+                  touched: boolean;
+                  filled: boolean;
+                  valid: boolean | null;
+                }
+            """.trimIndent()
             val aliases = buildBaseUiAliases(listOf(root, input))
+            val utilityTypes = BaseUiUtilityTypes(listOf(root.readText(), field), aliases)
             val knownTypes = BASE_UI_OTP_FIELD_KNOWN_TYPES + ("OTPValidationType" to "OTPValidationType")
             fun convert(file: java.io.File) = convertDefinitions(
                 definitionFile = file,
                 typesOnly = true,
                 keepEmptyBodyParents = true,
                 knownTypes = knownTypes,
-                preprocess = { adaptBaseUiContent(it, aliases, knownTypes) },
+                jsPlainObject = { it == "OTPFieldInputState" },
+                preprocess = { adaptBaseUiContent(utilityTypes.project(it), aliases, knownTypes) },
             ).main
 
             val rootBody = convert(root)
@@ -90,8 +99,14 @@ class BaseUiOtpFieldTest {
             assertFalse(BASE_UI_OTP_FIELD_LENGTH in rootBody)
 
             val inputBody = convert(input)
-            assertContains(inputBody, "external interface OTPFieldInputState: OTPFieldRootState")
-            assertContains(inputBody, "var index: Int")
+            assertContains(inputBody, "@JsPlainObject\nexternal interface OTPFieldInputState {")
+            assertContains(inputBody, "val index: Int")
+            assertContains(inputBody, "val length: Int")
+            assertContains(inputBody, "val complete: Boolean")
+            assertContains(inputBody, "val touched: Boolean")
+            assertContains(inputBody, "val valid: Boolean?")
+            assertEquals(1, inputBody.lines().count { it.trim() == "val filled: Boolean" })
+            assertEquals(1, inputBody.lines().count { it.trim() == "val value: String" })
             assertContains(inputBody.replace("\n", ""), "OTPFieldInputProps: BaseUiInputProps")
             for ((part, body) in listOf("OTPFieldRoot" to rootBody, "OTPFieldInput" to inputBody)) {
                 val helpers = baseUiStateHelpers(part, body)

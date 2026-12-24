@@ -8,6 +8,6 @@
 package baseui
 
 external interface SelectLabelProps :
-    BaseUiDivProps
+    BaseUiDivWithoutIdProps
 
 external interface SelectLabelState : FieldRootState

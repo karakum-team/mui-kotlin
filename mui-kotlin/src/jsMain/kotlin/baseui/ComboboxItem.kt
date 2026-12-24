@@ -15,7 +15,7 @@ import web.html.HTMLDivElement
 
 external interface ComboboxItemProps :
     NonNativeButtonProps,
-    BaseUiDivProps,
+    BaseUiDivWithoutIdProps,
     PropsWithChildren {
     override var children: ReactNode?
 

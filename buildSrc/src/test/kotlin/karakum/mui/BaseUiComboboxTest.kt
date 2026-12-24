@@ -134,7 +134,7 @@ class BaseUiComboboxTest {
             assertContains(body, "var index: Int?")
             assertContains(body, "var onClick: react.dom.events.EventHandler<BaseUIMouseEvent<web.html.HTMLDivElement>>?")
             assertContains(body, "NonNativeButtonProps")
-            assertContains(body, "BaseUiDivProps")
+            assertContains(body, "BaseUiDivWithoutIdProps")
         }
         withFixture(
             "ComboboxGroup",

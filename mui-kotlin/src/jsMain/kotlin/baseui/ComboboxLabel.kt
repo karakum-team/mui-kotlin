@@ -8,6 +8,6 @@
 package baseui
 
 external interface ComboboxLabelProps :
-    BaseUiDivProps
+    BaseUiDivWithoutIdProps
 
 external interface ComboboxLabelState : FieldRootState

@@ -4107,3 +4107,34 @@ The final clean build compiled both targets and reproduced all 1,390 files
 All 235 generator tests and 21 verifier tests passed. The 11,220 runtime
 bindings were unchanged. The one-line multi-field regression passed review.
 The final route run reproduced the same counts.
+
+## BUI-076 — Utility projections (2026-12-25)
+
+On `8a2020f2` the shared parent converter still restored omitted members.
+A Base UI projection now resolves literal-key Omit and Pick, Partial,
+nested applications, named source types and explicit replacements before
+shared conversion. Existing validated projections take precedence. The
+resolver needs a known object shape and unambiguous member types. It does
+not try to enumerate the React DOM interface or TypeScript mapped keys.
+
+The six public div parts that omit id use a DOM subtype with an error-level
+override. Kotlin DOMAttributes already leaves onChange off div and span.
+Props that replace children, input handlers or value keep the component
+declarations. The new OTPFieldInputState is a read-only plain snapshot
+with 12 fields. The input's character and filled flag describe a single
+slot. Code passing that snapshot as OTPFieldRootState must now select the
+correct state type. This breaks nominal Kotlin subtyping while preserving
+the root's other properties, including integral length.
+
+**Checks.** Six negative consumer diagnostics covered id assignments, a
+root onChange assignment and mutation of the slot value and filled flag.
+The clean build compiled both targets, matched 1,391 files (manifest SHA-256
+`5c98c72bf2537e0842e3ebd731bf2fa6cb1c3b21a6677d6baf27419b7919887f`),
+passed 243 generator and 21 verifier tests and retained 11,220 bindings.
+Chrome DevTools CLI with `--headless=false` verified Slider 3/3, Autocomplete
+12/12, Combobox 11/11, Select 9/9 and OTP Field 7/7.
+Typing 12 filled two distinct slots with length six. Completing the code
+set complete on all six. The two-slot test repeated on `#/all` with
+69 distinct frames and 422/422 passes. Review also caught a generic name
+colliding with a qualified member. The final tests preserve the member,
+specialize ordinary array callbacks and defer nested generic binders.
