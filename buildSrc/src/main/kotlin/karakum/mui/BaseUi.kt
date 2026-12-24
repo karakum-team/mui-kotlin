@@ -1421,26 +1421,21 @@ private fun String.interfaceEventDetails(): String =
         val (name, base, typeArguments, members) = match.destructured
 
         val second = typeArguments.depthAwareSplitOnComma().getOrNull(1)
-        val customProperties = when {
-            second == null -> null
-
-            // Assumed to be available because it is either declared in this file or imported from another.
-            // (e.g. `ChangeEventCustomProperties` is imported from `../utils/types.js`).
-            // `combobox` passes an inline object literal instead (`BaseUIGenericEventDetails<Reason, { … }>`),
-            // which has no Kotlin form and no name to extend.
-            !second.contains("{") -> second
-
-            else -> {
-                println("Base UI: $name drops the extra properties of $base<…, $second>")
-                null
-            }
-        }
+        // Inline fields belong directly to the event (Menu label, Tabs activation direction).
+        val inlineMembers = second
+            ?.takeIf { it.startsWith("{") && it.endsWith("}") }
+            ?.removeSurrounding("{", "}")
+            ?.let { requireNotNull(it.splitBaseUiType(";")) { "Malformed inline properties in $name" } }
+            ?.filter { it.isNotBlank() }
+            ?.joinToString("") { "\n  ${it.trim()};" }
+            .orEmpty()
+        val customProperties = second?.takeUnless { inlineMembers.isNotEmpty() }
 
         val parents = listOfNotNull(base, customProperties).joinToString(", ")
 
         // The closing brace must start its own line: the shared member extractor cuts bodies at the
         // `\n}` boundary, and a brace trailing the last member makes it run on into whatever follows.
-        "export interface $name extends $parents {${members.trimEnd()}\n}\n"
+        "export interface $name extends $parents {$inlineMembers${members.trimEnd()}\n}\n"
     }
 
 // `export type XEventDetails = Base<args>[ & { members }];` — the arguments are captured rather than

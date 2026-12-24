@@ -112,6 +112,7 @@ class BaseUiCollapsibleTest {
         val file = directory.resolve(HOOK)
         val source = file.readText()
         assertEquals(source, adaptBaseUiCollapsiblePart(source, "useCollapsibleRoot"))
+        assertContains(convert(directory, HOOK), "var handleTrigger: (event: react.dom.events.UIEvent<*, *>)->Unit")
         val expected = convert(directory, ROOT)
         file.writeText(source.replace("mounted: boolean;", "mounted: boolean | undefined;"))
         validateBaseUiCollapsible(directory)
@@ -215,6 +216,7 @@ class BaseUiCollapsibleTest {
                   disabled: boolean;
                   mounted: boolean;
                   open: boolean;
+                  handleTrigger: (event: React.MouseEvent | React.KeyboardEvent) => void;
                   setOpen: (open: boolean) => void;
                   transitionStatus: TransitionStatus;
                 }

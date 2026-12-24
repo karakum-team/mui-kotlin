@@ -122,7 +122,7 @@ val CollapsibleSample: Sample = Sample(
     kind = Kind.Check,
     covers = listOf(
         "Collapsible.Root/Trigger/Panel (3 parts)",
-        "CollapsibleRootProps.open / onOpenChange",
+        "CollapsibleRootProps.open / onOpenChange, including the trigger press event",
         "CollapsibleRootProps.disabled",
         "CollapsiblePanelProps.keepMounted",
         "Root, Trigger and Panel state factories, copies and className/style/render helpers",
@@ -140,6 +140,7 @@ val CollapsibleSample: Sample = Sample(
         var keepPanelMounted by useState(false)
         var changes by useState(0)
         var reason by useState("-")
+        var triggerEvent by useState("-")
         var domChecks by useState<List<Check>?>(null)
 
         useEffect(open, collapsibleDisabled, keepPanelMounted) {
@@ -290,6 +291,7 @@ val CollapsibleSample: Sample = Sample(
                     "keepMounted" to keepPanelMounted.toString(),
                     "changes" to changes,
                     "reason" to reason,
+                    "triggerEvent" to triggerEvent,
                 )
             }
 
@@ -302,6 +304,7 @@ val CollapsibleSample: Sample = Sample(
                     open = nextOpen
                     changes += 1
                     reason = details.reason
+                    triggerEvent = details.event.type.toString()
                 }
                 disabled = collapsibleDisabled
                 className { state -> collapsibleClass("root", state) }

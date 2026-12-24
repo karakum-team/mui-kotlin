@@ -14,7 +14,7 @@ indexed access in component props.
 
 1. Context Menu positioning landed in `6cb3a28e`. [BUI-074](../history/base-ui.md#bui-074--slider-value-modes-2026-12-24)
    covers the scalar and range Slider API.
-2. Next, complete shared callback conversion, utility types, namespace and
+2. BUI-075 completes callback conversion. Next, address utility types, namespace and
    indexed references, public export validation and the override audit.
    Follow the [agreed sequence](#agreed-sequence-for-the-remaining-work).
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
@@ -725,8 +725,9 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
     parts and their shared separator metadata.
 
 14. **Independent callback conversion.** BUI-074 resolves both Slider
-    callbacks. Three Menu highlight callbacks and the internal Collapsible
-    trigger still widen as a whole.
+    callbacks. [BUI-075](../history/base-ui.md#bui-075--callback-conversion-2026-12-25)
+    preserves both Menu callback parameters and the internal Collapsible
+    trigger. The Base UI parser resolves each parameter and return separately.
 15. **Kotlin render callback names.** Base UI treats a capitalized JavaScript
     function name as a possible component. Kotlin can derive such names from
     enclosing sample declarations. BUI-074 uses a lower-case track renderer.
@@ -972,8 +973,7 @@ portals, and event flows have to work together. A successful compilation is only
   `closeParentOnEsc` prop is retained with its no-effect note, its shared Menu reason union stays typed,
   and its root actions ref is typed. NavigationMenu retains its `Value` parameter and typed change event,
   with sealed activation direction and a typed root actions ref. Samples check checkbox state, submenu
-  nesting, Escape and open/close behavior. ContextMenu's inherited `onItemHighlighted` callback
-  is widened under gap 14.
+  nesting, Escape and open/close behavior. BUI-075 restores Context Menu's inherited `onItemHighlighted` callback.
   [BUI-030](../history/base-ui.md#bui-030--tooltip-preview-card-context-menu-navigation-menu-2026-12-12).
 - [x] **Toast sample (gap 20).** The anchored toast passes the same object to `Toast.Positioner`
   and `Toast.Root`. The sample exercises `Toast.Arrow`, `Toast.Action` and targeted manager
@@ -1063,7 +1063,7 @@ The following changes also affect integrated modules.
   `anchor`, `sideOffset` and `alignOffset` at the shared parent, where these
   unions still widen to `Any?`.
 - [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent
-  conversion of callback parameters/return types (gap 14). This includes indexed accesses whose
+  conversion of callback parameters/return types (gap 14, complete in BUI-075). This includes indexed accesses whose
   parent member type also requires generic, union or utility-type resolution.
 - [x] **[Menu filter API](#menu-filter-api-study).** BUI-059 adds the missing namespace
   function and two public type aliases alongside the existing filtering components.

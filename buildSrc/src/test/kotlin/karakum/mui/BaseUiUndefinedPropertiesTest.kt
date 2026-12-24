@@ -142,13 +142,13 @@ class BaseUiUndefinedPropertiesTest {
             """,
         )
 
-        assertContains(result.main, "var callback: ((config: Any)->Unit)?")
+        assertContains(result.main, "var callback: ((config: Any? /* { enabled: boolean; } */)->Unit)?")
         assertContains(result.main, "var multiline: String?")
         assertContains(result.main, "var spaced: String?")
     }
 
     @Test
-    fun leavesOptionalMembersCallbackResultsAndNestedUnionsUnchanged() {
+    fun makesOnlyTheCallbackResultsNullableInRequiredFunctions() {
         val source = """
             export interface Unaffected {
               label?: string | undefined;
@@ -165,10 +165,13 @@ class BaseUiUndefinedPropertiesTest {
         """.trimIndent()
 
         assertEquals(source, adaptBaseUiContent(source, emptyMap(), emptyMap()))
-        assertEquals(
-            convert("Unaffected", source, baseUi = false),
-            convert("Unaffected", source),
-        )
+        val baseUi = convert("Unaffected", source)
+        val mui = convert("Unaffected", source, baseUi = false)
+        assertContains(baseUi.main, "var result: ()->String?")
+        assertContains(baseUi.main, "var groupedResult: ()->String?")
+        val resultProperties = Regex("""(?m)^\s*var (result|groupedResult): .+$""")
+        assertEquals(mui.main.replace(resultProperties, ""), baseUi.main.replace(resultProperties, ""))
+        assertEquals(mui.extensions, baseUi.extensions)
     }
 
     @Test

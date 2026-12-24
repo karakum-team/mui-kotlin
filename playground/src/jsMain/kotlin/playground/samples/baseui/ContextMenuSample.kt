@@ -23,6 +23,7 @@ val ContextMenuSample: Sample = Sample(
             "CheckboxItem/CheckboxItemIndicator/LinkItem/RadioGroup/RadioItem/RadioItemIndicator/" +
             "SubmenuRoot/SubmenuTrigger/Separator (19 parts)",
         "ContextMenuRootProps controlled open and typed change reason union",
+        "ContextMenuRootProps.onItemHighlighted",
         "ContextMenu.Positioner pointer defaults, side, align, numeric and callback offsets, arrowPadding",
         "Menu interaction states, checkbox/radio selection, separators, and nested submenu",
         "ContextMenu trigger, positioner, popup, item, and arrow metadata",
@@ -37,6 +38,7 @@ val ContextMenuSample: Sample = Sample(
         var isOpen by useState(false)
         var lastAction by useState("-")
         var lastReason by useState("-")
+        var lastHighlight by useState("-")
         var pinToTop by useState(false)
         var sortBy by useState("name")
 
@@ -128,6 +130,7 @@ val ContextMenuSample: Sample = Sample(
                 "open" to isOpen,
                 "action" to lastAction,
                 "reason" to lastReason,
+                "highlight" to lastHighlight,
                 "pinToTop" to pinToTop,
                 "sortBy" to sortBy,
             )
@@ -200,6 +203,9 @@ val ContextMenuSample: Sample = Sample(
 
             ContextMenu.Root {
                 open = isOpen
+                onItemHighlighted = { item, details ->
+                    lastHighlight = "${item?.tagName ?: "none"}/${details.label ?: "none"}/${details.reason}"
+                }
                 onOpenChange = { nextOpen, eventDetails ->
                     isOpen = nextOpen
                     lastReason = eventDetails.reason.toString()

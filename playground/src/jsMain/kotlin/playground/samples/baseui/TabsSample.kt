@@ -70,6 +70,7 @@ val TabsSample: Sample = Sample(
     content = FC<Props> {
         var activeTab by useState<Any?>("overview")
         var orientation by useState(Orientation.horizontal)
+        var lastDirection by useState(TabsTabActivationDirection.none)
         var settingsDisabled by useState(false)
 
         Global {
@@ -193,6 +194,7 @@ val TabsSample: Sample = Sample(
                 fields = listOf(
                     "activeTab" to (activeTab?.toString() ?: "none"),
                     "orientation" to if (orientation == Orientation.horizontal) "horizontal" else "vertical",
+                    "activationDirection" to lastDirection.toString(),
                     "settingsDisabled" to settingsDisabled.toString(),
                 )
             }
@@ -203,7 +205,8 @@ val TabsSample: Sample = Sample(
                 id = ElementId("bui-tabs-container")
                 value = activeTab
                 this.orientation = orientation
-                onValueChange = { next, _: TabsRootChangeEventDetails ->
+                onValueChange = { next, details ->
+                    lastDirection = details.activationDirection
                     activeTab = next
                 }
                 className { state ->

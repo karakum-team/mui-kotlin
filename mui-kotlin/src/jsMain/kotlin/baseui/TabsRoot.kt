@@ -61,4 +61,6 @@ external interface TabsRootState {
     var tabActivationDirection: TabsTabActivationDirection
 }
 
-external interface TabsRootChangeEventDetails : BaseUIChangeEventDetails
+external interface TabsRootChangeEventDetails : BaseUIChangeEventDetails {
+    var activationDirection: TabsTabActivationDirection
+}

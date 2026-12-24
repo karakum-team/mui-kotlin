@@ -9,6 +9,7 @@ package baseui
 
 import react.PropsWithChildren
 import react.ReactNode
+import web.html.HTMLElement
 
 external interface MenuRootProps<Payload> : PropsWithChildren {
     /**
@@ -66,7 +67,7 @@ external interface MenuRootProps<Payload> : PropsWithChildren {
      * - `'none'`: the highlight changed for another reason, such as automatic highlighting while
      *   filtering, the item list changing, or the popup opening or closing.
      */
-    var onItemHighlighted: Any? /* (highlightedItem: HTMLElement | undefined, eventDetails: MenuRootHighlightEventDetails) => void */
+    var onItemHighlighted: ((highlightedItem: HTMLElement?, eventDetails: MenuRootHighlightEventDetails) -> Unit)?
 
     /**
      * Whether the menu is currently open.
@@ -140,4 +141,9 @@ external interface MenuRootChangeEventDetails : BaseUIChangeEventDetails {
     var preventUnmountOnClose: () -> Unit
 }
 
-external interface MenuRootHighlightEventDetails : BaseUIHighlightEventDetails
+external interface MenuRootHighlightEventDetails : BaseUIHighlightEventDetails {
+    /**
+     * The highlighted item's `label` prop, or its text content when the prop is not set.
+     */
+    var label: String?
+}

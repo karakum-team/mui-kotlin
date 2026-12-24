@@ -45,7 +45,7 @@ external interface UseCollapsibleRootReturnValue {
      */
     var disabled: Boolean
 
-    var handleTrigger: Any? /* (event: React.MouseEvent | React.KeyboardEvent) => void */
+    var handleTrigger: (event: react.dom.events.UIEvent<*, *>) -> Unit
 
     /**
      * Whether the collapsible panel is mounted for transition and hidden-state

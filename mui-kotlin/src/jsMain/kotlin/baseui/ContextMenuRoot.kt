@@ -11,6 +11,7 @@ import kotlinx.js.JsPlainObject
 import react.PropsWithChildren
 import react.ReactNode
 import react.RefObject
+import web.html.HTMLElement
 
 external interface ContextMenuRootProps : PropsWithChildren {
     /**
@@ -51,7 +52,7 @@ external interface ContextMenuRootProps : PropsWithChildren {
      * - `'none'`: the highlight changed for another reason, such as automatic highlighting while
      *   filtering, the item list changing, or the popup opening or closing.
      */
-    var onItemHighlighted: Any? /* (highlightedItem: HTMLElement | undefined, eventDetails: MenuRootHighlightEventDetails) => void */
+    var onItemHighlighted: ((highlightedItem: HTMLElement?, eventDetails: MenuRootHighlightEventDetails) -> Unit)?
 
     /**
      * Whether the menu is currently open.

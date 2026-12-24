@@ -4081,3 +4081,29 @@ scalar from 40 to 45 and the range from 20–70 to 20.5–69.5. A pointer
 sequence on the track reported 80 with `track-press` on change and commit.
 The keyboard test repeated on `#/all` with 69 distinct frames, 422/422 checks,
 no callback-name warning and two existing form field issues.
+
+## BUI-075 — Callback conversion (2026-12-25)
+
+On `1de45854`, four callbacks still widened as a whole. A Base UI parser
+now resolves individual parameter types and the return independently,
+including nested callbacks, optional parameters and nullable return types.
+Unsupported components of a signature retain their own source marker.
+The MUI path stays separate. Mouse and keyboard events share the React
+wrapper's `UIEvent<*, *>` parent. The internal Collapsible hook has no npm
+runtime export, so the public Trigger supplies the browser check.
+Inline event properties now preserve Menu's nullable highlight label and
+Tabs' activation direction. Review prompted a separate one-line fixture.
+Drawer's nullable snap point retains its number-or-string union marker.
+
+Chrome DevTools CLI with `--headless=false` verified Menu 11/11, Context
+Menu 5/5, Collapsible 11/11, Tabs 6/6 and Drawer 5/5. Keyboard navigation
+reported DIV/Café, DIV/Email in the submenu and DIV/Open in Context Menu.
+Enter opened Collapsible with a click and selecting Details reported right.
+These interactions also passed on `#/all` with 69 distinct frames, 422/422
+checks and no failed checks or new console errors.
+
+The final clean build compiled both targets and reproduced all 1,390 files
+(SHA-256 `7ba7d9d98fa6e1b54dacd08632e1007562a02f6e4929e4aa718e79977b26a40c`).
+All 235 generator tests and 21 verifier tests passed. The 11,220 runtime
+bindings were unchanged. The one-line multi-field regression passed review.
+The final route run reproduced the same counts.

@@ -120,7 +120,7 @@ external interface DrawerRootProps<Payload> : PropsWithChildren {
     /**
      * Callback fired when the snap point changes.
      */
-    var onSnapPointChange: ((snapPoint: Any /* Any /* Number | String */ */?, eventDetails: DrawerRootSnapPointChangeEventDetails) -> Unit)?
+    var onSnapPointChange: ((snapPoint: Any? /* number | string */, eventDetails: DrawerRootSnapPointChangeEventDetails) -> Unit)?
 }
 
 @JsPlainObject

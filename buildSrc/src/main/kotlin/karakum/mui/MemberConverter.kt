@@ -116,7 +116,9 @@ private fun convertProperty(
     val rawType = source.substringAfter(":").removePrefix(" ")
     val undefinedType = if (nullableUndefined && !optional) normalizeBaseUiUndefinedType(rawType) else null
     val jsName = if (rawNameToken.startsWith("'")) rawNameToken.removeSurrounding("'") else null
+    val callbackType = if (nullableUndefined) rawType.toBaseUiFunctionType(knownTypes, optional) else null
     val type = ARIA_ATTR_TYPES[jsName]
+        ?: callbackType
         ?: kotlinType(undefinedType ?: rawType, name, knownTypes)
 
     if (name == "children") {
@@ -159,6 +161,7 @@ private fun convertProperty(
             unwrapRedundantParens(typeWithoutNullable) != typeWithoutNullable
 
     val fullType = when {
+        callbackType != null -> type
         !optional && undefinedType == null -> type
         type == DYNAMIC -> type
         type.startsWith("$DYNAMIC ") -> type

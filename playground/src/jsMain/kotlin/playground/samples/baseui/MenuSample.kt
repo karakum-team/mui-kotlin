@@ -52,6 +52,7 @@ val MenuSample: Sample = Sample(
         "value-or-callback props",
         "inferred div onClick events on Item/CheckboxItem/RadioItem/SubmenuTrigger",
         "preventBaseUIHandler/baseUIHandlerPrevented",
+        "MenuRootProps and MenuSubmenuRootProps onItemHighlighted",
         "Menu.Positioner side/align overrides, root and submenu defaults, offsets and collisionPadding",
         "Menu.useFilter / MenuFilter / MenuFilterOptions, typed matching and provider substring/prefix modes",
         "Menu.Handle / createHandle / open / close / isOpen, detached triggers and typed payload children",
@@ -78,6 +79,8 @@ val MenuSample: Sample = Sample(
         var lastAction by useState("-")
         var lastReason by useState("-")
         var clickTarget by useState("-")
+        var rootHighlight by useState("-")
+        var submenuHighlight by useState("-")
         var shuffleClickPrevented by useState(false)
         var useAlignOffset by useState(true)
         var prefixFilter by useState(false)
@@ -192,6 +195,8 @@ val MenuSample: Sample = Sample(
                 "action" to lastAction,
                 "reason" to lastReason,
                 "clickTarget" to clickTarget,
+                "rootHighlight" to rootHighlight,
+                "submenuHighlight" to submenuHighlight,
                 "shuffleClickPrevented" to shuffleClickPrevented,
                 "alignOffset" to menuAlignOffset,
             )
@@ -271,6 +276,9 @@ val MenuSample: Sample = Sample(
             modal = false
             loopFocus = true
             highlightItemOnHover = true
+            onItemHighlighted = { item, details ->
+                rootHighlight = "${item?.tagName ?: "none"}/${details.label ?: "none"}/${details.reason}"
+            }
             onOpenChange = { open, eventDetails ->
                 lastReason = (if (open) "open:" else "close:") + eventDetails.reason
             }
@@ -525,6 +533,9 @@ val MenuSample: Sample = Sample(
                             }
 
                             Menu.SubmenuRoot {
+                                onItemHighlighted = { item, details ->
+                                    submenuHighlight = "${item?.tagName ?: "none"}/${details.label ?: "none"}/${details.reason}"
+                                }
                                 Menu.SubmenuTrigger {
                                     onClick = { event ->
                                         recordClick("share", event.currentTarget)
