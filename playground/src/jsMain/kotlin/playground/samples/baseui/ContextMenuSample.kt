@@ -35,6 +35,7 @@ val ContextMenuSample: Sample = Sample(
             "adjust. Use the arrow keys to move through actions, Enter to activate, and " +
         "Escape to close. The status reports the latest action and change reason.",
     content = FC<Props> {
+        val submenuGap: OffsetFunction = { data -> (data.anchor.width / 4.0).coerceAtMost(4.0) }
         var isOpen by useState(false)
         var lastAction by useState("-")
         var lastReason by useState("-")
@@ -349,7 +350,7 @@ val ContextMenuSample: Sample = Sample(
                                         ContextMenu.Positioner {
                                             side = Side.inlineEnd
                                             align = Align.start
-                                            sideOffset = { _: Any -> 4 }
+                                            sideOffset = submenuGap
                                             alignOffset = 0
                                             arrowPadding = 4.5
                                             className { state ->

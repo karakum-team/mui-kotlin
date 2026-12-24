@@ -9,13 +9,12 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 **All 43 runtime modules** of `@base-ui/react` 1.9.0 have generated imports and
 41 registered samples. Radio and Toggle each share a sample with their group.
 [BUI-044](../history/base-ui.md#bui-044--mergeprops-2026-12-16) completes module
-integration. Group 4 still has open type gaps, including utility types and
-indexed access in component props.
+integration. Group 4 is completing its public export and override audits.
 
 1. Context Menu positioning landed in `6cb3a28e`. [BUI-074](../history/base-ui.md#bui-074--slider-value-modes-2026-12-24)
    covers the scalar and range Slider API.
-2. BUI-075 completes callback conversion and BUI-076 adds utility projections. Next, address namespace and
-   indexed references, public export validation and the override audit.
+2. BUI-075 completes callback conversion and BUI-076 adds utility projections. BUI-077 covers namespace and
+   indexed references. Next, validate exports and complete the override audit.
    Follow the [agreed sequence](#agreed-sequence-for-the-remaining-work).
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
@@ -641,27 +640,14 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    **Follow-up completed in `f6958fa9`.** `harvestBaseUiExportedTypes` collects named aliases
    and literal unions before conversion. `MenuRootProps.orientation` is now `MenuRootOrientation?`.
 
-6. **The alias map covers selected part and extra files.** BUI-040 resolves
-   `Form.ValidationMode` and the validation callback using `Form.Values` in Field. BUI-036 resolves
-   `AriaCombobox.Props`, actions and events for Combobox. BUI-038 applies Autocomplete's
-   own exclusions and replacements. Toast, Tooltip and Preview Card portals already inherit
-   `BaseUiDivProps` through the direct upstream `BaseUIComponentProps` parent.
-   
-   The two-level form `Menu.Root.Props` (`context-menu`) and `Field.Control.Props` (`input`) is now resolved:
-   `buildBaseUiAliases` accepts `modules` and maps `$namespace.${part.alias}.$member` to target declarations
-   from per-part namespace members (e.g. `Field.Control.Props` → `FieldControlProps`, `Field.Control.ChangeEventDetails` → `FieldControlChangeEventDetails`),
-   enabling cross-module references while leaving bare identifiers untouched to preserve comments.
-
-   Distinct from the alias-map bug `slider` closed (see Done): that one dropped the *first* member of
-   every block it did read. This one is about which files get read at all.
-7. **`flattenBaseUiNamespaces` deletes namespace members it could not parse.** It removes the whole
-   block, and `NAMESPACE_ALIAS` only understands `type` members — so an `interface` declared inside a
-   namespace is dropped silently rather than flattened. That is what cost `MenuPortal` its parent (now
-   closed, see Done), and `resolveNamespaceStubs` works around it one entry at a time rather than fixing
-   the flattening. Outside `internals/` and `floating-ui-react/` there is exactly one such namespace (`AriaCombobox`). BUI-036 handles its nested actions specifically. Still unlogged:
-   `unusedBaseUiStubs` only notices
-   when a *known* stub stops being referenced, not when a namespace member is dropped in the first place,
-   which is the failure that has to be found by hand today.
+6. **Public aliases and indexed types.** [BUI-077](../history/base-ui.md#bui-077--namespace-and-indexed-references-2026-12-25)
+   follows the public type exports, preserving the part, cross-module and dedicated
+   mappings. The remaining mixed input and anchor unions use the same open type
+   as the React bindings. Use `OffsetFunction` for typed offset callbacks.
+7. **Namespace members.** BUI-077 replaces the alias-only block deletion.
+   It flattens interfaces, resolves local and cross-module names, validates
+   unsupported shapes and handles non-forwarding aliases such as
+   `NavigationMenuRoot.Value<T>`. AriaCombobox retains its dedicated adapter.
 8. ~~**`instant` is typed `mui.system.Union`**~~ — done. Added inline literal union properties
    (`instant`, `thumbAlignment`, `thumbCollisionBehavior`, `positionMethod`, `priority`, `swipeDirection`)
    to `UNION_PROPERTIES` and implemented `harvestBaseUiExportedTypes`, generating per-part sealed
@@ -1054,7 +1040,7 @@ The following changes also affect integrated modules.
   keeps `Slider.Root` public as an FC. Use `Slider.Root<SliderSingleRootProps>`
   for `Double` or `Slider.RangeRoot` for `ReadonlyArray<Double>`.
   Set an array value or default. Change the React key when switching modes.
-- [ ] **Model utility types faithfully** (gap 19). Cover `Omit`, `Pick`, `Partial`, their nesting,
+- [x] **Model utility types faithfully** (gap 19). Cover `Omit`, `Pick`, `Partial`, their nesting,
   and omitted or redeclared members. [BUI-061](#accordion-value-api-study) covers the two
   Accordion projections. [BUI-063](#toast-data-and-promise-api-study) covers Toast.
   [BUI-065](#field-validity-api-study) covers Field validity and
@@ -1062,10 +1048,9 @@ The following changes also affect integrated modules.
   [BUI-069](#tooltip-positioner-api-study) covers Tooltip positioning.
   [BUI-071](#menu-positioner-api-study) covers Menu positioning.
   [BUI-073](#context-menu-positioner-api-study) restores `side`, `align` and
-  `arrowPadding` on Context Menu. BUI-076 adds shared projections. Assess
-  `anchor`, `sideOffset` and `alignOffset` at the shared parent, where these
-  unions still widen to `Any?`.
-- [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent
+  `arrowPadding` on Context Menu. BUI-076 adds shared projections. BUI-077 records the
+  shared anchor and offset decision and exposes the named callback type.
+- [x] **General namespace/type resolution** (BUI-077, gaps 6 and 7), and independent
   conversion of callback parameters/return types (gap 14, complete in BUI-075). This includes indexed accesses whose
   parent member type also requires generic, union or utility-type resolution.
 - [x] **[Menu filter API](#menu-filter-api-study).** BUI-059 adds the missing namespace

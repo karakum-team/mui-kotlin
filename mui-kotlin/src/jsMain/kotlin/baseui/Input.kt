@@ -21,12 +21,12 @@ external interface InputProps :
     /**
      * The default value of the input. Use when uncontrolled.
      */
-    var defaultValue: Any? /* FieldControlProps['defaultValue'] */
+    var defaultValue: Any? /* string | number | readonly string[] */
 
     /**
      * The value of the input. Use when controlled.
      */
-    var value: Any? /* React.ComponentProps<'input'>['value'] */
+    var value: Any? /* string | number | readonly string[] */
 }
 
 external interface InputState : FieldControlState

@@ -81,6 +81,7 @@ val NumberFieldSample: Sample = Sample(
                     NumberField.Input {
                         className = ClassName("number-input")
                         ariaLabel = "Quantity"
+                        ariaRoleDescription = "Quantity control"
                     }
 
                     NumberField.Increment {

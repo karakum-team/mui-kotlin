@@ -4138,3 +4138,42 @@ set complete on all six. The two-slot test repeated on `#/all` with
 69 distinct frames and 422/422 passes. Review also caught a generic name
 colliding with a qualified member. The final tests preserve the member,
 specialize ordinary array callbacks and defer nested generic binders.
+
+## BUI-077 — Namespace and indexed references (2026-12-25)
+
+Base revision `5a89b52d`. For type discovery,
+the generator follows the public type re-exports and the existing explicit
+dependencies. It reads balanced namespace members, flattens interfaces,
+resolves forwarding chains, substitutes arguments and defaults, and diagnoses
+collisions, cycles and unsupported signatures. NavigationMenuRoot.Value
+expands to the argument or null. The dedicated AriaCombobox and Form
+contracts remain in place. The inventory across 43 modules found 233
+type namespace re-exports, all already present among selected files.
+Independent review found a missing alias default and a namespace-local
+default case. Both now have regression coverage.
+
+The installed Menu and Submenu action refs use `RefObject<MenuRootActions>`.
+Context Menu keeps its named alias. NumberField's role description is a
+String. The Input, Toolbar and Field defaults and Input value resolve to
+the same string, number or read-only string array as the indexed React
+types. Both HTMLAttributes and InputHTMLAttributes in kotlin-wrappers
+`aa1460401a` represent these unions as `Any?` with the alternatives documented.
+The declarations now record those types directly.
+
+Numeric offsets remain assignable, including existing integer literals.
+The named callback arm `OffsetFunction` accepts immutable placement data and
+returns fractional pixels. The raw offset properties still accept an
+arbitrary value because Kotlin lacks a native union of a number and a
+function. Narrowing anchor to Element would reject the public virtual
+element, ref and supplier forms. Retain all arms at the shared parent,
+including the inherited Context Menu properties. A cast or a family of
+custom setters would move the trade-off to every call site.
+
+**Verification.** Clean library and playground build, 253 generator tests,
+21 verifier tests, 11,220 unchanged bindings. All 1,392 files matched
+(SHA-256 `74a35c2ed3f0b5e621957cd3643982afe2fe4906509bb63f1aed226365b53888`).
+In visible Chrome via Chrome DevTools CLI both action refs were populated.
+Menu passed 11/11 and Context Menu 5/5. Submenu gaps measured 4 px with
+256 and 220 px triggers. Toolbar passed 6/6, Field and Input 2/2 each.
+Number Field mounted with `aria-roledescription="Quantity control"`.
+The same geometry and actions passed on `#/all` with 69 frames and 422/422 checks.

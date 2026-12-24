@@ -787,10 +787,10 @@ internal fun adaptBaseUiContent(
         // a call signature. `drawer/title/DrawerTitle.d.ts` and `.../DrawerDescription.d.ts` put
         // `export interface DrawerTitleState {}` directly before a callable interface and would lose
         // the State type silently.
+        .flattenBaseUiNamespaces(aliases)
         .dropCallSignatureInterfaces()
         .dropNonExportedInterfaces()
         .expandEmptyInterfaceBodies()
-        .flattenBaseUiNamespaces(aliases)
         .substituteTypeParameterBounds(knownTypes)
         .replace("FilterDropdownRoot.ChangeEventReason", "'inputChange' | 'inputClear' | 'clearPress' | 'popupClose'")
         .replace("FilterDropdownRoot.ChangeEventDetails", "BaseUIChangeEventDetails")
@@ -907,12 +907,19 @@ internal val BASE_UI_OTP_FIELD_KNOWN_TYPES = mapOf(
     "React.HTMLAttributes<HTMLInputElement>['inputMode']" to "web.html.InputMode",
 )
 
+private const val BASE_UI_INPUT_VALUE = "Any? /* string | number | readonly string[] */"
+
 // Exact indexed accesses whose parent member is known. BaseUiDivProps inherits the div's currentTarget
 // type; upstream WithBaseUIEvent additionally gives the event Base UI's prevention method and flag.
 internal val BASE_UI_INDEXED_ACCESS_TYPES = mapOf(
     "BaseUiDivProps['onClick']" to
             "react.dom.events.EventHandler<BaseUIMouseEvent<web.html.HTMLDivElement>>",
     "React.AriaAttributes['aria-valuetext']" to "String",
+    "React.AriaAttributes['aria-roledescription']" to "String",
+    // React exposes all three forms on the corresponding DOM attributes in kotlin-wrappers.
+    "React.ComponentProps<'input'>['defaultValue']" to BASE_UI_INPUT_VALUE,
+    "React.ComponentProps<'input'>['value']" to BASE_UI_INPUT_VALUE,
+    "FieldControlProps['defaultValue']" to BASE_UI_INPUT_VALUE,
 )
 
 /** Slot counts are integral in the root props and both OTP Field states. */
@@ -1492,85 +1499,6 @@ private fun String.arrowifyMethodSignatures(): String =
 
 private val METHOD_SIGNATURE =
     Regex("""^(\s+)(\w+)\(([^)]*)\): ([\w.<>\[\]| ]+);$""", RegexOption.MULTILINE)
-
-private fun String.flattenBaseUiNamespaces(
-    aliases: Map<String, String>,
-): String {
-    var result = NAMESPACE_BLOCK.replace(this, "")
-
-    // Longest first: `Menu.Root.Props` must not be partially rewritten by a `Menu.Root` entry.
-    for ((reference, target) in aliases.entries.sortedByDescending { it.key.length }) {
-        result = result.replace(
-            Regex(Regex.escape(reference) + "(?![A-Za-z0-9_])"),
-            Regex.escapeReplacement(target),
-        )
-    }
-
-    return result
-}
-
-/**
- * Collects `<Namespace>.<Member>` → flat-declaration aliases from every given `.d.ts`, so that
- * cross-file references resolve. See [flattenBaseUiNamespaces].
- */
-internal fun buildBaseUiAliases(
-    files: Iterable<File>,
-    modules: Iterable<BaseUiModule> = emptyList(),
-): Map<String, String> {
-    val aliases = mutableMapOf<String, String>()
-
-    for (file in files) {
-        // Base UI ships its `.d.ts` without a trailing newline, and the namespace block is the last
-        // declaration in the file — `NAMESPACE_BLOCK` needs the closing `}` to be newline-terminated,
-        // so add it here as `convertDefinitions` does for the conversion pass.
-        val content = file.readText()
-            .replace("\r\n", "\n")
-            .let { if (it.endsWith("\n")) it else "$it\n" }
-
-        for (block in NAMESPACE_BLOCK.findAll(content)) {
-            val (namespace, body) = block.destructured
-
-            for (alias in NAMESPACE_ALIAS.findAll(body)) {
-                val (member, target) = alias.destructured
-                aliases["$namespace.$member"] = target
-            }
-        }
-    }
-
-    // Two-level namespace references across modules: `Field.Control.Props` (used by `input`),
-    // `Menu.Root.Props` (used by `context-menu`), etc.
-    // Maps `$namespace.${part.alias}.$member` -> target for every member discovered above.
-    for (module in modules) {
-        val namespace = module.namespace ?: continue
-        for (part in module.parts) {
-            val prefix = "${part.declaredName}."
-            for ((key, target) in aliases.filterKeys { it.startsWith(prefix) }) {
-                val member = key.removePrefix(prefix)
-                aliases["$namespace.${part.alias}.$member"] = target
-            }
-        }
-    }
-
-    return aliases
-}
-
-private val NAMESPACE_BLOCK = Regex("""export declare namespace (\w+) \{\n(.*?)\n}\n""", RegexOption.DOT_MATCHES_ALL)
-
-// `type Props<Payload = unknown> = MenuRootProps<Payload>;` → member `Props`, target `MenuRootProps`.
-// The target is captured without its own type arguments (see flattenBaseUiNamespaces).
-// The optional `<…>` is the alias' own parameter list, which may carry defaults containing `=`
-// (`type Props<Payload = unknown> = …`), so it is matched up to its closing angle bracket — tolerating
-// one level of nesting, as `GENERIC_INTERFACE` and `EVENT_DETAILS_ALIAS` do. Without that,
-// `form`'s `type Props<FormValues extends Record<string, any> = Record<string, any>> = FormProps<…>`
-// stops at the inner `>` and maps `Form.Props` to `Record`, which is worse than not mapping it: an
-// unresolved dotted name is dropped by `isAcceptableParent`, whereas `Record` passes as an identifier.
-//
-// `(?:^|\n)`, not `\n`: `NAMESPACE_BLOCK` captures the body starting *at* its first member, so anchoring
-// on a preceding newline dropped that member from every block — `MenuPopup.Props` and `MenuRoot.State`
-// among them. Nothing referred to a first member until `slider`, whose `SliderLabelProps` is declared
-// against `SliderLabel.State`.
-private val NAMESPACE_ALIAS =
-    Regex("""(?:^|\n)\s*type (\w+)(?:<(?:[^<>]|<[^<>]*>)*>)?\s*=\s*([A-Za-z0-9_.]+)""")
 
 /**
  * Scans Base UI `.d.ts` files for exported type aliases and string-literal unions so that per-part

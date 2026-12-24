@@ -9,6 +9,7 @@ package baseui
 
 import react.PropsWithChildren
 import react.ReactNode
+import react.RefObject
 import web.html.HTMLElement
 
 external interface MenuRootProps<Payload> : PropsWithChildren {
@@ -101,7 +102,7 @@ external interface MenuRootProps<Payload> : PropsWithChildren {
      *   Whether it leaves the DOM is decided by `keepMounted` on the portal.
      * - `close`: Closes the menu imperatively when called.
      */
-    var actionsRef: Any? /* React.RefObject<MenuRootActions | null> */
+    var actionsRef: RefObject<MenuRootActions>?
 
     /**
      * ID of the trigger that the menu is associated with.

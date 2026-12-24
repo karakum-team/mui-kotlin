@@ -21,7 +21,7 @@ external interface ToolbarInputProps :
      */
     var focusableWhenDisabled: Boolean?
 
-    var defaultValue: Any? /* React.ComponentProps<'input'>['defaultValue'] */
+    var defaultValue: Any? /* string | number | readonly string[] */
 }
 
 external interface ToolbarInputState : ToolbarRootState {

@@ -15,7 +15,7 @@ external interface NumberFieldInputProps :
      * @default 'Number field'
      */
     @JsName("aria-roledescription")
-    var ariaRoleDescription: Any? /* React.AriaAttributes['aria-roledescription'] */
+    var ariaRoleDescription: String?
 }
 
 external interface NumberFieldInputState : NumberFieldRootState

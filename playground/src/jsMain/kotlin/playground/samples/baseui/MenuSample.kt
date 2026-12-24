@@ -74,11 +74,14 @@ val MenuSample: Sample = Sample(
             "Switch between Dawn, Dusk and Playlist to see the active payload change or clear. " +
             "Open Dusk by ID, then queue it to close the shared menu through its handle.",
     content = FC<Props> {
+        val submenuGap: OffsetFunction = { data -> (data.anchor.width / 4.0).coerceAtMost(4.0) }
         var shuffle by useState(true)
         var sortBy by useState("date")
         var lastAction by useState("-")
         var lastReason by useState("-")
         var clickTarget by useState("-")
+        val menuActions = useRef<MenuRootActions>()
+        val submenuActions = useRef<MenuRootActions>()
         var rootHighlight by useState("-")
         var submenuHighlight by useState("-")
         var shuffleClickPrevented by useState(false)
@@ -195,6 +198,7 @@ val MenuSample: Sample = Sample(
                 "action" to lastAction,
                 "reason" to lastReason,
                 "clickTarget" to clickTarget,
+                "actions" to "${menuActions.current != null}/${submenuActions.current != null}",
                 "rootHighlight" to rootHighlight,
                 "submenuHighlight" to submenuHighlight,
                 "shuffleClickPrevented" to shuffleClickPrevented,
@@ -268,6 +272,7 @@ val MenuSample: Sample = Sample(
             // Omit filter for the provider's default substring search.
             if (prefixFilter) filter = matcher::startsWith
             Menu.Root {
+                actionsRef = menuActions
                 // Same as the default, and the only place in the repo where a generated seskar union is assigned
             // to a prop that gap 5 widened to `Any?` — proving those unions are still usable.
             orientation = MenuRootOrientation.vertical
@@ -533,6 +538,7 @@ val MenuSample: Sample = Sample(
                             }
 
                             Menu.SubmenuRoot {
+                                actionsRef = submenuActions
                                 onItemHighlighted = { item, details ->
                                     submenuHighlight = "${item?.tagName ?: "none"}/${details.label ?: "none"}/${details.reason}"
                                 }
@@ -562,7 +568,7 @@ val MenuSample: Sample = Sample(
                                         // `Any?` and both arms assign: the parent menu passes a plain
                                         // number, this one a function. If it were not called the submenu
                                         // would sit flush against its parent.
-                                        sideOffset = { _: Any -> 4 }
+                                        sideOffset = submenuGap
 
                                         className { state ->
                                             ClassName("bui-positioner bui-subpositioner ${state.placementClasses()}")

@@ -1676,6 +1676,7 @@ private val BASE_UI_KNOWN_TYPES = mapOf(
     "Direction" to "Direction",
     "DirectionalChangeReason" to "DirectionalChangeReason",
     "React.HTMLAttributes<Element>['id']" to "String?",
+    "React.RefObject<MenuRootActions | null>" to "react.RefObject<MenuRootActions>",
     "React.RefObject<DialogRootActions | null>" to "react.RefObject<DialogRootActions>",
     "React.RefObject<AlertDialogRootActions | null>" to "react.RefObject<AlertDialogRootActions>",
     "React.Dispatch<React.SetStateAction<string | null | undefined>>" to "react.StateSetter<String?>",
@@ -1906,22 +1907,21 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         }
 
     val publicFunctionFiles = functions.map { it.file }.filterNot { it.startsWith(typesDir.resolve("internals")) }
-    val files = (modules.flatMap { it.parts }.map { it.file } + publicFunctionFiles + extraFiles)
+    val namespaceTypeExports = baseUiTypeNamespaceExports(typesDir, modules)
+    val partFiles = modules.flatMap { it.parts }.map { it.file } + publicFunctionFiles + extraFiles
+    // Deduplicate shared files before filtering out the declarations with dedicated adapters.
+    val files = (partFiles + namespaceTypeExports.map { it.file })
+        .distinctBy { it.canonicalFile }
         // The following declarations have dedicated, validated contracts.
         .filterNot {
             it in popupHandleFiles || it in comboboxManualFiles || it in autocompleteManualFiles ||
                     toastPartNames[it] in BASE_UI_TOAST_NAMESPACE_EXPORTS ||
                     it == filterContract || it == form || it == useRender || it == mergeProps
         }
-        // A part file can be referenced more than once: `store/MenuHandle.d.ts` backs both `Handle` and
-        // `createHandle`, and shared parts (`../separator/Separator.d.ts`) are re-exported by several
-        // modules. An entry of `BASE_UI_EXTRA_FILES` whose module has since been added is a duplicate of
-        // that module's own part file, and drops out here.
-        .distinctBy { it.absolutePath }
 
     // Built over the whole file set up front: namespace references cross files (`MenuSubmenuRoot.d.ts`
     // extends `MenuRoot.Props`), so a per-file map would leave those unresolved.
-    val aliases = buildBaseUiAliases(files + listOfNotNull(form), modules)
+    val aliases = buildBaseUiAliases(files + listOfNotNull(form), modules, namespaceTypeExports)
     val utilityTypes = BaseUiUtilityTypes(files.map { it.readText() }, aliases)
     val harvestedTypes = harvestBaseUiExportedTypes(files)
     val baseUiKnownTypes = BASE_UI_KNOWN_TYPES + harvestedTypes + ("TextDirection" to "TextDirection")
@@ -2092,6 +2092,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                 override var id: web.dom.ElementId?
             }
         """.trimIndent(),
+        "OffsetFunction" to baseUiOffsetDeclarations(typesDir.resolve("internals/useAnchorPositioning.d.ts")),
         "TextDirection" to baseUiTextDirection(typesDir.resolve("internals/direction-context/DirectionContext.d.ts").readText()),
         "Orientation" to BASE_UI_ORIENTATION,
         "TransitionStatus" to BASE_UI_TRANSITION_STATUS,

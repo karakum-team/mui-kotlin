@@ -14,7 +14,7 @@ external interface FieldControlProps :
      */
     var onValueChange: ((value: String, eventDetails: FieldControlChangeEventDetails) -> Unit)?
 
-    var defaultValue: Any? /* React.ComponentProps<'input'>['defaultValue'] */
+    var defaultValue: Any? /* string | number | readonly string[] */
 }
 
 external interface FieldControlState : FieldRootState
