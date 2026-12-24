@@ -4036,3 +4036,48 @@ sync and browser checks passed after the fix. Final review found no issues.
   The existing Slider warning and two form field issues remained.
 
 Human review and commit remain pending. The next study covers Base UI Slider.
+
+## BUI-074 — Slider value modes (2026-12-24)
+
+Base revision `6cb3a28e` completed BUI-073. The maintainer authorized autonomous
+Group 4 choices and local commits. Group 5 stays separate.
+
+**Decision.** An unconstrained generic would accept non-numeric values. A public
+FC with two directly accessible props specializations initially compiled but
+review found that a missing range default would supply a number to an array
+callback. Base UI 1.9.0 uses the controlled value when defined and otherwise
+the initial default or scalar minimum. Explicit null masks the default.
+Keep `Slider.Root: FC<SliderRootProps>` and the React DSL specialization
+`Slider.Root<SliderSingleRootProps>` for a scalar. Use `Slider.RangeRoot` and
+`Slider.createRangeRoot` for arrays, following the Select bridge. Validate the
+effective array after the builder runs. A private bridge keeps the unchecked
+range specialization out of public FC calls. Set a new React key if switching
+modes, since an uncontrolled default is only read on mount. KDoc on both
+helpers records that precondition.
+
+The two change callbacks infer `Double` or `ReadonlyArray<Double>`; only
+change details have an active index and cancellation. Both reason unions
+come from the pinned constants. Raw state, large steps, thumb indexes and
+ARIA callback parameters follow the same numeric policy. The common DOM
+default is unavailable until a mode is chosen. The property-level exceptions
+cover Kotlin's invariant mutable override and the checked replacement of
+the deprecated common default. The React wrapper's HTML default is `Any?`
+in [JetBrains/kotlin-wrappers](https://github.com/JetBrains/kotlin-wrappers/blob/aa1460401a303bbefee773be754d75c83c32abdc/kotlin-react-dom/src/jsMain/generated/react/dom/html/HTMLAttributes.kt).
+
+**Verification.** The library and playground compiled. An independent consumer
+compiled the FC, standalone scalar and range forms. Eight negative diagnostics
+covered wrong values and defaults, a wrong callback, cancellation on commit,
+the untyped DOM default and bypassing the range helper. Review confirmed the
+initialization fix. The named lower-case track renderer avoids Base UI's
+component-name heuristic on the individual route without wrapping user
+callbacks or changing their identities.
+
+The clean build matched all 1,390 files byte-for-byte (manifest SHA-256
+`b6e039afe070ca08cd55bc069e95ccee84b093e76c61f72d455a91ec373a489e`).
+All 230 generator and 21 verifier tests passed. The 11,220 runtime requests
+and resolutions were unchanged after path normalization. In visible Chrome
+via Chrome DevTools CLI, `#/baseui/slider` passed 3/3. Arrow keys moved the
+scalar from 40 to 45 and the range from 20–70 to 20.5–69.5. A pointer
+sequence on the track reported 80 with `track-press` on change and commit.
+The keyboard test repeated on `#/all` with 69 distinct frames, 422/422 checks,
+no callback-name warning and two existing form field issues.

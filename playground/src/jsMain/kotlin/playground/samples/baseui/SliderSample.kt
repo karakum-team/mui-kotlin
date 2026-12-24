@@ -7,28 +7,16 @@ import js.objects.unsafeJso
 import playground.shell.*
 import playground.shell.Ref
 import react.*
+import react.dom.html.HTMLAttributes
 import react.dom.html.ReactHTML.div
 import web.cssom.*
 import web.cssom.LineStyle.Companion.solid
+import web.html.HTMLElement
 
-// Four things here can only be checked by running it, each of them a defect this module found:
-//  - `Slider.Value`'s `children` is a *formatting callback*, not React children. Its generated helper
-//    types the callback even though the optional nullable union is widened to `Any?` on the props.
-//  - `SliderRootState` extends `FieldRootState`, which lives in a module that is not generated as a
-//    module. `state.dirty` below is that inheritance, and it is unreachable if the dependency is lost.
-//  - `SliderRootChangeEventDetails` carries `activeThumbIndex` through a second type argument, and
-//    `SliderRootCommitEventDetails` exists at all only because every `EventDetails` alias is converted.
-//    Both are read in the handlers.
-//  - The five `<Part>State` types that upstream declares with an empty body inherit `SliderRootState`;
-//    `state.dragging` / `state.orientation` are those parents.
-//
-// Class names are literal and `bui-slider-` prefixed so they can be asserted against in the DOM.
-//
-// Running this logs one Base UI warning, and it is expected: Base UI rejects a `render` callback whose
-// function name starts with a capital, on the assumption that it is a React component passed by mistake.
-// Kotlin/JS names a lambda after the declaration enclosing it, and a component `val` is `PascalCase` by
-// convention, so every Kotlin call site of the generated `render` helper trips the heuristic. The
-// callback really is a plain render callback and calls no hooks. See docs/plans/base-ui.md gap 15.
+// Base UI uses the JavaScript function name to distinguish a render callback from a component.
+private val renderSliderTrack: (HTMLAttributes<HTMLElement>, SliderTrackState) -> ReactElement<*> =
+    { props, _ -> div.create { +props } }
+
 val SliderSample: Sample = Sample(
     id = "slider",
     library = Libraries.BaseUi,
@@ -36,6 +24,7 @@ val SliderSample: Sample = Sample(
     kind = Kind.Check,
     covers = listOf(
         "Slider.Root/Label/Value/Control/Track/Indicator/Thumb (7 parts)",
+        "SliderSingleRootProps and SliderRangeRootProps",
         "className/style/render state helpers",
         "SliderRootChangeEventDetails (activeThumbIndex) / SliderRootCommitEventDetails",
         "Slider.Value typed children formatting callback (formattedValues, values)",
@@ -45,23 +34,33 @@ val SliderSample: Sample = Sample(
     fileName = "SliderSample.kt",
     refs = listOf(
         Ref("docs/plans/base-ui.md", "https://github.com/karakum-team/mui-kotlin/blob/main/docs/plans/base-ui.md"),
-        Ref(
-            "gap 15",
-            "https://github.com/karakum-team/mui-kotlin/blob/main/docs/plans/base-ui.md#open-gaps-in-the-generated-output",
-        ),
         Ref("b105b29b", "https://github.com/karakum-team/mui-kotlin/commit/b105b29b"),
     ),
-    notes = "Mounts every `Slider` part and runs the state-typed helpers at call sites. Only a running page " +
-        "shows that `Slider.Value` calls the formatting callback assigned to its redeclared `children` " +
-        "(`40 of 100 (raw 40)`, `20 – 70`), that keyboard and pointer report `change=keyboard@0` / " +
-        "`change=drag@0` / `commit=drag` through the second type argument of the change details, and that " +
-        "`state.dragging` / `state.orientation` read through the inherited `SliderRootState`. Expect exactly " +
-        "one Base UI `render` warning per page load (BASE_UI_TODO gap 15); a second one is a regression.",
+    notes = "A controlled single-thumb slider and an uncontrolled range slider report their values and event reasons " +
+        "after keyboard and pointer input. Their formatting callbacks display both shapes. Range thumbs step by 0.5.",
     content = FC<Props> {
-        var volume by useState(40)
+        var volume by useState(40.0)
         var lastChange by useState("-")
         var lastCommit by useState("-")
+        var lastCommittedVolume by useState<Double?>(null)
         var lastRange by useState("-")
+        var lastRangeChange by useState("-")
+        var lastRangeCommit by useState("-")
+        var lastCommittedRange by useState("-")
+
+        val (rangeChecks) = useState {
+            val array = arrayOf(20.0, 70.0)
+            listOf(
+                Check("Controlled range accepts an array", runCatching { Slider.createRangeRoot { value = array } }.isSuccess),
+                Check("Range requires an initial array", runCatching { Slider.createRangeRoot {} }.exceptionOrNull() is IllegalArgumentException),
+                Check("Controlled null cannot mask the range default", runCatching {
+                    Slider.createRangeRoot {
+                        defaultValue = array
+                        value = null
+                    }
+                }.exceptionOrNull() is IllegalArgumentException),
+            )
+        }
 
         Global {
             styles {
@@ -121,42 +120,44 @@ val SliderSample: Sample = Sample(
             }
         }
 
+        CheckList {
+            id = "slider-range-checks"
+            checks = rangeChecks
+        }
+
         StatusLine {
             id = "slider-status"
             fields = listOf(
                 "volume" to volume,
                 "change" to lastChange,
                 "commit" to lastCommit,
+                "committedVolume" to lastCommittedVolume,
                 "range" to lastRange,
+                "rangeChange" to lastRangeChange,
+                "rangeCommit" to lastRangeCommit,
+                "committedRange" to lastCommittedRange,
             )
             className = ClassName("bui-slider-status")
         }
 
-        // Controlled, single thumb. Everything the module got back is read from here.
-        Slider.Root {
-            // Value arm of `className`: `SliderRootProps` has state helpers too, and this proves the plain
-            // property is still assignable alongside them.
+        Slider.Root<SliderSingleRootProps> {
             className = ClassName("bui-slider-root")
 
             value = volume
             min = 0.0
             max = 100.0
             step = 5.0
-            largeStep = 20
+            largeStep = 20.0
             orientation = Orientation.horizontal
 
-            // `onValueChange` is `Any?` — the parameter's conditional type has no Kotlin form, so the whole
-            // callback is widened and the parameter types are stated here instead. `activeThumbIndex` is the
-            // custom-properties arm of `BaseUIChangeEventDetails<Reason, CustomProperties>`.
-            onValueChange = { next: Any?, details: SliderRootChangeEventDetails ->
-                volume = (next as Number).toInt()
+            onValueChange = { next, details ->
+                volume = next
                 lastChange = "${details.reason}@${details.activeThumbIndex}"
             }
 
-            // `SliderRootCommitEventDetails` is a `BaseUIGenericEventDetails`, which has `reason` and
-            // `event` but no `cancel()` — a different base from the change details above.
-            onValueCommitted = { _: Any?, details: SliderRootCommitEventDetails ->
-                lastCommit = details.reason
+            onValueCommitted = { next, details ->
+                lastCommittedVolume = next
+                lastCommit = "${details.reason}"
             }
 
             Slider.Label {
@@ -193,7 +194,7 @@ val SliderSample: Sample = Sample(
                     // attributes and the `className` above — drop it and the track renders unstyled and
                     // zero-width, which is exactly how the omission shows up. No children in the builder,
                     // since `+props` already carries them.
-                    render { props, _ -> div.create { +props } }
+                    render(renderSliderTrack)
 
                     Slider.Indicator {
                         className = ClassName("bui-slider-indicator")
@@ -218,22 +219,30 @@ val SliderSample: Sample = Sample(
         }
 
         // Uncontrolled, vertical, two thumbs — the range shape, and the only place `index` matters.
-        Slider.Root {
-            className = ClassName("bui-slider-root")
+        Slider.RangeRoot {
+            className { state ->
+                if (state.values.size > 1) ClassName("bui-slider-root bui-slider-root--range")
+                else ClassName("bui-slider-root")
+            }
 
-            defaultValue = arrayOf(20, 70)
+            defaultValue = arrayOf(20.0, 70.0)
             min = 0.0
             max = 100.0
-            minStepsBetweenValues = 10
+            step = 0.5
+            minStepsBetweenValues = 20
             orientation = Orientation.vertical
 
             // Typed sealed union (SliderRootThumbCollisionBehavior), resolving gap 8.
             thumbCollisionBehavior = SliderRootThumbCollisionBehavior.swap
 
-            // A range slider's value is a JS array, which reaches Kotlin as `Array<*>` through the widened
-            // `Any?`. `toString()` on it would give `[...]`.
-            onValueChange = { next: Any?, _: SliderRootChangeEventDetails ->
-                lastRange = (next as Array<*>).joinToString(" – ")
+            onValueChange = { next, details ->
+                lastRange = next.joinToString(" – ")
+                lastRangeChange = "${details.reason}@${details.activeThumbIndex}"
+            }
+
+            onValueCommitted = { next, details ->
+                lastCommittedRange = next.joinToString(" – ")
+                lastRangeCommit = "${details.reason}"
             }
 
             Slider.Label {

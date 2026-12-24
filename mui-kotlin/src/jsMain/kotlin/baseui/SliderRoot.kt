@@ -1,20 +1,16 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
-external interface SliderRootProps :
+import js.array.ReadonlyArray
+import web.dom.Element
+import web.events.Event
+
+/** Common DOM, positioning and state props for both Slider modes. */
+external interface SliderRootCommonProps :
     BaseUiDivProps {
-    /**
-     * The uncontrolled value of the slider when it's initially rendered.
-     *
-     * To render a controlled slider, use the `value` prop instead.
-     */
-    var defaultValue: Any? /* number | readonly number[] */
+    @Deprecated("Choose SliderSingleRootProps or Slider.RangeRoot", level = DeprecationLevel.ERROR)
+    override var defaultValue: Any?
 
     /**
      * Whether the slider should ignore user interaction.
@@ -25,7 +21,7 @@ external interface SliderRootProps :
     /**
      * Options to format the value.
      */
-    var format: Any? /* Intl.NumberFormatOptions */
+    var format: js.intl.NumberFormatOptions?
 
     /**
      * The locale used by `Intl.NumberFormat` when formatting the value.
@@ -51,7 +47,7 @@ external interface SliderRootProps :
      * The minimum steps between values in a range slider.
      * @default 0
      */
-    var minStepsBetweenValues: Number?
+    var minStepsBetweenValues: Int?
 
     /**
      * Identifies the field when a form is submitted.
@@ -82,7 +78,7 @@ external interface SliderRootProps :
      * The granularity with which the slider can step through values when using Page Up/Page Down or Shift + Arrow Up/Arrow Down.
      * @default 10
      */
-    var largeStep: Number?
+    var largeStep: Double?
 
     /**
      * How the thumb(s) are aligned relative to `Slider.Control` when the value is at `min` or `max`:
@@ -103,55 +99,18 @@ external interface SliderRootProps :
      * @default 'push'
      */
     var thumbCollisionBehavior: SliderRootThumbCollisionBehavior?
-
-    /**
-     * The value of the slider.
-     * For range sliders, provide an array with one value per thumb.
-     */
-    var value: Any? /* number | readonly number[] */
-
-    /**
-     * Callback function that is fired when the slider's value changed.
-     * Receives the new value as the first argument; the originating event is
-     * available as `eventDetails.event`. The value is also reflected on
-     * `eventDetails.event.target.value` for form integration.
-     *
-     * The `eventDetails.reason` indicates what triggered the change:
-     *
-     * - `'input-change'` when the hidden range input emits a change event (for example, via form integration)
-     * - `'track-press'` when the control track is pressed
-     * - `'drag'` while dragging a thumb
-     * - `'keyboard'` for keyboard input
-     * - `'none'` when the change is triggered without a specific interaction
-     */
-    var onValueChange: Any? /* (value: Value extends number ? number : Value, eventDetails: SliderRootChangeEventDetails) => void */
-
-    /**
-     * Callback function that is fired when a value change is committed.
-     * Does not fire if the value did not change, or if the change was canceled.
-     * **Warning**: This is a generic event, not a change event.
-     *
-     * The `eventDetails.reason` indicates what triggered the commit:
-     *
-     * - `'drag'` while dragging a thumb
-     * - `'track-press'` when the control track is pressed
-     * - `'keyboard'` for keyboard input
-     * - `'input-change'` when the hidden range input emits a change event (for example, via form integration)
-     * - `'none'` when the commit occurs without a specific interaction
-     */
-    var onValueCommitted: Any? /* (value: Value extends number ? number : Value, eventDetails: SliderRootCommitEventDetails) => void */
 }
 
 external interface SliderRootState : FieldRootState {
     /**
      * The index of the active thumb.
      */
-    var activeThumbIndex: Number
+    var activeThumbIndex: Int
 
     /**
      * Whether the component should ignore user interaction.
      */
-    var disabled: Boolean
+    override var disabled: Boolean
 
     /**
      * Whether the thumb is currently being dragged.
@@ -172,7 +131,7 @@ external interface SliderRootState : FieldRootState {
      * The minimum steps between values in a range slider.
      * @default 0
      */
-    var minStepsBetweenValues: Number
+    var minStepsBetweenValues: Int
 
     /**
      * The component orientation.
@@ -189,18 +148,136 @@ external interface SliderRootState : FieldRootState {
     /**
      * The raw number value of the slider.
      */
-    var values: Any? /* readonly number[] */
+    var values: ReadonlyArray<Double>
+}
+
+external interface SliderSingleRootProps :
+    SliderRootProps {
+    /**
+     * The uncontrolled value of the slider when it's initially rendered.
+     *
+     * To render a controlled slider, use the `value` prop instead.
+     */
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE", "OVERRIDE_DEPRECATION")
+    override var defaultValue: Double?
+
+    /**
+     * The value of the slider.
+     * For range sliders, provide an array with one value per thumb.
+     */
+    var value: Double?
+
+    /**
+     * Callback function that is fired when the slider's value changed.
+     * Receives the new value as the first argument; the originating event is
+     * available as `eventDetails.event`. The value is also reflected on
+     * `eventDetails.event.target.value` for form integration.
+     *
+     * The `eventDetails.reason` indicates what triggered the change:
+     *
+     * - `'input-change'` when the hidden range input emits a change event (for example, via form integration)
+     * - `'track-press'` when the control track is pressed
+     * - `'drag'` while dragging a thumb
+     * - `'keyboard'` for keyboard input
+     * - `'none'` when the change is triggered without a specific interaction
+     */
+    var onValueChange: ((value: Double, eventDetails: SliderRootChangeEventDetails) -> Unit)?
+
+    /**
+     * Callback function that is fired when a value change is committed.
+     * Does not fire if the value did not change, or if the change was canceled.
+     * **Warning**: This is a generic event, not a change event.
+     *
+     * The `eventDetails.reason` indicates what triggered the commit:
+     *
+     * - `'drag'` while dragging a thumb
+     * - `'track-press'` when the control track is pressed
+     * - `'keyboard'` for keyboard input
+     * - `'input-change'` when the hidden range input emits a change event (for example, via form integration)
+     * - `'none'` when the commit occurs without a specific interaction
+     */
+    var onValueCommitted: ((value: Double, eventDetails: SliderRootCommitEventDetails) -> Unit)?
+}
+
+/** Supply an array value or default through [Slider.RangeRoot] or [Slider.createRangeRoot]. */
+external interface SliderRangeRootProps : SliderRootCommonProps {
+    /**
+     * The uncontrolled value of the slider when it's initially rendered.
+     *
+     * To render a controlled slider, use the `value` prop instead.
+     */
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE", "OVERRIDE_DEPRECATION")
+    override var defaultValue: ReadonlyArray<Double>?
+
+    /**
+     * The value of the slider.
+     * For range sliders, provide an array with one value per thumb.
+     */
+    var value: ReadonlyArray<Double>?
+
+    /**
+     * Callback function that is fired when the slider's value changed.
+     * Receives the new value as the first argument; the originating event is
+     * available as `eventDetails.event`. The value is also reflected on
+     * `eventDetails.event.target.value` for form integration.
+     *
+     * The `eventDetails.reason` indicates what triggered the change:
+     *
+     * - `'input-change'` when the hidden range input emits a change event (for example, via form integration)
+     * - `'track-press'` when the control track is pressed
+     * - `'drag'` while dragging a thumb
+     * - `'keyboard'` for keyboard input
+     * - `'none'` when the change is triggered without a specific interaction
+     */
+    var onValueChange: ((value: ReadonlyArray<Double>, eventDetails: SliderRootChangeEventDetails) -> Unit)?
+
+    /**
+     * Callback function that is fired when a value change is committed.
+     * Does not fire if the value did not change, or if the change was canceled.
+     * **Warning**: This is a generic event, not a change event.
+     *
+     * The `eventDetails.reason` indicates what triggered the commit:
+     *
+     * - `'drag'` while dragging a thumb
+     * - `'track-press'` when the control track is pressed
+     * - `'keyboard'` for keyboard input
+     * - `'input-change'` when the hidden range input emits a change event (for example, via form integration)
+     * - `'none'` when the commit occurs without a specific interaction
+     */
+    var onValueCommitted: ((value: ReadonlyArray<Double>, eventDetails: SliderRootCommitEventDetails) -> Unit)?
 }
 
 external interface SliderRootChangeEventCustomProperties {
     /**
      * The index of the active thumb at the time of the change.
      */
-    var activeThumbIndex: Number
+    var activeThumbIndex: Int
 }
 
-external interface SliderRootChangeEventDetails :
-    BaseUIChangeEventDetails,
-    SliderRootChangeEventCustomProperties
+external interface SliderRootChangeEventDetails : SliderRootChangeEventCustomProperties {
+    var reason: SliderRootChangeEventReason
 
-external interface SliderRootCommitEventDetails : BaseUIGenericEventDetails
+    var event: Event
+
+    fun cancel()
+
+    fun allowPropagation()
+
+    var isCanceled: Boolean
+
+    var isPropagationAllowed: Boolean
+
+    var trigger: Element?
+}
+
+external interface SliderRootCommitEventDetails {
+    var reason: SliderRootCommitEventReason
+
+    var event: Event
+}
+
+/** Use `Slider.Root<SliderSingleRootProps>` for a scalar or [Slider.RangeRoot] for an array. */
+sealed external interface SliderRootProps : SliderRootCommonProps
+
+@PublishedApi
+internal external interface SliderRangeRootInternalProps : SliderRootProps, SliderRangeRootProps

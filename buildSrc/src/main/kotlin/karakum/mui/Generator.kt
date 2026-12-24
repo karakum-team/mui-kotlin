@@ -1950,6 +1950,10 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val selectParts = modules.singleOrNull { it.id == "select" }?.parts.orEmpty()
     val selectFiles = selectParts.mapTo(mutableSetOf()) { it.file }
     val selectRoot = selectParts.singleOrNull { it.declaredName == "SelectRoot" }?.file
+    val slider = modules.singleOrNull { it.id == "slider" }
+    if (slider != null) validateBaseUiSlider(typesDir)
+    val sliderRoot = slider?.parts?.single { it.declaredName == "SliderRoot" }?.file
+    val sliderThumb = slider?.parts?.single { it.declaredName == "SliderThumb" }?.file
     val tooltipPayloadFiles = tooltip?.parts?.filter { it.declaredName in setOf("TooltipRoot", "TooltipTrigger") }
         ?.mapTo(mutableSetOf()) { it.file }.orEmpty()
     val previewCardPayloadFiles = modules.singleOrNull { it.id == "preview-card" }
@@ -1995,6 +1999,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             navigationMenuContent -> BASE_UI_NAVIGATION_MENU_KNOWN_TYPES
             contextMenuPositioner -> BASE_UI_CONTEXT_MENU_POSITIONER_INDEXED_TYPES
             in selectFiles -> BASE_UI_SELECT_KNOWN_TYPES
+            sliderRoot, sliderThumb -> BASE_UI_SLIDER_KNOWN_TYPES
             in comboboxFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
             in autocompleteFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
             fieldRoot -> BASE_UI_FIELD_FORM_KNOWN_TYPES + BASE_UI_FIELD_VALIDITY_KNOWN_TYPES
@@ -2035,6 +2040,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     fieldRoot -> adaptBaseUiFieldValidityRoot(it)
                     fieldValidity -> adaptBaseUiFieldValidity(it)
                     selectRoot -> adaptBaseUiSelectRoot(it, reasonParts)
+                    sliderRoot -> adaptBaseUiSliderRoot(it, reasonParts)
+                    sliderThumb -> adaptBaseUiSliderThumb(it)
                     in comboboxFiles -> adaptBaseUiComboboxPart(it)
                     in autocompleteFiles -> adaptBaseUiAutocompletePart(it)
                     else -> it
@@ -2110,6 +2117,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         navigationMenuRoot?.let { "NavigationMenuRootChangeEventBase" to BASE_UI_NAVIGATION_MENU_CHANGE_EVENT_BASE },
         selectRoot?.let { "SelectRootChangeEventBase" to BASE_UI_SELECT_CHANGE_EVENT_BASE },
         selectRoot?.let { "SelectRoot.types" to BASE_UI_SELECT_ROOT_TYPES },
+        sliderRoot?.let { "SliderRoot.helpers" to BASE_UI_SLIDER_HELPERS },
         selectRoot?.let { "SelectRoot.helpers" to BASE_UI_SELECT_ROOT_HELPERS },
         selectRoot?.let {
             "SelectSide" to baseUiSelectSide(typesDir.resolve("internals/useAnchorPositioning.d.ts").readText())
@@ -2353,7 +2361,7 @@ private fun RuntimeBindings.generate(
         actualFile.name == "index.d.ts" -> actualFile.parentFile.name
         else -> actualFile.name.removeSuffix(".d.ts")
     }
-    val (body, extensionDeclarations) = convertDefinitions(
+    val (convertedBody, extensionDeclarations) = convertDefinitions(
         actualFile,
         typesOnly = typesOnly,
         preprocess = preprocess,
@@ -2419,6 +2427,8 @@ private fun RuntimeBindings.generate(
             else -> { _ -> false }
         },
     )
+    val isSliderRoot = pkg == Package.baseUi && componentName == "SliderRoot"
+    val body = if (isSliderRoot) adaptBaseUiSliderRootKotlin(convertedBody) else convertedBody
     val extensions = extensionDeclarations.joinToString("\n\n")
 
     val subpackage = when {
@@ -2460,7 +2470,7 @@ private fun RuntimeBindings.generate(
         // handler inherited through `BaseUIComponentProps` is re-typed by the `WithBaseUIEvent<T>` mapped
         // type, which adds `preventBaseUIHandler` to the event. A part that re-declares such a handler
         // (`MenuItemProps.onClick`) therefore legitimately widens the plain DOM signature.
-        if (pkg == Package.baseUi && componentName !in CHECKED_BASE_UI_POSITIONERS) {
+        if (pkg == Package.baseUi && componentName !in CHECKED_BASE_UI_POSITIONERS && !isSliderRoot) {
             suppressKeys += "VIRTUAL_MEMBER_HIDDEN"
             suppressKeys += "VAR_TYPE_MISMATCH_ON_OVERRIDE"
         }

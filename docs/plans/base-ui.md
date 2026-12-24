@@ -12,13 +12,11 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 integration. Group 4 still has open type gaps, including utility types and
 indexed access in component props.
 
-1. **[ContextMenu.Positioner](#context-menu-positioner-api-study)** (Group 4, gaps 19 and 12)
-   is ready for human review and commit. [BUI-073](../history/base-ui.md#bui-073--context-menu-positioner-api-2026-12-24)
-   implements variant B on top of `4b9fa48b`.
-2. **Next study — Base UI Slider** (gaps 4 and 14). Compare Kotlin API options
-   for scalar and range values and both change callbacks against the pinned
-   declarations and recent kotlin-wrappers practice. Follow the
-   [agreed sequence](#agreed-sequence-for-the-remaining-work).
+1. Context Menu positioning landed in `6cb3a28e`. [BUI-074](../history/base-ui.md#bui-074--slider-value-modes-2026-12-24)
+   covers the scalar and range Slider API.
+2. Next, complete shared callback conversion, utility types, namespace and
+   indexed references, public export validation and the override audit.
+   Follow the [agreed sequence](#agreed-sequence-for-the-remaining-work).
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -553,7 +551,7 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    trigger and its parent share a type.
    A Toast provider and its hook also depend on the caller choosing the same data type.
 
-   `slider` sharpened this. A dropped parameter is only *quietly* lossy while its name stays unknown to
+   Before BUI-074, `slider` sharpened this. A dropped parameter is only *quietly* lossy while its name stays unknown to
    `KotlinType`; when the name is one of that table's own (`Value`, `T`, `TValue`, …) the member resolves
    to an unrelated MUI type and the tree stops compiling. `substituteTypeParameterBounds` (BaseUi.kt)
    handles that for a member whose whole type is the parameter, using its bound or default; anywhere
@@ -726,29 +724,13 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
     `ComboboxSeparator` and `AutocompleteSeparator` files. BUI-036 and BUI-038 verified both
     parts and their shared separator metadata.
 
-14. **A function type is widened whole, not per parameter.** When `toFunctionType` cannot translate one
-   parameter, the guard added for `slider` throws the entire callback away and emits `Any?` with the
-   TypeScript in a marker. `SliderRootProps.onValueChange` and `.onValueCommitted` are the visible cost —
-   a slider's two most important props, both untyped, so the sample has to spell out
-   `{ next: Any?, details: SliderRootChangeEventDetails -> … }` and gets no arity check. The generated
-   `SliderRootChangeEventDetails` / `SliderRootCommitEventDetails` are consequently referenced from
-   markers only.
-
-   Fixing it means giving `toFunctionType` a real parameter-list parser instead of its replacement chain,
-   so each parameter and the return type can be widened independently
-   (`(value: Any? /* … */, eventDetails: SliderRootChangeEventDetails) -> Unit`). That is a change with a
-   wide MUI blast radius, hence deferred. At `e5834fb4` the generator reports six widened
-   callbacks. Besides the two Slider callbacks, these are `onItemHighlighted` on Menu Root,
-   Menu SubmenuRoot and Context Menu Root, and `handleTrigger` in `useCollapsibleRoot.kt`
-   with its `React.MouseEvent | React.KeyboardEvent` parameter.
-15. **Base UI warns about every `render` callback written in Kotlin.** It rejects a `render` function
-   whose name starts with a capital, assuming a React component was passed by mistake. Kotlin/JS names a
-   lambda after the declaration enclosing it, and a component `val` is `PascalCase` by convention, so the
-   name is `SliderSample$lambda$lambda$…` and the heuristic fires. Harmless — the callback calls no
-   hooks — and cheaper than an earlier revision of this entry said: Base UI warns **once per page**, not
-   once per call site. `FieldSample` adds a second `render` call site and the console still carries
-   exactly one such warning, naming whichever lambda got there first. The `.ext.kt` helper cannot rename
-   the function it is handed. Worth a look if a cheap rename at the assignment turns out to exist.
+14. **Independent callback conversion.** BUI-074 resolves both Slider
+    callbacks. Three Menu highlight callbacks and the internal Collapsible
+    trigger still widen as a whole.
+15. **Kotlin render callback names.** Base UI treats a capitalized JavaScript
+    function name as a possible component. Kotlin can derive such names from
+    enclosing sample declarations. BUI-074 uses a lower-case track renderer.
+    The package warns once per page, so verify other call sites on the combined route.
 16. ~~**`BASE_UI_STUBS` has no unused-stub guard.**~~ — closed in group 1. `unusedBaseUiStubs`
    inspects every hand-written declaration, strips comments/literals and self-declaration names, and
    counts actual code references including references from other stubs. It also covers namespace
@@ -840,14 +822,16 @@ variant B with the three read-only states and expanded sample, and Tooltip.Posit
 variant B with the `side` override and expanded positioning example.
 Menu.Positioner variant B covers both overrides and the Menu and Menubar samples.
 ContextMenu.Positioner variant B covers the seven overrides and the pointer and submenu sample.
-Agree on the remaining API designs separately. Group 5 remains deferred.
+On 2026-12-24 the maintainer authorized autonomous API selection, local commits
+and local fast-forward integration for the rest of Group 4, with no push.
+This exception to the human checkpoints ends after Group 4. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
   may be implemented in parallel by separate agents with disjoint file ownership; shared generator
   changes and generation/build processes are coordinated centrally.
 - The coordinating agent owns the task brief and final acceptance. Implementation and independent
-  read-only review are delegated to separate `gpt-6.1-sol` agents with `xhigh` reasoning. Questions
+  read-only review are delegated to separate `gpt-6.2-sol` agents with `max` reasoning for the remainder of Group 4. Questions
   from subagents go to the coordinator; unresolved scope/API/compatibility decisions go to the user.
 - Review follows [.agents/subagents/mui-code-review.md](../../.agents/subagents/mui-code-review.md). Freeze the implementation
   while verifying/reviewing; fixes invalidate affected checks and require another review.
@@ -1006,8 +990,7 @@ portals, and event flows have to work together. A successful compilation is only
 
 The order below was agreed on 2026-12-23. Use the [Group 4 checklist](#group-4--last--design-uncertain-work)
 to track completion. For each API study, compare options with the pinned typings,
-existing bindings and recent examples in `JetBrains/kotlin-wrappers`. Present a recommendation
-before implementation. Follow the [execution protocol](#approved-execution-protocol)
+existing bindings and recent examples in `JetBrains/kotlin-wrappers`. Record the recommendation and trade-offs for each implementation. Follow the [execution protocol](#approved-execution-protocol)
 and move [Resume here](#resume-here) forward after each accepted step.
 
 1. **[Menu.Positioner](#menu-positioner-api-study)** (gaps 19 and 12).
@@ -1015,7 +998,7 @@ and move [Resume here](#resume-here) forward after each accepted step.
 2. **[ContextMenu.Positioner](#context-menu-positioner-api-study)** (gaps 19 and 12).
    BUI-073 restores the three lost types and preserves the shared unions.
 3. **Base UI Slider** (gaps 4 and 14). Preserve scalar and range values through
-   the root props, `onValueChange` and `onValueCommitted`, including event details.
+   the root props, `onValueChange` and `onValueCommitted`, including event details (BUI-074).
    The legacy Slider sample belongs to Group 5.
 4. **Shared generator work.** Recount the remaining gaps after the component changes.
    Take independently verifiable changes in this order, moving a prerequisite
@@ -1064,6 +1047,10 @@ The following changes also affect integrated modules.
   [Popover](#popover-payload-api) follows in [BUI-053](../history/base-ui.md#bui-053--popover-payload-api-2026-12-22).
   [Dialog, AlertDialog and Drawer](#dialog-family-api-study) follow in BUI-055 through BUI-057.
   [Accordion (BUI-061)](#accordion-value-api-study) covers the root value arrays and state.
+  [Slider (BUI-074)](../history/base-ui.md#bui-074--slider-value-modes-2026-12-24)
+  keeps `Slider.Root` public as an FC. Use `Slider.Root<SliderSingleRootProps>`
+  for `Double` or `Slider.RangeRoot` for `ReadonlyArray<Double>`.
+  Set an array value or default. Change the React key when switching modes.
 - [ ] **Model utility types faithfully** (gap 19). Cover `Omit`, `Pick`, `Partial`, their nesting,
   and omitted or redeclared members. [BUI-061](#accordion-value-api-study) covers the two
   Accordion projections. [BUI-063](#toast-data-and-promise-api-study) covers Toast.

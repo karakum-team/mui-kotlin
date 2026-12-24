@@ -579,7 +579,11 @@ internal fun baseUiStateHelpers(
     body: String,
 ): String {
     // Both the component and manager can supply state-dependent props to the same positioner.
-    val propsName = if (componentName == "ToastPositioner") "ToastPositionerSharedProps" else "${componentName}Props"
+    val propsName = when (componentName) {
+        "ToastPositioner" -> "ToastPositionerSharedProps"
+        "SliderRoot" -> "SliderRootCommonProps"
+        else -> "${componentName}Props"
+    }
     val genericParameter = BASE_UI_GENERIC_PARAMETER_NAMES[componentName]
     val props = propsName + (genericParameter?.let { "<$it>" } ?: "")
     val typeParameters = genericParameter?.let { "<$it> " } ?: ""
