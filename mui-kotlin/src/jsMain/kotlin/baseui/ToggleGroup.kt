@@ -2,11 +2,6 @@
 
 @file:JsModule("@base-ui/react/toggle-group")
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import js.array.ReadonlyArray
@@ -26,7 +21,8 @@ external interface ToggleGroupProps<Value> :
      * the values of all pressed toggle buttons.
      * This is the uncontrolled counterpart of `value`.
      */
-    var defaultValue: ReadonlyArray<Value>?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE", "OVERRIDE_DEPRECATION")
+    override var defaultValue: ReadonlyArray<Value>?
 
     /**
      * Callback fired when the pressed states of the toggle group changes.

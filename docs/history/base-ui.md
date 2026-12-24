@@ -4207,3 +4207,59 @@ and sharing tokenized re-export parsing with metadata discovery. Clean build,
 library and playground compilation, 264 generator tests, 21 verifier tests and
 11,220 runtime bindings passed. All 1,392 generated files matched byte-for-byte
 (SHA-256 `3b59f3b0df57722b3658c16239cb1083820c5d36f10d5ead7341c5537edf989c`).
+
+## BUI-079 — Checked overrides and Group 4 completion (2026-12-25)
+
+Base revision `65615478`. File-wide suppressions hid missing overrides in
+both direct exports and namespace parts. The generator now checks the
+declared parents when marking overrides, including state interfaces in the
+same file as props. ARIA overrides inherit the wrapper's JavaScript names.
+Of 238 changed generated files, 183 only lose the file annotation and
+55 also change declarations. No Base UI file suppresses
+`VIRTUAL_MEMBER_HIDDEN` or applies an override suppression file-wide.
+
+Each of the 20 intrinsic tag interfaces has one React DOM parent. A trial
+shared parent created two inheritance paths for specialized tags. Even after
+a full non-incremental rebuild, Chrome failed on Accordion. The linked code
+contained 55 broken className writes across 27 receivers. Direct declarations
+on the tag interfaces fixed this. A regression test covers the Button parent
+and setters. Independent re-review found no remaining issue and confirmed
+the direct assignments in the compiled JavaScript.
+
+BaseUIComponentProps omits the React defaults. Access to inherited
+`defaultValue` and `defaultChecked` is now a compile error unless the part
+declares a replacement. The specialized Slider props still provide typed
+defaults. Local exceptions on the replacement properties cover the inherited
+deprecation and Kotlin mutable property invariance. An isolated compiler
+probe without the suppressions reproduced exactly the 63 type mismatches
+(40 for className and style, 23 for component and positioning properties).
+An external consumer compiled both Slider modes. Nine invalid assignments
+failed as expected, including both Button defaults and an unspecialized
+Slider default.
+
+**Verification.** A clean library and playground build matched the normal
+generation for all 1,392 files (manifest SHA-256
+`907b0dc9cee339bf82d81e935c9d2b56ce1c7b0e851b7f824e5dbf0495c96061`).
+All 268 generator tests and 21 verifier tests passed. The 11,220 runtime
+bindings were unchanged. The installed package comparison again covered
+43 module paths, 47 imports, 286 namespace members and 985 constants.
+
+Chrome DevTools CLI with `--headless=false` mounted all 41 Base UI samples
+individually and then 69 distinct frames on `#/all`. The settled DOM and
+console agreed on 423/423 passing checks. On both individual and combined
+routes Checkbox and Switch toggled, Fieldset disabled its group, Number Field
+incremented from 5 to 6 and Accordion collapsed its first item. The combined
+route also verified Slider keyboard and pointer updates, OTP slot values,
+the two 4 px submenu gaps, Menu filter reasons, ARIA value text on Slider,
+Meter and Progress and the Quantity control role description on Number Field.
+
+No JavaScript error or render callback warning appeared on the final run.
+Chrome still reported existing form fields without an id or name. The
+upstream heuristic inspects the JavaScript function name. Keep the named
+lower-case Slider renderer from BUI-074 and preserve user callback identity.
+The Gradle browser tasks were skipped. Browser evidence comes from Chrome.
+
+This completes the [Group 4 checklist](../plans/base-ui.md#group-4--last--design-uncertain-work)
+for 1.9.0. Mixed unions and independent React children retain the limits
+documented in the plan. The legacy dependency and its consumers remain
+unchanged pending [Group 5](../plans/base-ui.md#group-5--final--retirement-remove-the-old-target-after-its-consumers-move).

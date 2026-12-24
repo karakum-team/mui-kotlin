@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import web.dom.ElementId
@@ -15,7 +10,7 @@ external interface TabsTabProps :
     /**
      * The value of the Tab.
      */
-    var value: Any?
+    override var value: Any?
 
     /**
      * Whether the Tab is disabled.
@@ -26,7 +21,7 @@ external interface TabsTabProps :
      * during pre-rendering which Tabs are disabled.
      * To work around it, ensure that `defaultValue` or `value` on `<Tabs.Root>` is set to an enabled Tab's value.
      */
-    var disabled: Boolean?
+    override var disabled: Boolean?
 }
 
 external interface TabsTabPosition {

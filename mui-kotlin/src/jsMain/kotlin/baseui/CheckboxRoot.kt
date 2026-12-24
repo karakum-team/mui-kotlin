@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.Ref
@@ -17,7 +12,7 @@ external interface CheckboxRootProps :
     /**
      * The id of the input element.
      */
-    var id: ElementId?
+    override var id: ElementId?
 
     /**
      * Identifies the field when a form is submitted.
@@ -45,7 +40,8 @@ external interface CheckboxRootProps :
      * To render a controlled checkbox, use the `checked` prop instead.
      * @default false
      */
-    var defaultChecked: Boolean?
+    @Suppress("OVERRIDE_DEPRECATION")
+    override var defaultChecked: Boolean?
 
     /**
      * Whether the component should ignore user interaction.
@@ -111,7 +107,7 @@ external interface CheckboxRootState : FieldRootState {
     /**
      * Whether the component should ignore user interaction.
      */
-    var disabled: Boolean
+    override var disabled: Boolean
 
     /**
      * Whether the user should be unable to tick or untick the checkbox.

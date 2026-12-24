@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import web.dom.ElementId
@@ -15,7 +10,7 @@ external interface OTPFieldRootProps :
      * The id of the first input element.
      * Subsequent inputs derive their ids from it (`{id}-2`, `{id}-3`, and so on).
      */
-    var id: ElementId?
+    override var id: ElementId?
 
     /**
      * The input autocomplete attribute. Applied to the first slot and hidden validation input.
@@ -55,7 +50,7 @@ external interface OTPFieldRootProps :
      *
      * Built-in validation modes provide sensible defaults, but you can override them when needed.
      */
-    var inputMode: web.html.InputMode?
+    override var inputMode: web.html.InputMode?
 
     /**
      * The type of input validation to apply to the OTP value.
@@ -107,7 +102,8 @@ external interface OTPFieldRootProps :
     /**
      * The uncontrolled OTP value when the component is initially rendered.
      */
-    var defaultValue: String?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE", "OVERRIDE_DEPRECATION")
+    override var defaultValue: String?
 
     /**
      * Callback fired when the OTP value changes.
@@ -149,7 +145,7 @@ external interface OTPFieldRootState : FieldRootState {
     /**
      * Whether the component should ignore user interaction.
      */
-    var disabled: Boolean
+    override var disabled: Boolean
 
     /**
      * The number of OTP input slots.

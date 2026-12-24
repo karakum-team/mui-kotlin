@@ -2,11 +2,6 @@
 
 @file:JsModule("@base-ui/react/input")
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.FC
@@ -21,12 +16,13 @@ external interface InputProps :
     /**
      * The default value of the input. Use when uncontrolled.
      */
-    var defaultValue: Any? /* string | number | readonly string[] */
+    @Suppress("OVERRIDE_DEPRECATION")
+    override var defaultValue: Any? /* string | number | readonly string[] */
 
     /**
      * The value of the input. Use when controlled.
      */
-    var value: Any? /* string | number | readonly string[] */
+    override var value: Any? /* string | number | readonly string[] */
 }
 
 external interface InputState : FieldControlState

@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.dom.events.EventHandler
@@ -17,6 +12,7 @@ external interface MenuItemProps :
     /**
      * The click handler for the menu item.
      */
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE")
     override var onClick: EventHandler<BaseUIMouseEvent<HTMLDivElement>>?
 
     /**
@@ -34,7 +30,7 @@ external interface MenuItemProps :
     /**
      * @ignore
      */
-    var id: ElementId?
+    override var id: ElementId?
 
     /**
      * Whether to close the menu when the item is clicked.

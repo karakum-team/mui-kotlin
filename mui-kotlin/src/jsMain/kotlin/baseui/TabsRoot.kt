@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 external interface TabsRootProps :
@@ -20,7 +15,8 @@ external interface TabsRootProps :
      * When the value is `null`, no Tab will be active.
      * @default 0
      */
-    var defaultValue: Any?
+    @Suppress("OVERRIDE_DEPRECATION")
+    override var defaultValue: Any?
 
     /**
      * The component orientation (layout flow direction).

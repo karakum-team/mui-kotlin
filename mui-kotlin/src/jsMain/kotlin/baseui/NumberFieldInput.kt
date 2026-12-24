@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 external interface NumberFieldInputProps :
@@ -14,8 +9,7 @@ external interface NumberFieldInputProps :
      * description, not an accessible name — use `Field.Label` or `aria-label` to name the control.
      * @default 'Number field'
      */
-    @JsName("aria-roledescription")
-    var ariaRoleDescription: String?
+    override var ariaRoleDescription: String?
 }
 
 external interface NumberFieldInputState : NumberFieldRootState

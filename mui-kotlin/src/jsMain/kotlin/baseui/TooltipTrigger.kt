@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import kotlinx.js.JsPlainObject
@@ -45,7 +40,7 @@ external interface TooltipTriggerProps<Payload> :
      * If you want to disable the trigger element itself, you can pass the `disabled` prop to the trigger element via the `render` prop.
      * @default false
      */
-    var disabled: Boolean?
+    override var disabled: Boolean?
 }
 
 @JsPlainObject

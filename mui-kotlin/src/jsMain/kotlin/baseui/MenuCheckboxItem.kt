@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.dom.events.EventHandler
@@ -27,7 +22,8 @@ external interface MenuCheckboxItemProps :
      * To render a controlled checkbox item, use the `checked` prop instead.
      * @default false
      */
-    var defaultChecked: Boolean?
+    @Suppress("OVERRIDE_DEPRECATION")
+    override var defaultChecked: Boolean?
 
     /**
      * Event handler called when the checkbox item is ticked or unticked.
@@ -37,7 +33,8 @@ external interface MenuCheckboxItemProps :
     /**
      * The click handler for the menu item.
      */
-    var onClick: EventHandler<BaseUIMouseEvent<HTMLDivElement>>?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE")
+    override var onClick: EventHandler<BaseUIMouseEvent<HTMLDivElement>>?
 
     /**
      * Whether the component should ignore user interaction.
@@ -54,7 +51,7 @@ external interface MenuCheckboxItemProps :
     /**
      * @ignore
      */
-    var id: ElementId?
+    override var id: ElementId?
 
     /**
      * Whether to close the menu when the item is clicked.

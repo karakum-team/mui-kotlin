@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 external interface MeterRootProps :
@@ -12,8 +7,7 @@ external interface MeterRootProps :
     /**
      * A string value that provides a user-friendly name for `aria-valuenow`, the current value of the meter.
      */
-    @JsName("aria-valuetext")
-    var ariaValueText: String?
+    override var ariaValueText: String?
 
     /**
      * Options to format the value.

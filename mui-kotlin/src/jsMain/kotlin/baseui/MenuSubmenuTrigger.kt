@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.dom.events.EventHandler
@@ -14,7 +9,8 @@ import web.html.HTMLDivElement
 external interface MenuSubmenuTriggerProps :
     NonNativeButtonProps,
     BaseUiDivProps {
-    var onClick: EventHandler<BaseUIMouseEvent<HTMLDivElement>>?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE")
+    override var onClick: EventHandler<BaseUIMouseEvent<HTMLDivElement>>?
 
     /**
      * Overrides the text used for keyboard text navigation and filtering.
@@ -25,7 +21,7 @@ external interface MenuSubmenuTriggerProps :
     /**
      * @ignore
      */
-    var id: ElementId?
+    override var id: ElementId?
 
     /**
      * Whether the component should ignore user interaction.

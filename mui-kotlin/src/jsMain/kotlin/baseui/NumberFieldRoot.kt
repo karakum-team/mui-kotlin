@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.Ref
@@ -16,7 +11,7 @@ external interface NumberFieldRootProps :
     /**
      * The id of the input element.
      */
-    var id: ElementId?
+    override var id: ElementId?
 
     /**
      * The minimum value of the input element.
@@ -97,7 +92,8 @@ external interface NumberFieldRootProps :
      *
      * To render a controlled number field, use the `value` prop instead.
      */
-    var defaultValue: Number?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE", "OVERRIDE_DEPRECATION")
+    override var defaultValue: Number?
 
     /**
      * Whether to allow the user to scrub the input value with the mouse wheel while focused and
@@ -176,7 +172,7 @@ external interface NumberFieldRootState : FieldRootState {
     /**
      * Whether the component should ignore user interaction.
      */
-    var disabled: Boolean
+    override var disabled: Boolean
 
     /**
      * Whether the user should be unable to change the field value.

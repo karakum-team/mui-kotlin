@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import web.dom.ElementId
@@ -20,7 +15,7 @@ external interface MenuLinkItemProps :
     /**
      * @ignore
      */
-    var id: ElementId?
+    override var id: ElementId?
 
     /**
      * Whether to close the menu when the item is clicked.

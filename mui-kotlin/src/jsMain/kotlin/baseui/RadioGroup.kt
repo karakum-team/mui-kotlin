@@ -2,11 +2,6 @@
 
 @file:JsModule("@base-ui/react/radio-group")
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.FC
@@ -56,7 +51,8 @@ external interface RadioGroupProps<Value> :
      *
      * To render a controlled radio group, use the `value` prop instead.
      */
-    var defaultValue: Value?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE", "OVERRIDE_DEPRECATION")
+    override var defaultValue: Value?
 
     /**
      * Callback fired when the value changes.

@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.Ref
@@ -24,8 +19,7 @@ external interface SliderThumbProps :
      * A string value forwarded to the [`aria-valuetext`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-valuetext) attribute of the `input`.
      * Ignored when `getAriaValueText` is provided.
      */
-    @JsName("aria-valuetext")
-    var ariaValueText: String?
+    override var ariaValueText: String?
 
     /**
      * A function which returns a string value for the [`aria-label`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label) attribute of the `input`.
@@ -61,22 +55,25 @@ external interface SliderThumbProps :
     /**
      * A blur handler forwarded to the `input`.
      */
-    var onBlur: FocusEventHandler<HTMLInputElement>?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE")
+    override var onBlur: FocusEventHandler<HTMLInputElement>?
 
     /**
      * A focus handler forwarded to the `input`.
      */
-    var onFocus: FocusEventHandler<HTMLInputElement>?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE")
+    override var onFocus: FocusEventHandler<HTMLInputElement>?
 
     /**
      * A keydown handler forwarded to the `input`.
      */
-    var onKeyDown: KeyboardEventHandler<HTMLInputElement>?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE")
+    override var onKeyDown: KeyboardEventHandler<HTMLInputElement>?
 
     /**
      * Optional tab index attribute forwarded to the `input`.
      */
-    var tabIndex: Int?
+    override var tabIndex: Int?
 }
 
 external interface ThumbMetadata {

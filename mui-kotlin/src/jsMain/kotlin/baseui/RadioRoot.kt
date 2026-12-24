@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.Ref
@@ -48,7 +43,7 @@ external interface RadioRootState : FieldRootState {
     /**
      * Whether the component should ignore user interaction.
      */
-    var disabled: Boolean
+    override var disabled: Boolean
 
     /**
      * Whether the user should be unable to select the radio button.
@@ -63,25 +58,25 @@ external interface RadioRootState : FieldRootState {
     /**
      * Whether the radio button has been touched (when wrapped in Field.Root).
      */
-    var touched: Boolean
+    override var touched: Boolean
 
     /**
      * Whether the radio button's value has changed from its initial value (when wrapped in Field.Root).
      */
-    var dirty: Boolean
+    override var dirty: Boolean
 
     /**
      * Whether the radio button is in a valid state (when wrapped in Field.Root).
      */
-    var valid: Boolean?
+    override var valid: Boolean?
 
     /**
      * Whether the radio button has a value (when wrapped in Field.Root).
      */
-    var filled: Boolean
+    override var filled: Boolean
 
     /**
      * Whether the radio button is focused (when wrapped in Field.Root).
      */
-    var focused: Boolean
+    override var focused: Boolean
 }

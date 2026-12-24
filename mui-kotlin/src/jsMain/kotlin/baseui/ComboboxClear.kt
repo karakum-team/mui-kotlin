@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import kotlinx.js.JsPlainObject
@@ -16,7 +11,7 @@ external interface ComboboxClearProps :
      * Whether the component should ignore user interaction.
      * @default false
      */
-    var disabled: Boolean?
+    override var disabled: Boolean?
 
     /**
      * Whether the component should remain mounted in the DOM when not visible.

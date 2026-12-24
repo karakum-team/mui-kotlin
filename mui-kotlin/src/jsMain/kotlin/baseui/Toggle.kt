@@ -2,11 +2,6 @@
 
 @file:JsModule("@base-ui/react/toggle")
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.FC
@@ -31,7 +26,7 @@ external interface ToggleProps<Value> :
      * Whether the component should ignore user interaction.
      * @default false
      */
-    var disabled: Boolean?
+    override var disabled: Boolean?
 
     /**
      * Callback fired when the pressed state is changed.
@@ -42,7 +37,8 @@ external interface ToggleProps<Value> :
      * A unique string that identifies the toggle when used
      * inside a toggle group.
      */
-    var value: Value?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE")
+    override var value: Value?
 }
 
 external interface ToggleState {

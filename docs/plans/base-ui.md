@@ -9,15 +9,16 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 **All 43 runtime modules** of `@base-ui/react` 1.9.0 have generated imports and
 41 registered samples. Radio and Toggle each share a sample with their group.
 [BUI-044](../history/base-ui.md#bui-044--mergeprops-2026-12-16) completes module
-integration. Group 4 is completing its public export and override audits.
+integration. **Groups 1–4 are complete** for the agreed scope on the pinned version.
+See [BUI-074 through BUI-079](../history/base-ui.md#bui-074--slider-value-modes-2026-12-24)
+for the final six changes and the [Group 4 checklist](#group-4--last--design-uncertain-work)
+for accepted limits on Kotlin type fidelity.
 
-1. Context Menu positioning landed in `6cb3a28e`. [BUI-074](../history/base-ui.md#bui-074--slider-value-modes-2026-12-24)
-   covers the scalar and range Slider API.
-2. BUI-075 completes callback conversion and BUI-076 adds utility projections. BUI-077 covers namespace and
-   indexed references. BUI-078 verifies public exports. Next, complete the override audit.
-   Follow the [agreed sequence](#agreed-sequence-for-the-remaining-work).
-3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
-   have migrated and passed verification.
+1. Next, study the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move).
+   Start with the four Material references and check each against Material's installed typings.
+   The autonomous Group 4 authorization has ended.
+2. Keep `@mui/base` until Material and both legacy playground consumers have migrated,
+   downstream references have been audited and acceptance checks have passed.
 
 Follow the [execution protocol](#approved-execution-protocol) and append results to the
 [acceptance log](../history/base-ui.md).
@@ -107,6 +108,10 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   preserves both parents and declares `override var side: Side?` without file-level override suppressions.
 - **Committed in `4b9fa48b`** — [Menu.Positioner (BUI-071)](../history/base-ui.md#bui-071--menu-positioner-api-2026-12-23)
   overrides `side` and `align` and preserves the Context Menu declarations.
+- **Committed in `6cb3a28e`** — Context Menu positioning (BUI-073).
+- **Group 4 closeout** — Slider in `1de45854`, callbacks in `8a2020f2`, utility types in
+  `5a89b52d`, namespace and indexed references in `74c6cc8e`, exports in `65615478` and
+  [checked overrides](../history/base-ui.md#bui-079--checked-overrides-and-group-4-completion-2026-12-25).
 
 ### Module coverage
 
@@ -127,7 +132,7 @@ All have generated declarations, public runtime exports, and samples under
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage. See the [open gaps](#open-gaps-in-the-generated-output).
 
-**Execution order:** Groups 1–3 are complete. All six Group 4 modules are integrated.
+**Execution order:** Groups 1–4 are complete. Consumer migration remains in Group 5.
 See [the ordered backlog](#execution-order-by-predictability) for remaining work.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
@@ -491,9 +496,8 @@ The implementation history below describes the original integration unless it ex
   - **Follow-ups.** [BUI-065](#field-validity-api-study) replaces the original inline-object
     fallback and projects the omitted member locally (gap 19). BUI-040 resolved
     `Form.ValidationMode` and `Form.Values` (gap 6).
-    `FieldError.match` (`boolean | keyof ValidityState`) and `FieldControl.defaultValue`
-    (`React.ComponentProps<'input'>['defaultValue']`) retain their original TypeScript markers.
-    General type resolution remains in Group 4.
+    `FieldError.match` retains the mixed `boolean | keyof ValidityState` marker.
+    BUI-077 resolves the indexed input default to the React wrapper's open union.
 - **Playground sample for `field`** — `FieldSample.kt`, all 7 namespace members: a validating email
   field and a `Field.Item` group. Driven in a browser:
   - Validation actually fails. The Kotlin `validate` lambda's return renders as the error text; the
@@ -544,18 +548,14 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    [BUI-022](../history/base-ui.md#bui-022--required-properties-with-undefined-2026-12-01).
    A Kotlin caller can now handle the absent value in Menu and Toast state callbacks and in Slider
    thumb metadata. The Menu and Toast string-literal unions keep their named Kotlin types.
-4. **Part props preserve generics only for selected components.**
+4. **Generic APIs in the pinned modules.** BUI-074 completes the Slider value modes.
    [Menu (BUI-046)](#menu-payload-api) preserves `Payload` through its root, trigger,
    handle and render callback. React context alone cannot check that an inline
    trigger and its parent share a type.
    A Toast provider and its hook also depend on the caller choosing the same data type.
 
-   Before BUI-074, `slider` sharpened this. A dropped parameter is only *quietly* lossy while its name stays unknown to
-   `KotlinType`; when the name is one of that table's own (`Value`, `T`, `TValue`, …) the member resolves
-   to an unrelated MUI type and the tree stops compiling. `substituteTypeParameterBounds` (BaseUi.kt)
-   handles that for a member whose whole type is the parameter, using its bound or default; anywhere
-   else — `(value: Value extends number ? number : Value, …)` — the enclosing construct is widened whole
-   and upstream's own text survives in the marker.
+   Use `Slider.Root<SliderSingleRootProps>` for a scalar and `Slider.RangeRoot` with an
+   array value or default for a range. Remount with a different key when changing modes.
 
    **Bounded exception (BUI-019).** `RadioRootProps<Value>` and `RadioGroupProps<Value>` keep their
    single unconstrained parameter. `BASE_UI_VALUE_COMPONENTS` in `BaseUi.kt` normalizes it to
@@ -696,13 +696,12 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
      (`render = span.create { … }`) is merged by Base UI itself; confirmed in the browser, where a
      `GroupLabel` rendered that way still came out with the `id` and `role` its group's
      `aria-labelledby` points at.
-12. **Base UI still suppresses `VIRTUAL_MEMBER_HIDDEN` and
-   `VAR_TYPE_MISMATCH_ON_OVERRIDE` by default.** Base UI redeclares inherited
-   props and `WithBaseUIEvent<T>` changes the inherited DOM handler types.
-    [Tooltip.Positioner](#tooltip-positioner-api-study),
-    [Menu.Positioner](#menu-positioner-api-study) and
-    [ContextMenu.Positioner](#context-menu-positioner-api-study) now compile
-    without either suppression. Other declarations still need individual checks.
+12. **Checked overrides (BUI-079).** Base UI has no file-wide override suppressions.
+    Redeclarations use `override` against the actual parent. Mutable properties whose types
+    differ from the React or Base UI parent carry local exceptions for Kotlin invariance.
+    Each intrinsic tag has a single DOM parent. Base UI excludes the DOM defaults.
+    The generated interfaces reject `defaultValue` and `defaultChecked` at compile time
+    unless a part explicitly restores them. The specialized Slider APIs restore typed defaults.
 13. **Separator filename collision superseded in the pinned typings.** An earlier Combobox
     re-export via `../separator/index.js` could emit `separator.kt` alongside Menu's
     `Separator.kt`. In 1.9.0 the Combobox and Autocomplete part indexes re-export their own
@@ -716,7 +715,8 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 15. **Kotlin render callback names.** Base UI treats a capitalized JavaScript
     function name as a possible component. Kotlin can derive such names from
     enclosing sample declarations. BUI-074 uses a lower-case track renderer.
-    The package warns once per page, so verify other call sites on the combined route.
+    BUI-079 retains callback identity. Prefer named lower-case render functions
+    if the compiler emits a capitalized name. See the browser evidence in the acceptance log.
 16. ~~**`BASE_UI_STUBS` has no unused-stub guard.**~~ — closed in group 1. `unusedBaseUiStubs`
    inspects every hand-written declaration, strips comments/literals and self-declaration names, and
    counts actual code references including references from other stubs. It also covers namespace
@@ -733,7 +733,7 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
     both formatted strings rendered, and keyboard input updated the formatted value and change/commit
     callback status. `#/all` mounted 46 samples at the time of the Slider integration with `185/185 PASS`.
     Meter and Progress integrations are recorded in Group 2 below. This closes the mapped helper
-    coverage for those modules, while the general function-type parser remains group 4 work.
+    coverage for those modules. BUI-075 covers general callback conversion.
 18. **Resolved in BUI-024.** Optional callbacks retain a single nullable function wrapper.
    `SliderThumbProps.getAriaLabel` and `getAriaValueText` both return `String`, and
    `MenuFilterProviderOptions.filter` returns `Boolean`. An optional callback returning a nullable
@@ -813,14 +813,14 @@ Menu.Positioner variant B covers both overrides and the Menu and Menubar samples
 ContextMenu.Positioner variant B covers the seven overrides and the pointer and submenu sample.
 On 2026-12-24 the maintainer authorized autonomous API selection, local commits
 and local fast-forward integration for the rest of Group 4, with no push.
-This exception to the human checkpoints ends after Group 4. Group 5 remains deferred.
+That exception ended with Group 4. The normal repository rules apply to Group 5.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
   may be implemented in parallel by separate agents with disjoint file ownership; shared generator
   changes and generation/build processes are coordinated centrally.
-- The coordinating agent owns the task brief and final acceptance. Implementation and independent
-  read-only review are delegated to separate `gpt-6.2-sol` agents with `max` reasoning for the remainder of Group 4. Questions
+- The coordinating agent owns the task brief and final acceptance. Group 4 used separate implementation and
+  read-only review assignments with `gpt-6.2-sol` and `max` reasoning. Questions
   from subagents go to the coordinator; unresolved scope/API/compatibility decisions go to the user.
 - Review follows [.agents/subagents/mui-code-review.md](../../.agents/subagents/mui-code-review.md). Freeze the implementation
   while verifying/reviewing; fixes invalidate affected checks and require another review.
@@ -841,15 +841,15 @@ design work until last. This supersedes the earlier recommendation to start with
 
 Groups 2–4 were scoped to cover the **34 modules outside the allow-list at planning time**, plus
 unfinished work in the nine then-enabled modules. All 20 Group 2, eight Group 3 and six
-Group 4 modules are integrated. Counts measure module integration. The remaining Group 4
-work concerns individual exports and type fidelity.
+Group 4 modules are integrated. Counts measure module integration. The checklist records the separate
+export and type coverage decisions.
 
 | Order | Mark                   | Predictability                                           | Module additions           | Entry condition                                                    |
 |-------|------------------------|----------------------------------------------------------|----------------------------|--------------------------------------------------------------------|
 | 1     | **DONE — COMMITTED**   | High; existing compound-component shapes                 | 3 integrated               | Human checkpoint passed in `32dc8f4a`                              |
 | 2     | **DONE**               | Medium to high; known, bounded converter work            | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
 | 3     | **DONE**               | Medium; composition and substantial browser verification | 8 integrated; 0 remaining  | Toast and positioning verified in BUI-031 and BUI-032              |
-| 4     | **LAST — DESIGN**      | Low; shared type and export gaps remain open             | 6 integrated, 0 remaining  | Review the accumulated examples before choosing a general solution |
+| 4     | **DONE**               | Shared type and export work verified in BUI-079          | 6 integrated, 0 remaining  | Pinned typings and browser coverage checked                        |
 | 5     | **FINAL — RETIREMENT** | Compatibility-dependent final step                       | No new modules             | Coverage, type fidelity, and consumer migration verified           |
 
 ### Group 1 — DONE: predictable additions
@@ -911,8 +911,8 @@ All 20 planned module integrations and the bounded generator changes are complet
   `#/baseui/radio-group`. [Acceptance record](../history/base-ui.md#bui-019--radio-and-radiogroup-2026-11-30).
 - [x] `toggle` + `toggle-group` (BUI-020) — the direct `Toggle` and `ToggleGroup`. `Value extends string`
   stays a parameter that is unbounded in Kotlin, with the bound in KDoc. The group's `value`,
-  `defaultValue` and callback use `ReadonlyArray<Value>` (gap 4 bounded exception). Full generic
-  propagation between a toggle and its group remains group 4 work.
+  `defaultValue` and callback use `ReadonlyArray<Value>` (gap 4 bounded exception). React context
+  cannot enforce matching type parameters between a toggle and its group.
   [ToggleGroupSample.kt](../../playground/src/jsMain/kotlin/playground/samples/baseui/ToggleGroupSample.kt)
   exercises a standalone toggle, single-select and multiple groups, an `Orientation`-typed group, arrow
   keys on both axes, `loopFocus`, and disabled items and groups at `#/baseui/toggle-group`.
@@ -988,30 +988,17 @@ and move [Resume here](#resume-here) forward after each accepted step.
 3. **Base UI Slider** (gaps 4 and 14). Preserve scalar and range values through
    the root props, `onValueChange` and `onValueCommitted`, including event details (BUI-074).
    The legacy Slider sample belongs to Group 5.
-4. **Shared generator work.** Recount the remaining gaps after the component changes.
-   Take independently verifiable changes in this order, moving a prerequisite
-   forward when needed under the [scheduling rules](#scheduling-and-completion-rules).
-    - Resolve remaining callback types, starting with Menu, Context Menu and
-      Collapsible (gap 14).
-    - Handle `Omit`, `Pick`, `Partial` and nested combinations (gap 19).
-    - Resolve outstanding generics, namespace members, aliases and indexed
-      accesses (gaps 4, 6 and 7).
-    - Audit public exports, including generic hooks, factories and re-exports.
-    - Replace unnecessary override suppressions (gap 12) and record a decision
-      on the Kotlin callback-name warning (gap 15).
+4. **Shared generator work completed.** BUI-075 covers callback conversion, BUI-076 utility
+   projections, BUI-077 namespace and indexed references, BUI-078 public exports and BUI-079
+   overrides and the render callback warning.
 5. **[Group 5](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move).**
    Migrate Material and playground consumers, retire `@mui/base` and verify
    the resulting build and browser behavior.
 
-**Planning estimate after Menu.Positioner** (2026-12-23). Allow 8–12 iterations
-for the remainder of Group 4 and 4–6 for Group 5, or 12–18 in total. An iteration
-covers one component or independently verifiable change through verification.
-Revisit the estimate when the impact of shared changes on other MUI output is known.
-
 ### Group 4 — LAST — DESIGN: uncertain work
 
-The six module integrations are complete. The [open gaps](#open-gaps-in-the-generated-output)
-below the module list still require design and verification.
+All six integrations and the shared generator tasks are complete. The
+[gap inventory](#open-gaps-in-the-generated-output) records the limits of the chosen APIs.
 
 - [x] `select` (BUI-034). All 19 parts and both [selection modes](#select-root-api) with typed
   event details. [Acceptance record](../history/base-ui.md#bui-034--select-2026-12-16).
@@ -1059,9 +1046,8 @@ The following changes also affect integrated modules.
   covers the external manager and hook, immutable data and typed promise handlers.
 - [x] **Namespace functions and imperative exports.** [BUI-078](../history/base-ui.md#bui-078--public-export-and-reason-inventory-2026-12-25)
   validates both index layers, all runtime members and the missing public reason aliases.
-- [ ] Replace blanket override suppressions with correct declarations (gap 12), and investigate
-  the Kotlin callback-name warning (gap 15). The latter is low-impact polish, not a rendering
-  blocker; record a decision if the upstream heuristic cannot be addressed cleanly.
+- [x] **Checked overrides and callback names.** [BUI-079](../history/base-ui.md#bui-079--checked-overrides-and-group-4-completion-2026-12-25)
+  removes file-wide suppressions (gap 12) and records the callback naming decision (gap 15).
 
 #### Context Menu Positioner API study
 
@@ -1321,8 +1307,9 @@ The three independent `@JsPlainObject` interfaces have read-only properties.
 The [Field adapter](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiFieldValidity.kt)
 checks the type re-export, nested members, `Omit` key, indexed access and callback
 before shared conversion. `FieldRootState` and its descendants and the
-[Form validation API](#form-api) are unchanged. `Field.Error.match`,
-`Field.Control.defaultValue` and general utility and callback conversion remain open.
+[Form validation API](#form-api) are unchanged. `Field.Error.match` and
+`Field.Control.defaultValue` retain open mixed unions. BUI-075 through BUI-077 cover
+general callback, utility and indexed conversion.
 
 Migrate callback reads from `state.state` to `state.validity`. Code writing these
 snapshots or assuming a non-null value or callback result needs adjustment.
@@ -1488,7 +1475,7 @@ All five states form a closed `@JsPlainObject` family with `val` properties.
 Header, Trigger and Panel retain that item state. Item takes only `disabled: Boolean?`
 from Collapsible alongside its own `value: Any?` and `onOpenChange`. Panel takes
 only `hiddenUntilFound` and `keepMounted` from Root. Both retain DOM props and
-refs. The shared DOM parent still exposes `defaultValue: Any?` (gap 12).
+refs. BUI-079 blocks the inherited DOM default on parts without their own declaration.
 
 To migrate an existing call that sets `defaultValue`, specialize Root with the
 element type and infer the callback arguments. The [sample](../../playground/src/jsMain/kotlin/playground/samples/baseui/AccordionSample.kt)

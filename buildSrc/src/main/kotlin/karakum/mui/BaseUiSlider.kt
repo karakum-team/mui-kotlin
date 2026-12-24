@@ -173,15 +173,6 @@ internal fun adaptBaseUiSliderRootKotlin(content: String): String = content
         "var defaultValue: js.array.ReadonlyArray<Double>?",
         "@Suppress(\"VAR_TYPE_MISMATCH_ON_OVERRIDE\", \"OVERRIDE_DEPRECATION\")\noverride var defaultValue: js.array.ReadonlyArray<Double>?",
     )
-    // Keep HTMLAttributes.defaultValue from accepting arbitrary values on the unspecialized FC.
-    .replaceSliderDeclaration(
-        "BaseUiDivProps {",
-        """
-        BaseUiDivProps {
-        @Deprecated("Choose SliderSingleRootProps or Slider.RangeRoot", level = DeprecationLevel.ERROR)
-        override var defaultValue: Any?
-        """.trimIndent(),
-    )
     .replaceSliderDeclaration("var disabled: Boolean\n", "override var disabled: Boolean\n")
     .replaceSliderDeclaration("var cancel: ()->Unit", "fun cancel()")
     .replaceSliderDeclaration("var allowPropagation: ()->Unit", "fun allowPropagation()") + SLIDER_ROOT_BRIDGE

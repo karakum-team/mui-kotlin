@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.CSSProperties
@@ -169,13 +164,14 @@ external interface UseAnchorPositioningParameters : UseAnchorPositioningSharedPa
 
     var mounted: Boolean
 
-    var disableAnchorTracking: Boolean
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE")
+    override var disableAnchorTracking: Boolean
 
     var nodeId: String?
 
     var adaptiveOrigin: Any? /* Middleware */
 
-    var collisionAvoidance: Any? /* CollisionAvoidance */
+    override var collisionAvoidance: Any? /* CollisionAvoidance */
 
     var shift: Any? /* { crossAxis?: boolean | undefined; rootBoundary?: 'layoutViewport' | undefined; } */
 

@@ -9,9 +9,6 @@ import web.events.Event
 /** Common DOM, positioning and state props for both Slider modes. */
 external interface SliderRootCommonProps :
     BaseUiDivProps {
-    @Deprecated("Choose SliderSingleRootProps or Slider.RangeRoot", level = DeprecationLevel.ERROR)
-    override var defaultValue: Any?
-
     /**
      * Whether the slider should ignore user interaction.
      * @default false

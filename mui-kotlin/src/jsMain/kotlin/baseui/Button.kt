@@ -2,11 +2,6 @@
 
 @file:JsModule("@base-ui/react/button")
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.FC

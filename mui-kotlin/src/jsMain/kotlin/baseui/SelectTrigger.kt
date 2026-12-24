@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.PropsWithChildren
@@ -19,7 +14,7 @@ external interface SelectTriggerProps :
     /**
      * Whether the component should ignore user interaction.
      */
-    var disabled: Boolean?
+    override var disabled: Boolean?
 }
 
 external interface SelectTriggerState : FieldRootState {

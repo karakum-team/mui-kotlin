@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 external interface FieldControlProps :
@@ -14,7 +9,8 @@ external interface FieldControlProps :
      */
     var onValueChange: ((value: String, eventDetails: FieldControlChangeEventDetails) -> Unit)?
 
-    var defaultValue: Any? /* string | number | readonly string[] */
+    @Suppress("OVERRIDE_DEPRECATION")
+    override var defaultValue: Any? /* string | number | readonly string[] */
 }
 
 external interface FieldControlState : FieldRootState

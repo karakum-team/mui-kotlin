@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.PropsWithChildren
@@ -19,7 +14,7 @@ external interface MenuPopupProps :
     /**
      * @ignore
      */
-    var id: ElementId?
+    override var id: ElementId?
 
     /**
      * Determines the element to focus when the menu is closed.

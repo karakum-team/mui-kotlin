@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import kotlinx.js.JsPlainObject
@@ -19,7 +14,7 @@ external interface PopoverTriggerProps<Payload> :
      * Set to `false` if the rendered element is not a button (e.g. `<div>`).
      * @default true
      */
-    var nativeButton: Boolean?
+    override var nativeButton: Boolean?
 
     /**
      * A handle to associate the trigger with a popover.
@@ -35,7 +30,7 @@ external interface PopoverTriggerProps<Payload> :
      * ID of the trigger. In addition to being forwarded to the rendered element,
      * it is also used to specify the active trigger for the popover in controlled mode (with the PopoverRoot `triggerId` prop).
      */
-    var id: ElementId?
+    override var id: ElementId?
 
     /**
      * Whether the popover should also open when the trigger is hovered.

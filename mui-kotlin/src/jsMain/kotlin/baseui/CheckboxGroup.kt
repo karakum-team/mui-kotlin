@@ -2,11 +2,6 @@
 
 @file:JsModule("@base-ui/react/checkbox-group")
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import js.array.ReadonlyArray
@@ -26,7 +21,8 @@ external interface CheckboxGroupProps :
      *
      * To render a controlled checkbox group, use the `value` prop instead.
      */
-    var defaultValue: ReadonlyArray<String>?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE", "OVERRIDE_DEPRECATION")
+    override var defaultValue: ReadonlyArray<String>?
 
     /**
      * Event handler called when a checkbox in the group is ticked or unticked.
@@ -50,7 +46,7 @@ external interface CheckboxGroupState : FieldRootState {
     /**
      * Whether the component should ignore user interaction.
      */
-    var disabled: Boolean
+    override var disabled: Boolean
 }
 
 external interface CheckboxGroupChangeEventDetails : BaseUIChangeEventDetails

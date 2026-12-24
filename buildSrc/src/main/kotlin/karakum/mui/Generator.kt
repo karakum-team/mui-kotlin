@@ -1781,12 +1781,14 @@ external interface FloatingPortalProps : BaseUiDivProps {
 //   style?: React.CSSProperties | ((state: State) => React.CSSProperties | undefined)
 //   render?: React.ReactElement | ((props: HTMLProps, state: State) => React.ReactElement)
 //
-// `className` and `style` widen the inherited members, so the file suppresses
+// `className` and `style` widen the inherited members, so each property suppresses
 // VAR_TYPE_MISMATCH_ON_OVERRIDE. They stay `Any?` because each is a value-or-callback union over the
 // part's own state type, which this shared parent does not know; the generated `<Part>.ext.kt` helpers
 // give the state-typed form. `render` is `Any?` for the same reason.
-// language=kotlin
-private val BASE_UI_ELEMENT_PROPS = sequenceOf(
+// Emit the replacements on each tag, keeping a single DOM inheritance path. With
+// both a generic replacement parent and ButtonHTMLAttributes, the Kotlin/JS linker
+// can lose the external className setter on descendants such as AccordionTriggerProps.
+internal val BASE_UI_ELEMENT_PROPS = sequenceOf(
     "a" to "AnchorHTMLAttributes<web.html.HTMLAnchorElement>",
     "button" to "ButtonHTMLAttributes<web.html.HTMLButtonElement>",
     "div" to "HTMLAttributes<web.html.HTMLDivElement>",
@@ -1813,12 +1815,21 @@ private val BASE_UI_ELEMENT_PROPS = sequenceOf(
 ).joinToString("\n\n") { (tag, attributes) ->
     val name = "BaseUi" + tag.replaceFirstChar(Char::uppercase) + "Props"
 
+    // language=kotlin
     """
     /** Base UI props for a rendered `<$tag>` element. */
     external interface $name : react.dom.html.$attributes {
+        @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE")
         override var className: Any? /* string | ((state) => string | undefined) */
+        @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE")
         override var style: Any? /* CSSProperties | ((state) => CSSProperties | undefined) */
         var render: Any? /* ReactElement | ((props: HTMLProps, state) => ReactElement) */
+
+        @Deprecated("Only available on parts that declare their own defaultValue", level = DeprecationLevel.ERROR)
+        override var defaultValue: Any?
+
+        @Deprecated("Only available on parts that declare their own defaultChecked", level = DeprecationLevel.ERROR)
+        override var defaultChecked: Boolean?
     }
     """.trimIndent()
 }
@@ -2169,7 +2180,6 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     targetDir.resolve("ElementProps.kt")
         .writeGenerated(
             fileContent(
-                annotations = "@file:Suppress(\"VAR_TYPE_MISMATCH_ON_OVERRIDE\")",
                 body = BASE_UI_ELEMENT_PROPS,
                 pkg = Package.baseUi,
             )
@@ -2255,16 +2265,11 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
 
             exportsByFile.forEach { (file, exports) ->
                 val originalBody = bodiesByFile[file]
-                val baseAnnotations = listOfNotNull(
-                    moduleDeclaration(
-                        pkg = Package.baseUi,
-                        subpackage = module.id,
-                        componentName = null,
-                    ),
-                    "@file:Suppress(\n\"VIRTUAL_MEMBER_HIDDEN\",\n\"VAR_TYPE_MISMATCH_ON_OVERRIDE\",\n)"
-                        .takeIf { originalBody != null },
-                ).joinToString("\n\n")
-
+                val baseAnnotations = moduleDeclaration(
+                    pkg = Package.baseUi,
+                    subpackage = module.id,
+                    componentName = null,
+                )
                 val updatedBody = (listOfNotNull(originalBody) + exports.map { it.declaration }).joinToString("\n\n")
                 val outputName = when {
                     originalBody == null -> exports.first().part.alias
@@ -2481,27 +2486,12 @@ private fun RuntimeBindings.generate(
         // These Material props get property-level suppressions in Overrides.kt::overrideOwnSlots.
         // Other targets have same-named components and still use the existing file-level rules.
         val ownSlots = pkg == Package.material && componentName in OWN_SLOTS_AND_SLOT_PROPS_COMPONENTS
-        if (componentName in OVERRIDE_FIX_REQUIRED && !ownSlots) suppressKeys += "VIRTUAL_MEMBER_HIDDEN"
-        // Base UI parts routinely re-declare an inherited prop to give it a narrower type or their own
-        // documentation (`MenuSubmenuRootProps` re-states `onOpenChange` and `closeParentOnEsc` from
-        // `MenuRootProps`). Emitting a real `override` needs the parent's member types, which the
-        // Override machinery usually only resolves for MUI shapes. Tooltip, Menu and Context Menu validate the
-        // shared positioning members and emit checked overrides, so keep diagnostics enabled there.
-        //
-        // VAR_TYPE_MISMATCH_ON_OVERRIDE for the same reason plus one of Base UI's own: every DOM event
-        // handler inherited through `BaseUIComponentProps` is re-typed by the `WithBaseUIEvent<T>` mapped
-        // type, which adds `preventBaseUIHandler` to the event. A part that re-declares such a handler
-        // (`MenuItemProps.onClick`) therefore legitimately widens the plain DOM signature.
-        if (pkg == Package.baseUi && componentName !in CHECKED_BASE_UI_POSITIONERS && !isSliderRoot) {
-            suppressKeys += "VIRTUAL_MEMBER_HIDDEN"
-            suppressKeys += "VAR_TYPE_MISMATCH_ON_OVERRIDE"
+        if (pkg != Package.baseUi && !ownSlots) {
+            if (componentName in OVERRIDE_FIX_REQUIRED) suppressKeys += "VIRTUAL_MEMBER_HIDDEN"
+            if (componentName in VAR_TYPE_MISMATCH_ON_OVERRIDE_FIX_REQUIRED)
+                suppressKeys += "VAR_TYPE_MISMATCH_ON_OVERRIDE"
         }
-        if (componentName in VAR_TYPE_MISMATCH_ON_OVERRIDE_FIX_REQUIRED && !ownSlots)
-            suppressKeys += "VAR_TYPE_MISMATCH_ON_OVERRIDE"
         if (suppressKeys.isNotEmpty() && componentName != "TextField") {
-            // `distinct()`: the two MUI sets are keyed by bare component name, and Base UI part files
-            // named `Input` / `RadioGroup` collide with entries there — without it the Base UI branch
-            // above would emit a duplicate key, which `@Suppress` rejects.
             annotations += "@file:Suppress(\n" + suppressKeys.distinct().joinToString(",\n") { "\"$it\"" } + ",\n)"
         }
     }
@@ -2510,6 +2500,7 @@ private fun RuntimeBindings.generate(
     if (componentName != "CalendarPickerView") {
         val finalBody = when {
             componentName == "createTransitions" -> body + "\n\n" + STYLE_TRANSITION_CREATE_OPTIONS
+            pkg == Package.baseUi -> applyBaseUiOverrides(body)
             else -> body
         }.demoteOrphanKdoc()
 

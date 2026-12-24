@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import kotlinx.js.JsPlainObject
@@ -23,7 +18,8 @@ external interface ComboboxItemProps :
      * An optional click handler for the item when selected.
      * It fires when clicking the item with the pointer, as well as when pressing `Enter` with the keyboard if the item is highlighted when the `Input` or `List` element has focus.
      */
-    var onClick: EventHandler<BaseUIMouseEvent<HTMLDivElement>>?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE")
+    override var onClick: EventHandler<BaseUIMouseEvent<HTMLDivElement>>?
 
     /**
      * The index of the item in the list. Improves performance when specified by avoiding the need to calculate the index automatically from the DOM.

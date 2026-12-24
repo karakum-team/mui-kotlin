@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.PropsWithChildren
@@ -30,7 +25,8 @@ external interface MenuRadioGroupProps :
      *
      * To render a controlled radio group, use the `value` prop instead.
      */
-    var defaultValue: Any?
+    @Suppress("OVERRIDE_DEPRECATION")
+    override var defaultValue: Any?
 
     /**
      * Function called when the selected value changes.

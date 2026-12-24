@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import react.Ref
@@ -19,7 +14,7 @@ external interface SwitchRootProps :
      *
      * When `nativeButton` is `true`, the id is applied to the root element.
      */
-    var id: ElementId?
+    override var id: ElementId?
 
     /**
      * Whether the switch is currently active.
@@ -34,7 +29,8 @@ external interface SwitchRootProps :
      * To render a controlled switch, use the `checked` prop instead.
      * @default false
      */
-    var defaultChecked: Boolean?
+    @Suppress("OVERRIDE_DEPRECATION")
+    override var defaultChecked: Boolean?
 
     /**
      * Whether the component should ignore user interaction.
@@ -97,7 +93,7 @@ external interface SwitchRootState : FieldRootState {
     /**
      * Whether the component should ignore user interaction.
      */
-    var disabled: Boolean
+    override var disabled: Boolean
 
     /**
      * Whether the user should be unable to activate or deactivate the switch.

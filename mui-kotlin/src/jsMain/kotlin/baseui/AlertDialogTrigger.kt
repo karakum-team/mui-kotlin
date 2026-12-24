@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import kotlinx.js.JsPlainObject
@@ -22,7 +17,7 @@ external interface AlertDialogTriggerProps<Payload> :
      * ID of the trigger. In addition to being forwarded to the rendered element,
      * it is also used to specify the active trigger for the dialog in controlled mode (with the DialogRoot `triggerId` prop).
      */
-    var id: ElementId?
+    override var id: ElementId?
 
     /**
      * A handle to associate the trigger with an alert dialog.

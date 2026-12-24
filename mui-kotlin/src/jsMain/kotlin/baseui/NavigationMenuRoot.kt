@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 import kotlinx.js.JsPlainObject
@@ -41,7 +36,8 @@ external interface NavigationMenuRootProps<Value> :
      * To render a controlled navigation menu, use the `value` prop instead.
      * @default null
      */
-    var defaultValue: Value?
+    @Suppress("VAR_TYPE_MISMATCH_ON_OVERRIDE", "OVERRIDE_DEPRECATION")
+    override var defaultValue: Value?
 
     /**
      * Callback fired when the value changes.
