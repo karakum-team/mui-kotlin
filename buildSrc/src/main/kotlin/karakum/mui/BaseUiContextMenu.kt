@@ -1,5 +1,50 @@
 package karakum.mui
 
+import java.io.File
+
+// Mutable overrides must match Menu exactly. Number permits both integral and fractional pixel values.
+// The shared parent still widens the anchor and both offset unions, so retain their indexed type comments.
+internal val BASE_UI_CONTEXT_MENU_POSITIONER_INDEXED_TYPES = mapOf(
+    "MenuPositionerProps['positionMethod']" to "UseAnchorPositioningPositionMethod",
+    "MenuPositionerProps['side']" to "Side",
+    "MenuPositionerProps['align']" to "Align",
+    "MenuPositionerProps['arrowPadding']" to "Number",
+)
+
+internal val CONTEXT_MENU_POSITIONER_KEYS = listOf(
+    "anchor", "positionMethod", "side", "sideOffset", "align", "alignOffset", "arrowPadding",
+)
+
+/** All omitted positioning members must index their original Menu types with unchanged optionality. */
+internal fun validateBaseUiContextMenuPositioner(typesDir: File) {
+    validateBaseUiMenuPositioner(typesDir)
+    val contextMenu = typesDir.resolve("context-menu")
+    contextMenu.resolve("index.d.ts").requireBaseUiDeclarations(
+        """export * as ContextMenu from "./index.parts.js";""",
+        """export type * from "./positioner/ContextMenuPositioner.js";""",
+    )
+    contextMenu.resolve("index.parts.d.ts").requireBaseUiDeclarations(
+        """export { ContextMenuPositioner as Positioner } from "./positioner/ContextMenuPositioner.js";""",
+    )
+    val omitted = CONTEXT_MENU_POSITIONER_KEYS.joinToString(" | ") { "'$it'" }
+    val members = CONTEXT_MENU_POSITIONER_KEYS.joinToString("\n") { "$it?: MenuPositionerProps['$it'] | undefined;" }
+    contextMenu.resolve("positioner/ContextMenuPositioner.d.ts").requireBaseUiDeclarations(
+        """import type { MenuPositionerProps, MenuPositionerState } from "../../menu/positioner/MenuPositioner.js";""",
+        """import type { BaseUIComponentProps } from "../../internals/types.js";""",
+        """export interface ContextMenuPositionerState extends MenuPositionerState {}""",
+        """export declare const ContextMenuPositioner: React.ForwardRefExoticComponent<ContextMenuPositionerProps & React.RefAttributes<HTMLDivElement>>;""",
+        """
+        export interface ContextMenuPositionerProps extends Omit<MenuPositionerProps, keyof BaseUIComponentProps<'div', ContextMenuPositionerState> | $omitted>, BaseUIComponentProps<'div', ContextMenuPositionerState> {
+          $members
+        }
+        """,
+    )
+}
+
+/** Retain the no-effect notice on the override that would otherwise be dropped as deprecated. */
+internal fun adaptBaseUiContextMenuPositioner(content: String): String =
+    preserveContextMenuDeprecation(content, "ContextMenuPositionerProps")
+
 /** Resolve ContextMenu's reason alias through MenuRoot's public reason union. */
 internal fun resolveBaseUiContextMenuReasons(
     content: String,
@@ -61,14 +106,18 @@ internal fun adaptBaseUiContextMenuRoot(content: String, menuRoot: String): Stri
         "Unsupported ContextMenuRootProps closeParentOnEsc declaration"
     }
     val typed = indexedCloseParent.replace(flattened, "closeParentOnEsc?: boolean | undefined;")
+    return preserveContextMenuDeprecation(typed, "ContextMenuRootProps")
+}
+
+private fun preserveContextMenuDeprecation(content: String, props: String): String {
     val ignoredDocTag = Regex("""(?m)(^[ \t]*\* )[ \t]*@ignore\n""")
-    require(ignoredDocTag.findAll(typed).count() == 1) {
-        "Expected one ignored ContextMenuRootProps deprecation marker"
+    require(ignoredDocTag.findAll(content).count() == 1) {
+        "Expected one ignored $props deprecation marker"
     }
-    val visible = ignoredDocTag.replace(typed, "")
+    val visible = ignoredDocTag.replace(content, "")
     val deprecatedTag = Regex("""(?m)(^[ \t]*\* )[ \t]*@deprecated(?= )""")
     require(deprecatedTag.findAll(visible).count() == 1) {
-        "Expected one deprecated ContextMenuRootProps property"
+        "Expected one deprecated $props property"
     }
     return deprecatedTag.replace(visible, "$1Deprecated:")
 }

@@ -1,10 +1,5 @@
 // Automatically generated - do not modify!
 
-@file:Suppress(
-    "VIRTUAL_MEMBER_HIDDEN",
-    "VAR_TYPE_MISMATCH_ON_OVERRIDE",
-)
-
 package baseui
 
 external interface ContextMenuPositionerProps :
@@ -14,7 +9,12 @@ external interface ContextMenuPositionerProps :
      * By default, root context menus are positioned at the pointer, and submenus are positioned
      * against their trigger.
      */
-    var anchor: Any? /* MenuPositionerProps['anchor'] */
+    override var anchor: Any? /* MenuPositionerProps['anchor'] */
+
+    /**
+     * Deprecated: This prop has no effect on Context Menu.
+     */
+    override var positionMethod: UseAnchorPositioningPositionMethod?
 
     /**
      * Which side of the anchor element to align the popup against.
@@ -23,7 +23,7 @@ external interface ContextMenuPositionerProps :
      * Submenus default to `'inline-end'`.
      * @default 'bottom'
      */
-    var side: Any? /* MenuPositionerProps['side'] */
+    override var side: Side?
 
     /**
      * Distance between the anchor and the popup in pixels.
@@ -48,13 +48,13 @@ external interface ContextMenuPositionerProps :
      * />
      * ```
      */
-    var sideOffset: Any? /* MenuPositionerProps['sideOffset'] */
+    override var sideOffset: Any? /* MenuPositionerProps['sideOffset'] */
 
     /**
      * How to align the popup relative to the specified side.
      * @default 'start'
      */
-    var align: Any? /* MenuPositionerProps['align'] */
+    override var align: Align?
 
     /**
      * Additional offset along the alignment axis in pixels.
@@ -79,14 +79,14 @@ external interface ContextMenuPositionerProps :
      * />
      * ```
      */
-    var alignOffset: Any? /* MenuPositionerProps['alignOffset'] */
+    override var alignOffset: Any? /* MenuPositionerProps['alignOffset'] */
 
     /**
      * Minimum distance to maintain between the arrow and the edges of the popup.
      *
      * Root context menus always use `0`. Submenus default to `5`.
      */
-    var arrowPadding: Any? /* MenuPositionerProps['arrowPadding'] */
+    override var arrowPadding: Number?
 }
 
 external interface ContextMenuPositionerState : MenuPositionerState

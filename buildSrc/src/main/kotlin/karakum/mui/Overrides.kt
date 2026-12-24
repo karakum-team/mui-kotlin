@@ -287,14 +287,16 @@ private fun fixComponentOverrides(
             .replaceFirst("centered: Boolean", "centered: Boolean?")
 
         // Menu's resolved state also declares mutable side and align. Only the props inherit them.
-        "MenuPositioner" -> {
-            val start = content.indexOf("external interface MenuPositionerProps")
-            val end = content.indexOf("\n}", start)
-            require(start >= 0 && end > start) { "Missing MenuPositionerProps body" }
-            val props = content.substring(start, end)
-                .override("side")
-                .override("align")
-            content.replaceRange(start, end, props)
+        "MenuPositioner", "ContextMenuPositioner" -> {
+            val propsName = "${name}Props"
+            val start = content.indexOf("external interface $propsName")
+            if (name == "ContextMenuPositioner" && start < 0) content else {
+                val end = content.indexOf("\n}", start)
+                require(start >= 0 && end > start) { "Missing $propsName body" }
+                val keys = if (name == "MenuPositioner") listOf("side", "align") else CONTEXT_MENU_POSITIONER_KEYS
+                val props = keys.fold(content.substring(start, end)) { body, key -> body.override(key) }
+                content.replaceRange(start, end, props)
+            }
         }
 
         // Only the requested side inherits a member. The resolved side is a separate val on the state.

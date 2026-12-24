@@ -1,5 +1,7 @@
 package karakum.mui
 
+internal val CHECKED_BASE_UI_POSITIONERS = setOf("TooltipPositioner", "MenuPositioner", "ContextMenuPositioner")
+
 // Tooltip re-declares side with its own default. Toast also replaces anchor with a narrower type.
 internal const val BASE_UI_POSITIONER_IMPORT =
     """import type { Side, Align, UseAnchorPositioningSharedParameters } from "../../internals/useAnchorPositioning.js";"""

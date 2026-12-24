@@ -1,41 +1,16 @@
 package playground.samples.baseui
 
-import baseui.Align
-import baseui.ContextMenu
-import baseui.ContextMenuArrowDataAttributes
-import baseui.ContextMenuItemDataAttributes
-import baseui.ContextMenuPositionerCssVariables
-import baseui.ContextMenuPositionerDataAttributes
-import baseui.ContextMenuPopupDataAttributes
-import baseui.ContextMenuRootChangeEventReason
-import baseui.ContextMenuTriggerDataAttributes
-import baseui.Side
-import baseui.className
+import baseui.*
 import emotion.react.Global
 import emotion.react.styles
-import playground.shell.Check
-import playground.shell.CheckList
-import playground.shell.Kind
-import playground.shell.Libraries
-import playground.shell.Ref
-import playground.shell.Sample
-import playground.shell.StatusLine
+import playground.shell.*
 import react.FC
 import react.Props
 import react.dom.html.ReactHTML.div
 import react.useState
-import web.cssom.Border
-import web.cssom.BoxShadow
-import web.cssom.ClassName
-import web.cssom.Color
-import web.cssom.Cursor
-import web.cssom.Display
-import web.cssom.FlexDirection
+import web.cssom.*
 import web.cssom.LineStyle.Companion.solid
-import web.cssom.NamedColor
-import web.cssom.Position
-import web.cssom.integer
-import web.cssom.px
+import web.cssom.None.Companion.none
 import web.dom.ElementId
 
 val ContextMenuSample: Sample = Sample(
@@ -47,14 +22,16 @@ val ContextMenuSample: Sample = Sample(
         "ContextMenu.Root/Trigger/Backdrop/Portal/Positioner/Popup/Arrow/Group/GroupLabel/Item/" +
             "CheckboxItem/CheckboxItemIndicator/LinkItem/RadioGroup/RadioItem/RadioItemIndicator/" +
             "SubmenuRoot/SubmenuTrigger/Separator (19 parts)",
-        "ContextMenuRootProps extends Menu.Root.Props; controlled open and typed change reason union",
+        "ContextMenuRootProps controlled open and typed change reason union",
+        "ContextMenu.Positioner pointer defaults, side, align, numeric and callback offsets, arrowPadding",
         "Menu interaction states, checkbox/radio selection, separators, and nested submenu",
         "ContextMenu trigger, positioner, popup, item, and arrow metadata",
     ),
     fileName = "ContextMenuSample.kt",
     refs = listOf(Ref("Base UI Context Menu", "https://base-ui.com/react/components/context-menu")),
-    notes = "Right-click or long-press the work area to open the context menu. Use the arrow keys to " +
-        "move through actions, Enter to activate, the submenu trigger to open the nested menu, and " +
+    notes = "Right-click or long-press the card to open the menu at the pointer. With room, More actions " +
+            "opens a submenu 4 px past the inline end of its trigger. Try opening near an edge to see placement " +
+            "adjust. Use the arrow keys to move through actions, Enter to activate, and " +
         "Escape to close. The status reports the latest action and change reason.",
     content = FC<Props> {
         var isOpen by useState(false)
@@ -130,11 +107,18 @@ val ContextMenuSample: Sample = Sample(
                     width = 18.px
                 }
                 ".context-menu-arrow" {
-                    width = 8.px
-                    height = 8.px
+                    pointerEvents = none
+                    boxSizing = BoxSizing.borderBox
+                    width = 6.px
+                    height = 6.px
+                    transform = rotate(45.deg)
                     backgroundColor = NamedColor.white
                     border = Border(1.px, solid, Color("#d0d5dd"))
                 }
+                ".context-menu-arrow[data-side=bottom]" { top = (-3).px }
+                ".context-menu-arrow[data-side=top]" { bottom = (-3).px }
+                ".context-menu-arrow[data-side=inline-end]" { insetInlineStart = (-3).px }
+                ".context-menu-arrow[data-side=inline-start]" { insetInlineEnd = (-3).px }
             }
         }
 
@@ -241,10 +225,7 @@ val ContextMenuSample: Sample = Sample(
                     }
 
                     ContextMenu.Positioner {
-                        side = Side.bottom
-                        align = Align.start
-                        sideOffset = -5
-                        alignOffset = 2
+                        // Omit side and align to exercise the root's pointer-relative defaults.
                         collisionPadding = 12
                         className { state ->
                             ClassName("context-menu-positioner context-menu-positioner--${state.side}--${state.align}")
@@ -362,11 +343,21 @@ val ContextMenuSample: Sample = Sample(
                                         ContextMenu.Positioner {
                                             side = Side.inlineEnd
                                             align = Align.start
-                                            sideOffset = 4
-                                            className = ClassName("context-menu-positioner context-menu-sub-positioner")
+                                            sideOffset = { _: Any -> 4 }
+                                            alignOffset = 0
+                                            arrowPadding = 4.5
+                                            className { state ->
+                                                ClassName(
+                                                    "context-menu-positioner context-menu-sub-positioner " +
+                                                            "context-menu-positioner--${state.side}--${state.align}"
+                                                )
+                                            }
 
                                             ContextMenu.Popup {
                                                 className = ClassName("context-menu-popup context-menu-sub-popup")
+                                                ContextMenu.Arrow {
+                                                    className = ClassName("context-menu-arrow")
+                                                }
                                                 ContextMenu.Item {
                                                     id = ElementId("context-menu-archive")
                                                     className { state ->

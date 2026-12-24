@@ -1850,7 +1850,10 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val modules = baseUiModules(typesDir, BASE_UI_MODULES)
     val metadata = baseUiMetadata(typesDir, modules)
     val menu = modules.singleOrNull { it.id == "menu" }
-    if (menu != null) validateBaseUiMenuPositioner(typesDir)
+    val contextMenu = modules.singleOrNull { it.id == "context-menu" }
+    // Context Menu checks the Menu parent and its shared positioning contract as well.
+    if (contextMenu != null) validateBaseUiContextMenuPositioner(typesDir)
+    else if (menu != null) validateBaseUiMenuPositioner(typesDir)
     val menuPayloadFiles = menu?.parts?.filter { it.declaredName in setOf("MenuRoot", "MenuTrigger") }
         ?.mapTo(mutableSetOf()) { it.file }.orEmpty()
     val menuSubmenuRoot = menu?.parts?.singleOrNull { it.declaredName == "MenuSubmenuRoot" }?.file
@@ -1937,8 +1940,8 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val alertDialogTrigger = alertDialogParts.singleOrNull { it.declaredName == "AlertDialogTrigger" }?.file
     val navigationMenuRoot = modules.singleOrNull { it.id == "navigation-menu" }
         ?.parts?.singleOrNull { it.declaredName == "NavigationMenuRoot" }?.file
-    val contextMenuRoot = modules.singleOrNull { it.id == "context-menu" }
-        ?.parts?.singleOrNull { it.declaredName == "ContextMenuRoot" }?.file
+    val contextMenuRoot = contextMenu?.parts?.singleOrNull { it.declaredName == "ContextMenuRoot" }?.file
+    val contextMenuPositioner = contextMenu?.parts?.singleOrNull { it.declaredName == "ContextMenuPositioner" }?.file
     val tooltip = modules.singleOrNull { it.id == "tooltip" }
     if (tooltip != null) validateBaseUiTooltipPositioner(typesDir)
     val tooltipRoot = tooltip?.parts?.singleOrNull { it.declaredName == "TooltipRoot" }?.file
@@ -1990,6 +1993,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
             popoverRoot, popoverTrigger -> baseUiPopupKnownTypes("Popover")
             in dialogPayloadNamespaces -> baseUiPopupKnownTypes(dialogPayloadNamespaces.getValue(file))
             navigationMenuContent -> BASE_UI_NAVIGATION_MENU_KNOWN_TYPES
+            contextMenuPositioner -> BASE_UI_CONTEXT_MENU_POSITIONER_INDEXED_TYPES
             in selectFiles -> BASE_UI_SELECT_KNOWN_TYPES
             in comboboxFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
             in autocompleteFiles -> BASE_UI_COMBOBOX_KNOWN_TYPES
@@ -2018,6 +2022,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     mediaQueryEntry -> adaptBaseUiMediaQuery(it)
                     menuSubmenuRoot -> adaptBaseUiMenuSubmenuRoot(it, menuRootDeclaration)
                     contextMenuRoot -> adaptBaseUiContextMenuRoot(it, menuRootDeclaration)
+                    contextMenuPositioner -> adaptBaseUiContextMenuPositioner(it)
                     alertDialogRoot ->
                         adaptBaseUiAlertDialogRoot(it, typesDir.resolve("dialog/root/DialogRoot.d.ts").readText())
                     alertDialogTrigger -> adaptBaseUiAlertDialogTrigger(
@@ -2448,14 +2453,14 @@ private fun RuntimeBindings.generate(
         // Base UI parts routinely re-declare an inherited prop to give it a narrower type or their own
         // documentation (`MenuSubmenuRootProps` re-states `onOpenChange` and `closeParentOnEsc` from
         // `MenuRootProps`). Emitting a real `override` needs the parent's member types, which the
-        // Override machinery usually only resolves for MUI shapes. Tooltip and Menu validate the
+        // Override machinery usually only resolves for MUI shapes. Tooltip, Menu and Context Menu validate the
         // shared positioning members and emit checked overrides, so keep diagnostics enabled there.
         //
         // VAR_TYPE_MISMATCH_ON_OVERRIDE for the same reason plus one of Base UI's own: every DOM event
         // handler inherited through `BaseUIComponentProps` is re-typed by the `WithBaseUIEvent<T>` mapped
         // type, which adds `preventBaseUIHandler` to the event. A part that re-declares such a handler
         // (`MenuItemProps.onClick`) therefore legitimately widens the plain DOM signature.
-        if (pkg == Package.baseUi && componentName != "TooltipPositioner" && componentName != "MenuPositioner") {
+        if (pkg == Package.baseUi && componentName !in CHECKED_BASE_UI_POSITIONERS) {
             suppressKeys += "VIRTUAL_MEMBER_HIDDEN"
             suppressKeys += "VAR_TYPE_MISMATCH_ON_OVERRIDE"
         }

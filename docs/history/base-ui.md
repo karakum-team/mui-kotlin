@@ -3922,4 +3922,117 @@ the adjustment. The final review reported no findings.
   The aggregate retained the Slider warning and two form field issues.
   The initial standalone load also requested a missing favicon.
 
-Human review and commit remain pending. The next study is Context Menu positioning.
+Committed in `4b9fa48b`. The next study is Context Menu positioning.
+
+## BUI-072 — Context Menu Positioner API study (2026-12-23)
+
+Studied `4b9fa48b` with Base UI 1.9.0. The [proposal](../plans/base-ui.md#context-menu-positioner-api-study)
+led to approval of variant B for [BUI-073](#bui-073--context-menu-positioner-api-2026-12-24).
+The study changed only documentation.
+
+**Contract.** `context-menu/positioner/ContextMenuPositioner.d.ts` omits
+the DOM component keys and seven named Menu props. It restores the DOM
+props with an empty subtype of Menu's state and reintroduces all seven
+positioning props by indexing the same Menu members. Node confirmed that
+both ESM and CommonJS export the same Positioner value for Menu and Context
+Menu. The Kotlin namespaces retain distinct FC types.
+
+`MenuPositioner.mjs` uses the pointer by default and forces fixed positioning
+inside Context Menu. Root alignment defaults to start. With side omitted
+and alignment other than center, the default side and alignment offsets
+are -5 and 2. Setting side explicitly to bottom disables that offset branch.
+The root forces arrow padding to zero. Submenus default to inline-end/start
+and padding 5. The current sample explicitly supplies the root placement
+and offsets, so it cannot verify the conditional defaults.
+
+**Alternatives.** A inherits all members directly, recovering the types but
+losing the Context Menu defaults and no-effect notice. B keeps seven local
+overrides with the exact mutable parent types. C projects the twelve
+positioning properties onto `BaseUiDivProps`, allowing a local `Double?`
+for padding at the cost of both parent assignments and shared helpers.
+Prefer B. `Number?` accepts both integer and fractional pixels and matches
+the invariant parent property. The independent Toast projection can use
+`Double?`. The remaining `Any?` types for anchor and both offsets come
+from the shared parent. A local override cannot narrow them.
+
+**Deprecation and state.** [MemberConverter.kt](../../buildSrc/src/main/kotlin/karakum/mui/MemberConverter.kt)
+skips deprecated members. This leaves `positionMethod` inherited without
+its warning. The [Context Menu root adapter](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiContextMenu.kt)
+already preserves an equivalent upstream note as KDoc. The Kotlin warning
+annotation failed a consumer build under `-Werror`. Hiding the override
+prevented direct use while a Menu reference still exposed the member.
+The proposed KDoc preserves existing typed access. The inherited state
+helpers accept `MenuPositionerState`. A narrower explicitly typed callback
+requires a separate helper. Both state interfaces would need coordinated
+changes for a read-only plain-object hierarchy.
+
+**Wrappers evidence.** Checked JetBrains/kotlin-wrappers HEAD at
+[`e9b5c802`](https://github.com/JetBrains/kotlin-wrappers/commit/e9b5c802c98f89c9159041f800eef122790f877b).
+[VideoHTMLAttributes](https://github.com/JetBrains/kotlin-wrappers/blob/e9b5c802c98f89c9159041f800eef122790f877b/kotlin-react-dom/src/jsMain/generated/react/dom/html/VideoHTMLAttributes.kt#L8-L10)
+keeps the nullable Boolean on an override. Handwritten
+[SelectProps](https://github.com/JetBrains/kotlin-wrappers/blob/e9b5c802c98f89c9159041f800eef122790f877b/kotlin-react-select/src/jsMain/kotlin/react/select/SelectProps.kt#L17-L34)
+adds local KDoc to the inherited class name. In
+[MouseInputEvent](https://github.com/JetBrains/kotlin-wrappers/blob/e9b5c802c98f89c9159041f800eef122790f877b/kotlin-electron/src/webMain/generated/electron/core/MouseInputEvent.kt#L22-L26)
+a hidden override has a typed replacement for the same JS key. Context
+Menu has no replacement for its ineffective positioning method.
+
+**Verification.** An isolated clean build passed both compilations, 223
+generator tests, 21 verifier tests and 11,220 runtime bindings. All 1,389
+generated files matched the checkout byte for byte. Temporary Kotlin/JS
+2.4.21 fixtures with wrappers 2026.11.4 compiled all three alternatives
+and a separate consumer across a KLIB boundary. B retained FC usage, both
+positioning parents, DOM props, numeric and callback offsets, integer and
+fractional padding and all three Menu state helpers. An invalid string
+offset still compiled. The negative fixture produced 17 expected diagnostics.
+A separate extension experiment accepted explicit child and parent state
+callbacks. No browser checks were run for this study.
+
+## BUI-073 — Context Menu Positioner API (2026-12-24)
+
+Implemented [variant B](../plans/base-ui.md#context-menu-positioner-api-study)
+from BUI-072 against `4b9fa48b` and Base UI 1.9.0.
+[BaseUiContextMenu.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiContextMenu.kt)
+validates the exports, the Menu and shared positioning contracts, all seven
+indexed properties and the empty state extension. The generator retains the
+no-effect notice for `positionMethod` in KDoc, as for `closeParentOnEsc`.
+Only `ContextMenuPositioner.kt` changed in the generated tree. All seven
+properties override Menu, including `side: Side?`, `align: Align?` and
+`arrowPadding: Number?`. Both file suppressions are gone. The FC, state
+hierarchy and Menu helpers are unchanged. The anchor and two offset unions
+remain widened in the shared parent.
+
+**Verification.** Both Kotlin/JS compilations, development sync, the clean
+production build, 227 generator tests and 21 verifier tests passed.
+[Four new tests](../../buildSrc/src/test/kotlin/karakum/mui/BaseUiContextMenuPositionerTest.kt)
+include 24 upstream contract mutations. All 11,220 runtime binding requests
+matched the BUI-072 baseline after checkout path normalization. Resolutions
+matched byte for byte. Clean generation reproduced all 1,389 candidate files.
+The compact sorted JSON map of relative paths to SHA-256 hashes had SHA-256
+`6ab5e05d4f7ea7879516fd9b3122cc4c146cc35771052f00dcc0e42af98147ee`.
+
+A separate temporary Kotlin/JS consumer compiled FC and parent assignments,
+all three state helpers, both offset forms, integer and fractional padding
+and access to `positionMethod` under warnings-as-errors. Ten expected
+diagnostics covered invalid writes, unsafe nullable reads and a callback
+requiring a narrower state than the inherited Menu helper supplies.
+
+**Chrome DevTools CLI** ran with `--headless=false`. Review flagged a possible
+overlap of the submenu arrow with Archive. Hit testing confirmed the arrow
+intercepted the left edge. The sample now positions the arrow at the resolved
+edge and disables pointer events on it. The playground build, development
+sync and browser checks passed after the fix. Final review found no issues.
+
+- `#/baseui/context-menu` passed 5/5. A dispatched `contextmenu` event at (420, 461) opened a fixed bottom/start menu at (417, 456) with default
+  placement and offsets. Hovering More actions opened the submenu 4 px
+  beyond its trigger. Near the right edge the root aligned to end and the
+  submenu switched from inline-end to inline-start. Hit testing reached
+  Archive in both directions. Clicking Archive recorded the action and
+  closed the menu. Escape also dismissed the menus.
+- `#/baseui/menu` passed 11/11. Song flipped to top/start and Dawn opened
+  at bottom/center.
+- `#/all` mounted 69 distinct samples and passed 419/419 before and after
+  repeating the placement checks. The lower-right case kept both menus
+  inside the viewport. State-derived classes agreed with DOM attributes.
+  The existing Slider warning and two form field issues remained.
+
+Human review and commit remain pending. The next study covers Base UI Slider.

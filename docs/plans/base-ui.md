@@ -12,14 +12,13 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 integration. Group 4 still has open type gaps, including utility types and
 indexed access in component props.
 
-1. **[Menu.Positioner](#menu-positioner-api-study)** (Group 4, gaps 19 and 12)
-   is ready for human review and commit. [BUI-071](../history/base-ui.md#bui-071--menu-positioner-api-2026-12-23)
-   implements variant B with explicit overrides of `side` and `align`.
-2. **Next study — `ContextMenu.Positioner`.** Compare its indexed properties
-   with the updated Menu parent, including the three types lost in Context Menu
-   and the three unions already widened in the shared parent. Check the deprecated
-   `positionMethod` and the state hierarchy. Then follow the [agreed sequence](#agreed-sequence-for-the-remaining-work)
-   through Slider and the shared generator work.
+1. **[ContextMenu.Positioner](#context-menu-positioner-api-study)** (Group 4, gaps 19 and 12)
+   is ready for human review and commit. [BUI-073](../history/base-ui.md#bui-073--context-menu-positioner-api-2026-12-24)
+   implements variant B on top of `4b9fa48b`.
+2. **Next study — Base UI Slider** (gaps 4 and 14). Compare Kotlin API options
+   for scalar and range values and both change callbacks against the pinned
+   declarations and recent kotlin-wrappers practice. Follow the
+   [agreed sequence](#agreed-sequence-for-the-remaining-work).
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
 
@@ -109,6 +108,8 @@ Follow the [execution protocol](#approved-execution-protocol) and append results
   projects the three read-only Root properties and preserves separate Trigger and Panel states.
 - **Committed in `e5834fb4`** — [Tooltip.Positioner (BUI-069)](../history/base-ui.md#bui-069--tooltip-positioner-api-2026-12-23)
   preserves both parents and declares `override var side: Side?` without file-level override suppressions.
+- **Committed in `4b9fa48b`** — [Menu.Positioner (BUI-071)](../history/base-ui.md#bui-071--menu-positioner-api-2026-12-23)
+  overrides `side` and `align` and preserves the Context Menu declarations.
 
 ### Module coverage
 
@@ -715,9 +716,10 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
 12. **Base UI still suppresses `VIRTUAL_MEMBER_HIDDEN` and
    `VAR_TYPE_MISMATCH_ON_OVERRIDE` by default.** Base UI redeclares inherited
    props and `WithBaseUIEvent<T>` changes the inherited DOM handler types.
-    [Tooltip.Positioner](#tooltip-positioner-api-study) and
-    [Menu.Positioner](#menu-positioner-api-study) now compile without either
-    suppression. Other declarations still need individual checks.
+    [Tooltip.Positioner](#tooltip-positioner-api-study),
+    [Menu.Positioner](#menu-positioner-api-study) and
+    [ContextMenu.Positioner](#context-menu-positioner-api-study) now compile
+    without either suppression. Other declarations still need individual checks.
 13. **Separator filename collision superseded in the pinned typings.** An earlier Combobox
     re-export via `../separator/index.js` could emit `separator.kt` alongside Menu's
     `Separator.kt`. In 1.9.0 the Combobox and Autocomplete part indexes re-export their own
@@ -837,6 +839,7 @@ Field validity variant B with the expanded Field and Form samples, Collapsible
 variant B with the three read-only states and expanded sample, and Tooltip.Positioner
 variant B with the `side` override and expanded positioning example.
 Menu.Positioner variant B covers both overrides and the Menu and Menubar samples.
+ContextMenu.Positioner variant B covers the seven overrides and the pointer and submenu sample.
 Agree on the remaining API designs separately. Group 5 remains deferred.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
@@ -1009,9 +1012,8 @@ and move [Resume here](#resume-here) forward after each accepted step.
 
 1. **[Menu.Positioner](#menu-positioner-api-study)** (gaps 19 and 12).
    BUI-071 resolves both redeclarations and preserves the Context Menu output.
-2. **ContextMenu.Positioner** (gaps 19 and 12). Recheck the indexed properties
-   against the resulting Menu API. Separate type losses introduced by Context
-   Menu from unions already widened in the shared parent.
+2. **[ContextMenu.Positioner](#context-menu-positioner-api-study)** (gaps 19 and 12).
+   BUI-073 restores the three lost types and preserves the shared unions.
 3. **Base UI Slider** (gaps 4 and 14). Preserve scalar and range values through
    the root props, `onValueChange` and `onValueCommitted`, including event details.
    The legacy Slider sample belongs to Group 5.
@@ -1069,12 +1071,10 @@ The following changes also affect integrated modules.
   [BUI-067](#collapsible-state-api-study) covers Collapsible state.
   [BUI-069](#tooltip-positioner-api-study) covers Tooltip positioning.
   [BUI-071](#menu-positioner-api-study) covers Menu positioning.
-  Context Menu positioning and the shared converter remain open.
-  [ContextMenuPositioner.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/ContextMenuPositioner.kt)
-  inherits `MenuPositionerProps` but widens `side`, `align` and `arrowPadding`
-  to `Any?`. The shared parent already uses `Any?` for `anchor`, `sideOffset`
-  and `alignOffset`. Assess those unions separately. Upstream redeclares
-  `positionMethod` as deprecated and ineffective for Context Menu.
+  [BUI-073](#context-menu-positioner-api-study) restores `side`, `align` and
+  `arrowPadding` on Context Menu. The shared converter remains open. Assess
+  `anchor`, `sideOffset` and `alignOffset` at the shared parent, where these
+  unions still widen to `Any?`.
 - [ ] **General namespace/type resolution** (gap 7 and the broad part of gap 6), and independent
   conversion of callback parameters/return types (gap 14). This includes indexed accesses whose
   parent member type also requires generic, union or utility-type resolution.
@@ -1089,6 +1089,53 @@ The following changes also affect integrated modules.
 - [ ] Replace blanket override suppressions with correct declarations (gap 12), and investigate
   the Kotlin callback-name warning (gap 15). The latter is low-impact polish, not a rendering
   blocker; record a decision if the upstream heuristic cannot be addressed cleanly.
+
+#### Context Menu Positioner API study
+
+[BUI-073](../history/base-ui.md#bui-073--context-menu-positioner-api-2026-12-24)
+implements **variant B** from [BUI-072](../history/base-ui.md#bui-072--context-menu-positioner-api-study-2026-12-23).
+The public FC, [Menu parent](#menu-positioner-api-study) and context-specific
+documentation are preserved.
+
+```kotlin
+external interface ContextMenuPositionerProps : MenuPositionerProps {
+    override var anchor: Any?
+    /** Deprecated: This prop has no effect on Context Menu. */
+    override var positionMethod: UseAnchorPositioningPositionMethod?
+    override var side: Side?
+    override var sideOffset: Any?
+    override var align: Align?
+    override var alignOffset: Any?
+    override var arrowPadding: Number?
+}
+
+external interface ContextMenuPositionerState : MenuPositionerState
+```
+
+Use the existing DSL inside a Context Menu portal. On the root, omit placement
+props to exercise pointer positioning. In a submenu, explicit placement can use
+
+```kotlin
+ContextMenu.Positioner {
+    side = Side.inlineEnd
+    align = Align.start
+    sideOffset = 4
+    arrowPadding = 4.5
+    className { state -> ClassName("at-${state.side}-${state.align}") }
+}
+```
+
+[BaseUiContextMenu.kt](../../buildSrc/src/main/kotlin/karakum/mui/BaseUiContextMenu.kt)
+checks the exports, imports, `keyof` exclusion, seven indexed keys, optionality
+and empty state extension alongside the Menu and shared positioning contracts.
+[ContextMenuPositioner.kt](../../mui-kotlin/src/jsMain/kotlin/baseui/ContextMenuPositioner.kt)
+compiles without the two file suppressions. The inherited callbacks still
+receive `MenuPositionerState`. KDoc explains that `positionMethod` has no effect.
+
+[ContextMenuSample](../../playground/src/jsMain/kotlin/playground/samples/baseui/ContextMenuSample.kt)
+leaves the root placement and offsets unset. Open More actions to exercise
+the explicit submenu placement, callback and numeric offsets and fractional
+arrow padding. Check both menus near viewport edges.
 
 #### Menu Positioner API study
 
