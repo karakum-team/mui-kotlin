@@ -792,7 +792,6 @@ internal fun adaptBaseUiContent(
         .dropNonExportedInterfaces()
         .expandEmptyInterfaceBodies()
         .substituteTypeParameterBounds(knownTypes)
-        .replace("FilterDropdownRoot.ChangeEventReason", "'inputChange' | 'inputClear' | 'clearPress' | 'popupClose'")
         .replace("FilterDropdownRoot.ChangeEventDetails", "BaseUIChangeEventDetails")
         .interfaceStateAliases()
         .interfaceEventDetails()

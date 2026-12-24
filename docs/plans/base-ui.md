@@ -14,7 +14,7 @@ integration. Group 4 is completing its public export and override audits.
 1. Context Menu positioning landed in `6cb3a28e`. [BUI-074](../history/base-ui.md#bui-074--slider-value-modes-2026-12-24)
    covers the scalar and range Slider API.
 2. BUI-075 completes callback conversion and BUI-076 adds utility projections. BUI-077 covers namespace and
-   indexed references. Next, validate exports and complete the override audit.
+   indexed references. BUI-078 verifies public exports. Next, complete the override audit.
    Follow the [agreed sequence](#agreed-sequence-for-the-remaining-work).
 3. Keep `@mui/base` until the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move)
    have migrated and passed verification.
@@ -587,8 +587,7 @@ Gap 21 records the direct-export prerequisite identified while ordering the rema
    preserves manager data separately from each promise result.
 
    **Select (BUI-034).** [Mode-specific builders](#select-root-api) preserve the item type,
-   callback nullability and event details for the pinned Select conditional types. Gaps 4 and 14
-   remain open for general conversion.
+   callback nullability and event details for the pinned Select conditional types.
 
    **Combobox (BUI-036).** The [root overloads](#combobox-api) also preserve the source item,
    projected selection key and row type. Independent children retain upstream `any`.
@@ -1028,7 +1027,7 @@ below the module list still require design and verification.
   functions, typed getters and React event prevention. [Acceptance record](../history/base-ui.md#bui-044--mergeprops-2026-12-16).
 
 The following changes also affect integrated modules.
-- [ ] **Preserve generics end to end** (gap 4), including parameters on props, state helpers,
+- [x] **Preserve generics end to end** (gap 4), including parameters on props, state helpers,
   value-or-array callbacks and payloads.
   [Menu](#menu-payload-api) is implemented in [BUI-046](../history/base-ui.md#bui-046--menu-payload-api-2026-12-16).
   [Tooltip](#tooltip-payload-api) follows in [BUI-048](../history/base-ui.md#bui-048--tooltip-payload-api-2026-12-22).
@@ -1058,9 +1057,8 @@ The following changes also affect integrated modules.
 - [x] **[Toast data and promise results](#toast-data-and-promise-api-study)** (gap 20).
   [BUI-063](../history/base-ui.md#bui-063--toast-data-and-promise-api-2026-12-23)
   covers the external manager and hook, immutable data and typed promise handlers.
-- [ ] **Namespace functions and imperative exports.** Cover the remaining generic hooks and
-  factories. Check for public re-exports
-  skipped before diagnostics without exposing unrelated internal declarations.
+- [x] **Namespace functions and imperative exports.** [BUI-078](../history/base-ui.md#bui-078--public-export-and-reason-inventory-2026-12-25)
+  validates both index layers, all runtime members and the missing public reason aliases.
 - [ ] Replace blanket override suppressions with correct declarations (gap 12), and investigate
   the Kotlin callback-name warning (gap 15). The latter is low-impact polish, not a rendering
   blocker; record a decision if the upstream heuristic cannot be addressed cleanly.

@@ -4177,3 +4177,33 @@ Menu passed 11/11 and Context Menu 5/5. Submenu gaps measured 4 px with
 256 and 220 px triggers. Toolbar passed 6/6, Field and Input 2/2 each.
 Number Field mounted with `aria-roledescription="Quantity control"`.
 The same geometry and actions passed on `#/all` with 69 frames and 422/422 checks.
+
+## BUI-078 — Public export and reason inventory (2026-12-25)
+
+Base revision `74c6cc8e`. An independent inventory compares the package map
+and public entry points with discovery before generation. It follows both
+index layers, including named internal sources that have a public value
+export. The validated local stars retain their own checks. Missing targets,
+unrecognized export forms, duplicate bindings and public parts with no
+generated props now fail instead of silently disappearing. No internal
+component, store or hook was added to the runtime surface.
+
+An independent Node comparison against the installed runtime verified 43
+public module subpaths, 47 imported values, 286 distinct namespace members
+and 985 constants in 208 metadata objects. The ten Kotlin overloads of
+Combobox.createItems share one JavaScript member. Public factories and
+generic hooks were already bound. A separate pass over the public type
+stars added or corrected 24 reason declarations, including six forwarding
+type aliases. Shared event stubs still provide String reasons for compatibility.
+Use the generated constants for comparison. Menu filter reasons now use
+the hyphenated wire values from the internal reason table.
+
+Chrome DevTools CLI with `--headless=false` verified Menu 12/12 and `#/all`
+with 69 distinct frames and 423/423 checks. Typing c in Song reported
+`input-change` and clearing it reported `clear-press` on both routes.
+
+**Verification.** Independent review passed after covering nested public paths
+and sharing tokenized re-export parsing with metadata discovery. Clean build,
+library and playground compilation, 264 generator tests, 21 verifier tests and
+11,220 runtime bindings passed. All 1,392 generated files matched byte-for-byte
+(SHA-256 `3b59f3b0df57722b3658c16239cb1083820c5d36f10d5ead7341c5537edf989c`).

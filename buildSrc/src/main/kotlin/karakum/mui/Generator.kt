@@ -1849,6 +1849,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
         .also { it.mkdirs() }
 
     val modules = baseUiModules(typesDir, BASE_UI_MODULES)
+    validateBaseUiPublicExports(typesDir, modules)
     val metadata = baseUiMetadata(typesDir, modules)
     val menu = modules.singleOrNull { it.id == "menu" }
     val contextMenu = modules.singleOrNull { it.id == "context-menu" }
@@ -2182,6 +2183,17 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     val declaredTypes = baseUiDeclaredTypes(
         bodies + handWritten.map { (_, body) -> body } + BASE_UI_ELEMENT_PROPS
     )
+    // Several dedicated adapters already emit reason unions in extension files or
+    // named aliases in the hand-written bodies. Only complete the remaining public names.
+    val existingReasons = targetDir.listFiles().orEmpty().filter { it.extension == "kt" }
+        .flatMap { file ->
+            Regex("""(?:external interface|typealias) (\w+EventReason)\b""")
+                .findAll(file.readText()).map { it.groupValues[1] }
+        }.toSet()
+    val reasons = baseUiEventAliases(typesDir, modules, aliases, existingReasons, reasonParts)
+    if (reasons.isNotEmpty())
+        targetDir.resolve("EventReasons.kt").writeGenerated(fileContent(body = reasons, pkg = Package.baseUi))
+
     val functionTypes = declaredTypes.associateWith { it } + baseUiKnownTypes
 
     for (parent in unresolvedParents(bodies, declaredTypes))
@@ -2217,7 +2229,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
     modules.forEach { module ->
         val namespace = module.namespace
         if (namespace != null) {
-            val body = baseUiNamespaceObject(module, declaredTypes)
+            val body = baseUiNamespaceObject(module, declaredTypes, reportDiagnostic = { error(it) })
                 ?: return@forEach
 
             targetDir.resolve("$namespace.kt")
@@ -2236,7 +2248,7 @@ private fun RuntimeBindings.generateBaseUiDeclarations(
                     )
                 )
         } else {
-            val directExports = baseUiDirectExports(module, declaredTypes) + module.functions.map { function ->
+            val directExports = baseUiDirectExports(module, declaredTypes, reportDiagnostic = { error(it) }) + module.functions.map { function ->
                 BaseUiDirectExport(function, baseUiFunctionDeclaration(function, module.id, aliases, functionTypes))
             }
             val exportsByFile = directExports.groupBy { it.part.file }

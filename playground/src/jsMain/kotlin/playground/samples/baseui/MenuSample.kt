@@ -87,6 +87,7 @@ val MenuSample: Sample = Sample(
         var shuffleClickPrevented by useState(false)
         var useAlignOffset by useState(true)
         var prefixFilter by useState(false)
+        var filterReason by useState("-")
         var filterQuery by useState("")
         val menuAlignOffset = if (useAlignOffset) -4 else 0
         val matcher: MenuFilter = Menu.useFilter(
@@ -210,6 +211,15 @@ val MenuSample: Sample = Sample(
         CheckList {
             id = "menu-filter-checks"
             checks = listOf(
+                Check(
+                    "Filter changes use public event reasons",
+                    filterReason == "-" || filterReason in setOf(
+                        MenuFilterProviderChangeEventReason.inputChange.toString(),
+                        MenuFilterProviderChangeEventReason.inputClear.toString(),
+                        MenuFilterProviderChangeEventReason.clearPress.toString(),
+                        MenuFilterProviderChangeEventReason.popupClose.toString(),
+                    ),
+                ),
                 Check("Menu.useFilter accepts omitted options", defaultMatcher.contains("Playlist", "list")),
                 Check("Typed objects use a string converter", matcher.contains(song, "afe", MenuSong::title)),
                 Check("contains matches inside labels", matcher.contains("Morning Café", "cafe")),
@@ -237,6 +247,7 @@ val MenuSample: Sample = Sample(
             fields = listOf(
                 "mode" to if (prefixFilter) "prefix" else "substring",
                 "query" to filterQuery,
+                "reason" to filterReason,
                 "locale" to "en",
             )
         }
@@ -268,7 +279,10 @@ val MenuSample: Sample = Sample(
         Menu.FilterProvider {
             locale = "en"
             value = filterQuery
-            onValueChange = { value, _ -> filterQuery = value }
+            onValueChange = { value, details ->
+                filterQuery = value
+                filterReason = details.reason
+            }
             // Omit filter for the provider's default substring search.
             if (prefixFilter) filter = matcher::startsWith
             Menu.Root {

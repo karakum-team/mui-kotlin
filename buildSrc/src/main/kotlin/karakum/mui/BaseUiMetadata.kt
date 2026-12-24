@@ -19,8 +19,6 @@ private fun metadataKind(name: String): MetadataKind? = when {
     else -> null
 }
 
-private val METADATA_EXPORT = Regex("""export\s+\*\s+as\s+(\w+)\s+from\s+["']([^"']+)["']\s*;""")
-
 /** Only metadata re-exported by enabled public entry points; never scan private parts or .d.mts twins. */
 internal fun baseUiMetadata(
     typesDir: File,
@@ -28,8 +26,11 @@ internal fun baseUiMetadata(
 ): List<BaseUiMetadata> {
     val root = typesDir.canonicalFile
     val exports = modules.flatMap { module ->
-        METADATA_EXPORT.findAll(typesDir.resolve("${module.id}/index.d.ts").readText()).mapNotNull { match ->
-            val (name, path) = match.destructured
+        typesDir.resolve("${module.id}/index.d.ts").baseUiExportHeaders().mapNotNull { header ->
+            if (header.take(2) != listOf("*", "as") || header.getOrNull(3) != "from") return@mapNotNull null
+            val name = header[2]
+            val path = requireNotNull(header.getOrNull(4)) { "Missing Base UI metadata path for $name" }
+                .removeSurrounding("\"").removeSurrounding("'")
             val kind = metadataKind(name)
             val sourceName = path.substringAfterLast('/').removeSuffix(".js")
             val sourceKind = metadataKind(sourceName)
