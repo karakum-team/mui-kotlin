@@ -20,14 +20,15 @@ The path `mui-kotlin/src/jsMain/kotlin/**` is **100% generated**. On every execu
 
 Before starting work, read and apply every rule whose condition matches the task.
 
-| When to read | File |
-|---|---|
-| Writing or updating documentation, plans, history, or agent instructions | [Documentation portability and privacy](.agents/rules/documentation.md) |
-| Adding or changing generated declarations | [Kotlin type selection](.agents/rules/kotlin-types.md) |
-| Preparing a commit message or a ready-to-use commit summary | [Commit messages](.agents/rules/commit-messages.md) |
-| Changing generator code, generated declarations or playground code, or running browser verification | [Generator verification](.agents/rules/generator-verification.md) |
-| Transferring generated declarations to a fork or preparing upstream PRs | [kotlin-wrappers transfer](.agents/rules/kotlin-wrappers-transfer.md) |
-| Running in the Air environment (`AIR_*` environment variables or an `air/<session>` branch) | [Air environment](.agents/rules/air-environment.md) |
+| When to read                                                                                        | File                                                                    |
+|-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| Planning, running or resuming a batch the user wants split among multiple agents                    | [Parallel worktrees](.agents/skills/parallel-worktrees/SKILL.md)        |
+| Writing or updating documentation, plans, history, or agent instructions                            | [Documentation portability and privacy](.agents/rules/documentation.md) |
+| Adding or changing generated declarations                                                           | [Kotlin type selection](.agents/rules/kotlin-types.md)                  |
+| Preparing a commit message or a ready-to-use commit summary                                         | [Commit messages](.agents/rules/commit-messages.md)                     |
+| Changing generator code, generated declarations or playground code, or running browser verification | [Generator verification](.agents/rules/generator-verification.md)       |
+| Transferring generated declarations to a fork or preparing upstream PRs                             | [kotlin-wrappers transfer](.agents/rules/kotlin-wrappers-transfer.md)   |
+| Running in the Air environment (`AIR_*` environment variables or an `air/<session>` branch)         | [Air environment](.agents/rules/air-environment.md)                     |
 
 ---
 

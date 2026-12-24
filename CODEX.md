@@ -5,6 +5,12 @@ and understand conventions, please defer to the root `AGENTS.md` file:
 
 👉 [**AGENTS.md**](./AGENTS.md)
 
+### Parallel worktrees
+
+Codex discovers [`$parallel-worktrees`](.agents/skills/parallel-worktrees/SKILL.md) from this checkout.
+For a planning pass, ask “Use `$parallel-worktrees` to split this migration among agents, propose
+checks and local integration, and wait for my approval.” The project’s Git and review rules still apply.
+
 ---
 
 ### Core Guidelines Recap

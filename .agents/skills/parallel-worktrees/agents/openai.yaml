@@ -1,0 +1,4 @@
+interface:
+  display_name: "Parallel worktrees"
+  short_description: "Plan, delegate, review and integrate work across Git worktrees"
+  default_prompt: "Use $parallel-worktrees to propose how to divide this batch among agents, verify the changes and integrate them locally. Wait for my approval before starting."
