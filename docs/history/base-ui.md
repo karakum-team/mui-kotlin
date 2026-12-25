@@ -4367,3 +4367,79 @@ hover, stayed at 24 px during a drag outside the control and returned to 36 px
 on release. ArrowRight committed 51, dragging committed 0 and End and Home
 committed 100 and 0 with both edges inside the root. The accessible name
 was Styled slider. All 71 samples mounted with 431/431 checks.
+
+## BUI-086 — Group 5A acceptance (2026-12-25)
+
+Starting at `bfaf2ddd`, the coordinator integrated Snackbar (`d0537f84`),
+Orientation (`59883a23`), Popper (`f50fcab1`), Autocomplete (`bde46a5f`) and
+Slider styling (`7be06bf3`). Separate worktrees supplied the Popper,
+Autocomplete and playground drafts. Each change received independent review.
+The new regression test runs the actual generator against installed Material
+typings when available and checks the emitted package for legacy references.
+
+### Consumer audit
+
+- All four cross-package Material references are gone. Across the generated
+  tree only `mui/base` references `mui.base` or `@mui/base`. The 116 frozen
+  Base files, 756 Base UI files, dependency versions and lockfiles are unchanged.
+- Preserve `Package.base`, its npm dependency, legacy import handling and
+  runtime checks. The generator retains historical TypeMap, Modal, Button,
+  Badge, Slider and Popper fallbacks, plus the MenuContextType comment.
+  None creates a nonlegacy dependency with the pinned typings. Revisit these
+  mappings in 5C. The playground keeps legacy metadata in the registry.
+- The inspected kotlin-wrappers checkout still has the four old Material
+  references and an explicit Material module dependency on `kotlin-mui-base`.
+  Its handwritten Material sources had no legacy imports. No declarations
+  were transferred. Module mapping and downstream compatibility belong to 5B.
+
+### Legacy runtime coverage
+
+The following 12 hooks have related behavior in existing Base UI samples.
+Those samples cannot verify the legacy named exports.
+
+| Legacy hooks | Base UI playground route |
+| --- | --- |
+| `useButton`, `useInput` | `#/baseui/button`, `#/baseui/input` |
+| `useMenu`, `useMenuButton`, `useMenuItem` | `#/baseui/menu` |
+| `useOption`, `useSelect` | `#/baseui/select` |
+| `useSlider` | `#/baseui/slider`, `#/baseui/slider-styling` |
+| `useSwitch` | `#/baseui/switch` |
+| `useTab`, `useTabPanel`, `useTabsList` | `#/baseui/tabs` |
+
+`useBadge` has no equivalent display-value check. For `useSnackbar`, Toast
+covers notifications and manual dismissal with its timer disabled. Material
+Snackbar covers Escape and click-away. Neither demonstrates the legacy
+timer and pause behavior. Collapsible covers starting and ending styles
+related to `CssTransition`. There is no equivalent keyframe check for
+`CssAnimation`. Keep `RuntimeHooksSample` and `TransitionFixture` until an
+explicit decision on those checks in 5C.
+
+### Final checks
+
+The last review expanded the regression test to include styles and transitions
+(`d87c147f`).
+It also identified an exit-animation race in the Snackbar example. Chrome
+reproduced an immediate second dismissal after reopening within 30 ms.
+The corrected example (`d21f8e00`) stops the opening click from reaching the previous
+listener and ignores exit clicks. The same timing now keeps the new message
+open and preserves the Escape reason during exit. Both fixes passed re-review.
+
+The formatted and clean builds compiled the library and playground and
+reproduced 1,394 files (SHA-256
+`628acfeb948439a90331fa9f87e85f7ea3faf54b1b27d8598dcf9f90816e90dd`).
+All 275 generator and 21 verifier tests passed. All 11,220 runtime bindings
+matched the baseline after accounting for checkout paths. The linked
+playground contained no `throwIrLinkageError` calls. The existing Gradle
+deprecation and Vite directive and chunk-size warnings remain.
+
+Gradle skipped browser tasks. Chrome DevTools CLI with `--headless=false`
+verified the routes above and their interactions in the aggregate. The legacy
+route and `#/all` both loaded all 14 hooks, displayed badge value 7 and
+mounted both transitions. The registry and DOM agreed on 71 distinct samples,
+including 42 Base UI samples. The console and summary agreed on 431/431
+checks with zero failures. Chrome still reported the existing form-field
+ID or name issue. No JavaScript exception appeared in the accepted runs.
+
+[Group 5B](../plans/base-ui.md#group-5b--upstream-adoption) starts with a
+proposal for upstream review. Group 5A grants no authority to transfer,
+publish or retire either target.

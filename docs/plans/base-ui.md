@@ -7,18 +7,26 @@ Current status and handoff for the `@base-ui/react` generator target, the succes
 ## Resume here
 
 **All 43 runtime modules** of `@base-ui/react` 1.9.0 have generated imports and
-41 registered samples. Radio and Toggle each share a sample with their group.
+42 registered Base UI samples. Radio and Toggle each share a sample with their group.
+Slider has a second sample for styling.
 [BUI-044](../history/base-ui.md#bui-044--mergeprops-2026-12-16) completes module
 integration. **Groups 1–4 are complete** for the agreed scope on the pinned version.
 See [BUI-074 through BUI-079](../history/base-ui.md#bui-074--slider-value-modes-2026-12-24)
 for the final six changes and the [Group 4 checklist](#group-4--last--design-uncertain-work)
 for accepted limits on Kotlin type fidelity.
 
-1. [Group 5A](#group-5a--decouple-material-and-migrate-playground-consumers) is active.
-   Start with Material Snackbar and Orientation, followed by Popper, Autocomplete,
-   Slider styling and the remaining consumer audit.
+**Group 5A is complete.** Material declarations no longer depend on `mui.base`.
+The [consumer audit](../history/base-ui.md#bui-086--group-5a-acceptance-2026-12-25)
+records the remaining legacy runtime checks. See the API limits for
+[Popper](../history/base-ui.md#bui-083--material-popper-2026-12-25) and
+[Autocomplete](../history/base-ui.md#bui-084--material-autocomplete-2026-12-25).
+
+1. Next, plan [Group 5B](#group-5b--upstream-adoption). Prepare a proposal for
+   kotlin-wrappers covering module placement, naming, Kotlin API conventions,
+   compatibility and a small first review. Current transfer rules exclude `baseui`.
 2. Preserve the old generator, its output, npm dependency and runtime coverage.
-   Upstream adoption in Group 5B must precede a separate decision on Group 5C.
+   Upstream acceptance and a separate retirement decision are prerequisites for
+   [Group 5C](#group-5c--retirement-after-adoption).
 
 Follow the [execution protocol](#approved-execution-protocol) and append results to the
 [acceptance log](../history/base-ui.md).
@@ -132,7 +140,7 @@ All have generated declarations, public runtime exports, and samples under
 `playground/src/jsMain/kotlin/playground/shell/Registry.kt`. Inclusion does **not** mean full
 API or type coverage. See the [open gaps](#open-gaps-in-the-generated-output).
 
-**Execution order:** Groups 1–4 are complete. Consumer migration remains in Group 5.
+**Execution order:** Groups 1–4 and 5A are complete. Group 5B covers upstream adoption.
 See [the ordered backlog](#execution-order-by-predictability) for remaining work.
 
 The pinned package has **43 public runtime modules**, plus the type-only `types` subpath. The earlier
@@ -815,7 +823,7 @@ On 2026-12-24 the maintainer authorized autonomous API selection, local commits
 and local fast-forward integration for the rest of Group 4, with no push.
 That exception ended with Group 4. On 2026-12-25 the maintainer separately approved autonomous API decisions,
 local commits and fast-forward integration into local `main` for Group 5A only. No push, fork
-changes or retirement are authorized. Normal checkpoints apply again after 5A.
+changes or retirement are authorized. The 5A exception has ended. Normal checkpoints apply again.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
@@ -852,7 +860,7 @@ export and type coverage decisions.
 | 2     | **DONE**               | Medium to high; known, bounded converter work            | 20 integrated; 0 remaining | The specific shared fix listed with each batch                     |
 | 3     | **DONE**               | Medium; composition and substantial browser verification | 8 integrated; 0 remaining  | Toast and positioning verified in BUI-031 and BUI-032              |
 | 4     | **DONE**               | Shared type and export work verified in BUI-079          | 6 integrated, 0 remaining  | Pinned typings and browser coverage checked                        |
-| 5     | **FINAL — RETIREMENT** | Compatibility-dependent final step                       | No new modules             | Coverage, type fidelity, and consumer migration verified           |
+| 5     | **FINAL — RETIREMENT** | Compatibility-dependent final step                       | No new modules             | 5A complete, upstream acceptance pending before retirement         |
 
 ### Group 1 — DONE: predictable additions
 
@@ -989,12 +997,12 @@ and move [Resume here](#resume-here) forward after each accepted step.
    BUI-073 restores the three lost types and preserves the shared unions.
 3. **Base UI Slider** (gaps 4 and 14). Preserve scalar and range values through
    the root props, `onValueChange` and `onValueCommitted`, including event details (BUI-074).
-   The legacy Slider sample belongs to Group 5.
+   Group 5A migrated the Slider styling sample (BUI-085).
 4. **Shared generator work completed.** BUI-075 covers callback conversion, BUI-076 utility
    projections, BUI-077 namespace and indexed references, BUI-078 public exports and BUI-079
    overrides and the render callback warning.
 5. **[Group 5](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move).**
-   Decouple consumers in 5A. Obtain upstream adoption in 5B before considering retirement in 5C.
+   5A is complete. Obtain upstream adoption in 5B before considering retirement in 5C.
 
 ### Group 4 — LAST — DESIGN: uncertain work
 
@@ -2426,10 +2434,12 @@ in isolation and again in the integrated playground.
 - [x] Popper projects the local BasePopper props without direction.
 - [x] Autocomplete uses the local Material hook contract.
 - [x] Move Slider styling to Base UI and verify geometry and interaction.
-- [ ] Audit the generator and consumers. Record coverage of the 14 old hooks and
+- [x] Audit the generator and consumers. Record coverage of the 14 old hooks and
   two transitions. Retain RuntimeHooksSample and TransitionFixture.
-- [ ] Verify the clean build, runtime bindings, reproducibility and browser
+- [x] Verify the clean build, runtime bindings, reproducibility and browser
   results. Compare both Base packages byte-for-byte against the starting revision.
+
+[Group 5A results and remaining legacy coverage](../history/base-ui.md#bui-086--group-5a-acceptance-2026-12-25)
 
 #### Group 5B — Upstream adoption
 

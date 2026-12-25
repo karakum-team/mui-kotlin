@@ -24,8 +24,8 @@ Add new items here rather than burying them in a one-off TODO.
 **Status:** in progress · **Decoupled from the MUI core release cadence.**
 `@mui/base` is frozen at `5.0.0-beta.70` and deprecated on npm. Its successor, `@base-ui/react`,
 has its own release cycle and a different component API. Both packages remain in use.
-The [Base UI plan](base-ui.md#resume-here) tracks module integration, type coverage, and the
-Material and playground consumers that must move before the legacy dependency can be retired.
+The [Base UI plan](base-ui.md#resume-here) tracks the completed Material and playground
+migration, remaining legacy runtime checks and upstream adoption required before retirement.
 
 ## Toolchain follow-ups
 

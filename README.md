@@ -15,9 +15,11 @@
 
 Migration to `@base-ui/react` is **in progress**, alongside the frozen `@mui/base` bindings.
 The generator exposes bindings from **all 43 public runtime modules** of `@base-ui/react` **1.9.0**
-in the `baseui` package. The playground covers them in 41 registered samples. Radio and Toggle
-each share a sample with their group. The [Base UI plan](docs/plans/base-ui.md) tracks missing
-exports, gaps in type coverage and the remaining consumers of `@mui/base`.
+in the `baseui` package. The playground covers them in 42 registered samples. Radio and Toggle
+each share a sample with their group. Slider has a second sample for styling.
+Generated Material declarations are independent of `mui.base`. The legacy runtime checks
+remain in the playground. The [Base UI plan](docs/plans/base-ui.md) tracks upstream
+adoption, gaps in type coverage and prerequisites for retirement.
 See the [playground guide](playground/README.md) to run the samples.
 
 ## Plans and history

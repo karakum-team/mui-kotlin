@@ -224,8 +224,10 @@ template literal types, JSDoc для `Omit`-ключей, `Rating.defaultValue`/
 
 - **Internal-rejected parents** — `ParentType.kt::INTERNAL_REJECTED_PARENTS` (`BasePopperProps`,
   `DialogActionsProps`, `CssContainerQueries`, `StyledComponentProps`, плюс десяток
-  mui-x-внутренних — список см. в коде и в истории [v7](../history/mui-v7.md) / [v9](../history/mui-v9.md)) отбрасываются из родительских списков. **`LinkBaseProps`
-  и `TablePaginationBaseProps`** эмитятся как пустые стабы (`MATERIAL_LINK_BASE_PROPS_STUB`,
+  mui-x-внутренних — список см. в коде и в истории [v7](../history/mui-v7.md) / [v9](../history/mui-v9.md)) отбрасываются из родительских списков. Для Material Popper генератор разворачивает
+  `Omit<BasePopperProps, 'direction'>` до обработки родителей
+  ([BUI-083](../history/base-ui.md#bui-083--material-popper-2026-12-25)).
+  **`LinkBaseProps` и `TablePaginationBaseProps`** эмитятся как пустые стабы (`MATERIAL_LINK_BASE_PROPS_STUB`,
   `MATERIAL_TABLE_PAGINATION_BASE_PROPS_STUB`) — цепочка наследования сохранена на уровне символа.
 
 Completed slot, TextField, Grid and literal-union fixes are in
