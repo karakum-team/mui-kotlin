@@ -1,12 +1,40 @@
 package karakum.mui
 
+import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class MaterialDependenciesTest {
+    @Test
+    fun installedMaterialGeneratesWithoutLegacyBaseReferences() {
+        val modules = listOf(File("build/js/node_modules"), File("../build/js/node_modules"))
+            .firstOrNull { it.resolve("@mui/material/package.json").isFile } ?: return
+        val output = createTempDirectory("material-dependencies").toFile()
+        try {
+            val types = modules.resolve("@mui/material")
+            with(RuntimeBindings(modules, output)) {
+                generateMaterialDeclarations(types, output)
+                generateStylesDeclarations(types.resolve("styles"), output)
+                generateTransitionsDeclarations(output)
+            }
+            val material = output.resolve("mui/material")
+            val expected = listOf("Autocomplete", "Popper", "Snackbar", "Stepper.ext", "styles/createTheme", "transitions/Stubs")
+            for (name in expected) {
+                assertTrue(material.resolve("$name.kt").isFile, "Missing $name.kt")
+            }
+            val legacy = Regex("""\bmui\.base\b|@mui/base\b""")
+            for (file in material.walkTopDown().filter { it.extension == "kt" }) {
+                assertFalse(legacy.containsMatchIn(file.readText()), "Legacy Base reference in ${file.name}")
+            }
+        } finally {
+            output.deleteRecursively()
+        }
+    }
+
     @Test
     fun stepperExportsBothMaterialOrientations() {
         val root = createTempDirectory("material-orientation").toFile()

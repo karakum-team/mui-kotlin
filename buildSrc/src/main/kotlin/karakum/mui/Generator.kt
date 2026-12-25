@@ -1077,7 +1077,7 @@ private val MATERIAL_TABLE_PAGINATION_BASE_PROPS_STUB = """
 external interface TablePaginationBaseProps : react.Props
 """.trimIndent()
 
-private fun RuntimeBindings.generateStylesDeclarations(
+internal fun RuntimeBindings.generateStylesDeclarations(
     typesDir: File,
     sourceDir: File,
 ) {
@@ -1240,7 +1240,7 @@ private fun RuntimeBindings.generateStylesDeclarations(
 }
 
 
-private fun RuntimeBindings.generateTransitionsDeclarations(
+internal fun RuntimeBindings.generateTransitionsDeclarations(
     sourceDir: File,
 ) {
     val targetDir = sourceDir.resolve("mui/material/transitions")
