@@ -2425,7 +2425,7 @@ in isolation and again in the integrated playground.
 - [x] Material Orientation has its own horizontal and vertical literals.
 - [x] Popper projects the local BasePopper props without direction.
 - [x] Autocomplete uses the local Material hook contract.
-- [ ] Move Slider styling to Base UI and verify geometry and interaction.
+- [x] Move Slider styling to Base UI and verify geometry and interaction.
 - [ ] Audit the generator and consumers. Record coverage of the 14 old hooks and
   two transitions. Retain RuntimeHooksSample and TransitionFixture.
 - [ ] Verify the clean build, runtime bindings, reproducibility and browser

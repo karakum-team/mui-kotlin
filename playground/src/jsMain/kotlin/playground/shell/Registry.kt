@@ -1,7 +1,6 @@
 package playground.shell
 
 import playground.samples.base.RuntimeHooksSample
-import playground.samples.base.SliderStylingSample
 import playground.samples.baseui.*
 import playground.samples.dateio.DateIoUtilsSample
 import playground.samples.icons.IconsSample
@@ -118,12 +117,12 @@ val samples: List<Sample> = listOf(
     MasonrySample,
 
     // base (legacy)
-    SliderStylingSample,
     RuntimeHooksSample,
 
     // baseui
     MenuSample,
     SliderSample,
+    SliderStylingSample,
     FieldSample,
     FormSample,
     FieldsetSample,

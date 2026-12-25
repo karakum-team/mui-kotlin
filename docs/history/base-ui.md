@@ -4351,3 +4351,19 @@ bar and baz. ArrowDown and Enter selected bar. Filtering cities by R showed
 only Riga. The custom comparator and render callback kept Oslo (101), added
 Riga (202) and removed its chip. Change details reported Riga for both
 selectOption and removeOption. The aggregate stayed at 71 samples, 431/431.
+
+## BUI-085 — Slider styling (2026-12-25)
+
+Based on `bde46a5f`. Move the example from `#/base/slider-styling` to
+`#/baseui/slider-styling`. Use the single-value root and the public Slider parts
+and dragging attribute. Restore keyboard controls and show the latest change
+and commit reasons. Independent review corrected the category to Showcase.
+The runtime hooks and their fixture stay in the legacy group.
+
+Playground compilation and bundle sync passed. Visible Chrome screenshots and
+DOM checks on the new route and `#/all` confirmed a 36 px control, 4 px rail,
+hidden indicator and centered thumb. The thumb changed from 36 to 24 px on
+hover, stayed at 24 px during a drag outside the control and returned to 36 px
+on release. ArrowRight committed 51, dragging committed 0 and End and Home
+committed 100 and 0 with both edges inside the root. The accessible name
+was Styled slider. All 71 samples mounted with 431/431 checks.
