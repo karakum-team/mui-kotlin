@@ -1038,7 +1038,22 @@ internal fun RuntimeBindings.generateMaterialDeclarations(
             }
             it.resolve(fileName)
         }
-        .forEach { generate(it, targetDir, Package.material) }
+        .forEach { file ->
+            if (file.name == "Autocomplete.d.ts") {
+                val hook = typesDir.resolve("useAutocomplete/useAutocomplete.d.ts").readText()
+                    .replace("\r\n", "\n")
+                generate(
+                    file,
+                    targetDir,
+                    Package.material,
+                    preprocess = { adaptMaterialAutocomplete(it, hook) },
+                    knownTypes = MATERIAL_AUTOCOMPLETE_KNOWN_TYPES,
+                    jsPlainObject = ::isMaterialAutocompletePlainObject,
+                )
+            } else {
+                generate(file, targetDir, Package.material)
+            }
+        }
 
     sequenceOf(
         MUI to MUI_BODY,
@@ -2517,6 +2532,12 @@ private fun RuntimeBindings.generate(
     // emit. Provide a typealias to popper's Placement for ergonomic Kotlin usage.
     // Rating: typed accessor for `defaultValue` (widened to Any? to satisfy Kotlin diamond).
     val extensionsBody = when (componentName) {
+        "Autocomplete" -> if (pkg == Package.material) {
+            listOf(extensions, MATERIAL_AUTOCOMPLETE_EXTENSIONS).filter { it.isNotEmpty() }.joinToString("\n\n")
+        } else {
+            extensions
+        }
+
         "Tooltip" -> sequenceOf(
             extensions.takeIf { it.isNotEmpty() },
             "typealias TooltipPlacement = popper.core.Placement",
@@ -2744,7 +2765,6 @@ private val IMPORTED_FQNS = listOf(
     "mui.base.ButtonOwnProps",
     "mui.base.PopperOwnProps",
     "mui.base.PopperProps",
-    "mui.base.UseAutocompleteProps",
 
     // mui.material.transitions
     "mui.material.transitions.TransitionProps",

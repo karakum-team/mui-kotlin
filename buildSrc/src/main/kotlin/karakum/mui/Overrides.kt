@@ -79,8 +79,7 @@ private fun fixComponentOverrides(
 
         "Autocomplete",
             -> content
-            // AutocompleteProps inherits disabled/readOnly from UseAutocompleteProps (restored as a
-            // parent for v7, see ParentType.kt) — own redeclarations must override.
+            // Autocomplete redeclares disabled/readOnly inherited from Material's UseAutocompleteProps.
             .override("disabled")
             .override("readOnly")
             // onKeyDown is redeclared over the one inherited via StandardProps → HTMLAttributes → DOMAttributes.

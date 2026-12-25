@@ -71,13 +71,9 @@ internal fun findParentType(
     }
 
     if (parentSource.startsWith("UseAutocompleteProps<")) {
-        // v7 emits the parents on a single line (`UseAutocompleteProps<…>, StandardProps<…>,
-        // AutocompleteSlotsAndSlotProps<…>`) rather than the old `,\n    ` split. Use a depth-aware
-        // split so commas inside the generics are ignored, keep only the two parents we can map
-        // (UseAutocompleteProps collapsed to `<Value>`, and StandardProps), and drop the internal
-        // AutocompleteSlotsAndSlotProps (its slots/slotProps are emitted via findAdditionalProps).
+        // Keep Material's local hook props with the option parameter and the HTML parent.
         val parts = parentSource.depthAwareSplit(',').map { it.trim() }
-        val first = "mui.base." + parts.first().substringBefore("<") + "<Value>"
+        val first = "UseAutocompleteProps<Value>"
         val standard = parts.drop(1).firstOrNull { it.startsWith("StandardProps<") }
         return sequenceOf(first, standard?.let(::parseStandardProps))
             .filterNotNull()

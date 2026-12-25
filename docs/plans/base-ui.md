@@ -2424,7 +2424,7 @@ in isolation and again in the integrated playground.
 - [x] Snackbar slot uses Material ClickAwayListener props.
 - [x] Material Orientation has its own horizontal and vertical literals.
 - [x] Popper projects the local BasePopper props without direction.
-- [ ] Autocomplete uses the local Material hook contract.
+- [x] Autocomplete uses the local Material hook contract.
 - [ ] Move Slider styling to Base UI and verify geometry and interaction.
 - [ ] Audit the generator and consumers. Record coverage of the 14 old hooks and
   two transitions. Retain RuntimeHooksSample and TransitionFixture.

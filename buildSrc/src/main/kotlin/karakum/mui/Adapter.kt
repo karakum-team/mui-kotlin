@@ -61,7 +61,6 @@ fun String.adaptRawContent(
     .adaptModal()
     .adaptAlert()
     .adaptAccordion()
-    .adaptAutocomplete()
     .adaptUseAutocomplete()
     .adaptSlider()
     .adaptTextField()

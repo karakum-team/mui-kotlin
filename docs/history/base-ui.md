@@ -4323,3 +4323,31 @@ Popper.js field. After the fixes and review, visible Chrome showed the custom
 root below its anchor. Closing, reopening and changing portal mode verified
 refs, `state.options.strategy`, slot titles, parent and actual placement on
 `#/material/popper` (6/6) and `#/all` (71 samples, 431/431).
+
+## BUI-084 — Material Autocomplete (2026-12-25)
+
+Based on `f50fcab1`. Keep the public FC and `AutocompleteProps<Value>` receiver.
+Use Material's installed hook interfaces and reason unions instead of inheriting
+the legacy hook or exporting another runtime hook. Import the Material reason,
+blur, filter and change types in explicitly typed code. The multiple flag is
+Boolean, the extra tag count is Int and render item props are callable.
+The mapper uses primitive factories. In free-solo mode callers must reserve
+strings for user input. Option callbacks still assume original options, so
+use string-compatible labels and keys when accepting free text.
+
+A single receiver cannot infer conditional selection shapes. Value, defaultValue
+and change payloads remain broad, as does the render selection. Independent
+review caught a comparator that assumed the selected value was an option.
+It now accepts `Any?`, including mapped IDs and free text. Existing custom
+comparators accessing option members must narrow this argument. Review
+confirmed the fix. A sample state update on highlight cleared keyboard focus
+before Enter and was removed.
+
+Both modules compiled. All 274 generator tests passed and clean generation
+matched 1,394 files. A separate negative consumer produced the expected
+diagnostics for ten invalid assignments across all four Material changes.
+In visible Chrome on `#/material/autocomplete` and `#/all`, typing ba showed
+bar and baz. ArrowDown and Enter selected bar. Filtering cities by R showed
+only Riga. The custom comparator and render callback kept Oslo (101), added
+Riga (202) and removed its chip. Change details reported Riga for both
+selectOption and removeOption. The aggregate stayed at 71 samples, 431/431.
