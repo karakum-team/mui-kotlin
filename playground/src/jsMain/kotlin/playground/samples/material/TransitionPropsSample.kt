@@ -52,6 +52,7 @@ private val TransitionSlotProbe = FC<TransitionProps> { props ->
 
 private val TransitionPropsContent = FC<Props> {
     var shown by useState(false)
+    var horizontal by useState(false)
     val (log, setLog) = useState(emptyList<String>())
     val (items, setItems) = useState(listOf("alpha", "beta", "gamma"))
     var leaving by useState<String?>(null)
@@ -162,9 +163,15 @@ private val TransitionPropsContent = FC<Props> {
         }
     }
 
+    Button {
+        id = ElementId("transition-props-orientation")
+        onClick = { horizontal = !horizontal }
+        +"Change collapse orientation"
+    }
+
     Collapse {
         `in` = shown
-        orientation = Orientation.vertical
+        orientation = if (horizontal) Orientation.horizontal else Orientation.vertical
         collapsedSize = "0px"
         disablePrefersReducedMotion = true
         timeout = 600
@@ -284,6 +291,7 @@ private val TransitionPropsContent = FC<Props> {
         id = "transition-props-status"
         fields = listOf(
             "shown" to shown,
+            "orientation" to if (horizontal) Orientation.horizontal else Orientation.vertical,
             "items" to items.joinToString(","),
             "events" to log.joinToString(" | "),
         )
@@ -297,6 +305,7 @@ val TransitionPropsSample: Sample = Sample(
     kind = Kind.Check,
     covers = listOf(
         "Collapse, Fade, Grow, Slide, Zoom transition props",
+        "Material Orientation.horizontal and Orientation.vertical",
         "TransitionProps enter and exit callbacks, mount options, timeout and easing",
         "TooltipSlotProps.transition, AccordionSlotProps.transition",
         "MenuSlotProps.transition and PopoverSlotProps.transition via both SlotComponentProps factories",

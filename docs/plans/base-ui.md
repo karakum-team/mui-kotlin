@@ -2422,7 +2422,7 @@ Derive Material types from Material's own installed typings. Verify each change
 in isolation and again in the integrated playground.
 
 - [x] Snackbar slot uses Material ClickAwayListener props.
-- [ ] Material Orientation has its own horizontal and vertical literals.
+- [x] Material Orientation has its own horizontal and vertical literals.
 - [ ] Popper projects the local BasePopper props without direction.
 - [ ] Autocomplete uses the local Material hook contract.
 - [ ] Move Slider styling to Base UI and verify geometry and interaction.

@@ -128,11 +128,6 @@ private val MATERIAL_PALETTE_MODE = convertUnion("PaletteMode = 'light' | 'dark'
 private val BASE_ORIENTATION = convertUnion("Orientation = 'horizontal' | 'vertical'")!!
 
 // language=kotlin
-private val MATERIAL_ORIENTATION = """
-typealias Orientation = mui.base.Orientation
-""".trimIndent()
-
-// language=kotlin
 private val STYLE_TRANSITION_CREATE_OPTIONS = """
 @JsPlainObject
 external interface TransitionCreateOptions {
@@ -990,7 +985,7 @@ private fun RuntimeBindings.generateSystemDeclarations(
         )
 }
 
-private fun RuntimeBindings.generateMaterialDeclarations(
+internal fun RuntimeBindings.generateMaterialDeclarations(
     typesDir: File,
     sourceDir: File,
 ) {
@@ -1048,7 +1043,6 @@ private fun RuntimeBindings.generateMaterialDeclarations(
         MUI to MUI_BODY,
         "PaletteMode" to MATERIAL_PALETTE_MODE,
         "Size" to MATERIAL_SIZE,
-        "Orientation" to MATERIAL_ORIENTATION,
         "LinkBaseProps" to MATERIAL_LINK_BASE_PROPS_STUB,
         "TablePaginationBaseProps" to MATERIAL_TABLE_PAGINATION_BASE_PROPS_STUB,
     ).forEach { (name, body) ->
@@ -2561,7 +2555,7 @@ private fun RuntimeBindings.generate(
     else
         extensionsBody
 
-    if (allExtensions.isNotEmpty() && componentName != "Stepper") {
+    if (allExtensions.isNotEmpty()) {
         val fileName = "$componentName.ext"
 
         // NB: v6 named this union `Variant` and renamed it here to `TypographyVariant`. v7 already
@@ -2743,7 +2737,6 @@ private val IMPORTED_FQNS = listOf(
     // mui.base
     "mui.base.BadgeOwnProps",
     "mui.base.ButtonOwnProps",
-    "mui.base.Orientation",
     "mui.base.PopperOwnProps",
     "mui.base.PopperProps",
     "mui.base.UseAutocompleteProps",

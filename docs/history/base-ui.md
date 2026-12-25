@@ -4290,3 +4290,16 @@ click. An outside click called the slot once and closed with `clickaway`.
 Escape closed with `escapeKeyDown` without another slot call. The standalone
 listener counted outside clicks only. Snackbar passed 2/2, runtime imports 3/3
 and the repeated interactions on `#/all` passed with 70 frames and 425/425 checks.
+
+## BUI-082 — Material Orientation (2026-12-25)
+
+Based on `d0537f84`. Generate the union declared by Material Stepper instead of
+aliasing the frozen Base type. Material callers keep `mui.material.Orientation`
+and both literal names. Callers explicitly passing the old Base type must use
+the Material type. Independent review prompted a regression test against the
+actual generated files, then confirmed the fix.
+
+Both modules compiled, 270 generator tests passed, runtime bindings were unchanged
+and a clean build reproduced all 1,392 files. Visible Chrome verified both
+Collapse orientation classes, enter and exit on `#/material/transition-props`
+(7/7) and `#/all` (70 samples, 425/425).
