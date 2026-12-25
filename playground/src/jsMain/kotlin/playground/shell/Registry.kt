@@ -102,6 +102,7 @@ val samples: List<Sample> = listOf(
     TransitionPropsSample,
     MaterialV9Sample,
     RuntimeImportsSample,
+    SnackbarSample,
 
     // icons
     IconsSample,

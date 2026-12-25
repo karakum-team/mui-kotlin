@@ -2743,7 +2743,6 @@ private val IMPORTED_FQNS = listOf(
     // mui.base
     "mui.base.BadgeOwnProps",
     "mui.base.ButtonOwnProps",
-    "mui.base.ClickAwayListenerProps",
     "mui.base.Orientation",
     "mui.base.PopperOwnProps",
     "mui.base.PopperProps",

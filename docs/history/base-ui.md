@@ -4272,3 +4272,21 @@ separates decoupling, upstream adoption and retirement. No changes to the
 kotlin-wrappers checkout are included. In the fresh integration tree 13 tests
 initially ran against an incomplete npm installation. Rerunning after
 `kotlinNpmInstall` completed passed all 268 tests. No source change was needed.
+
+## BUI-081 — Material Snackbar (2026-12-25)
+
+At `cd527e6a` a global type mapping imported the legacy ClickAwayListenerProps
+in Material Snackbar. Material 9.6.0 imports its own listener. Removing the
+global override lets the existing Props rule resolve the local type in both
+packages. The generated diff removes only the incorrect Material import.
+Pass `mui.material.ClickAwayListenerProps` when constructing the slot explicitly.
+
+Independent review found no issues. Both builds passed, including 269 generator
+and 21 verifier tests. All 11,220 bindings were unchanged. The clean build
+matched 1,392 files (SHA-256
+`c0b0f71cd71afe447ce39a758eee3eb99534861d4ccf50f004bb6702ffa6bec4`).
+In visible Chrome via Chrome DevTools CLI the message stayed open on inside
+click. An outside click called the slot once and closed with `clickaway`.
+Escape closed with `escapeKeyDown` without another slot call. The standalone
+listener counted outside clicks only. Snackbar passed 2/2, runtime imports 3/3
+and the repeated interactions on `#/all` passed with 70 frames and 425/425 checks.

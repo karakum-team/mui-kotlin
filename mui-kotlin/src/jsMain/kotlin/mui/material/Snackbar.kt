@@ -8,7 +8,6 @@
 
 package mui.material
 
-import mui.base.ClickAwayListenerProps
 import mui.material.styles.Theme
 import mui.material.transitions.TransitionProps
 import mui.system.PropsWithSx

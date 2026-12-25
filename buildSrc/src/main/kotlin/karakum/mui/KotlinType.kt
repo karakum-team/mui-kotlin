@@ -310,7 +310,6 @@ private val STANDARD_TYPE_MAP = mapOf(
 
     "PaletteMode" to "mui.material.PaletteMode",
     "TransitionProps" to "mui.material.transitions.TransitionProps",
-    "ClickAwayListenerProps" to "mui.base.ClickAwayListenerProps",
     "Partial<BaseModalClasses>" to "ModalClasses",
     "ChipProps<ChipComponent>" to "ChipProps",
 
