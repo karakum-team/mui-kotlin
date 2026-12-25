@@ -1,5 +1,6 @@
 package karakum.mui
 
+import karakum.mui.adapters.MaterialPopper
 import karakum.mui.adapters.OWN_SLOTS_AND_SLOT_PROPS_COMPONENTS
 import karakum.mui.adapters.treeview.adaptUseTreeItemAugmentations
 import java.io.File
@@ -2382,10 +2383,13 @@ private fun RuntimeBindings.generate(
         actualFile.name == "index.d.ts" -> actualFile.parentFile.name
         else -> actualFile.name.removeSuffix(".d.ts")
     }
+    val materialPopper = if (pkg == Package.material && componentName == "Popper")
+        MaterialPopper(actualFile.resolveSibling("BasePopper.types.d.ts").readText())
+    else null
     val (convertedBody, extensionDeclarations) = convertDefinitions(
         actualFile,
         typesOnly = typesOnly,
-        preprocess = preprocess,
+        preprocess = materialPopper?.let { it::projectProps } ?: preprocess,
         keepEmptyBodyParents = pkg == Package.baseUi,
         knownTypes = knownTypes ?: when (pkg) {
             Package.baseUi -> BASE_UI_KNOWN_TYPES
@@ -2450,7 +2454,8 @@ private fun RuntimeBindings.generate(
     )
     val isSliderRoot = pkg == Package.baseUi && componentName == "SliderRoot"
     val body = if (isSliderRoot) adaptBaseUiSliderRootKotlin(convertedBody) else convertedBody
-    val extensions = extensionDeclarations.joinToString("\n\n")
+    val extensions = (extensionDeclarations + listOfNotNull(materialPopper?.supportingDeclarations()))
+        .joinToString("\n\n")
 
     val subpackage = when {
         pkg == Package.materialStyles

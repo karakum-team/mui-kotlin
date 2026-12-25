@@ -338,10 +338,6 @@ internal fun convertDefinitions(
         // comment and leaks the whole raw body into the output.
         .replace("React.JSXElementConstructor<", "React.ComponentType<")
         .replace(
-            "interface PopperProps extends Omit<BasePopperProps, 'direction'>",
-            "interface PopperProps extends BasePopperProps",
-        )
-        .replace(
             "StandardProps<Omit<PopoverProps, 'slots' | 'slotProps'>, 'children'>",
             "StandardProps<PopoverProps>",
         )
@@ -1861,9 +1857,6 @@ private fun props(
     ) {
         baseInterfaces += "ButtonBaseProps"
     }
-
-    if (propsName == "PopperProps" && hasSx)
-        baseInterfaces += "mui.base.PopperProps"
 
     if (propsName == "StepProps")
         baseInterfaces += "mui.system.StandardProps"

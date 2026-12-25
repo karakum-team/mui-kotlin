@@ -4303,3 +4303,23 @@ Both modules compiled, 270 generator tests passed, runtime bindings were unchang
 and a clean build reproduced all 1,392 files. Visible Chrome verified both
 Collapse orientation classes, enter and exit on `#/material/transition-props`
 (7/7) and `#/all` (70 samples, 425/425).
+
+## BUI-083 — Material Popper (2026-12-25)
+
+Based on `59883a23`. Project the default div props from Material's
+`BasePopper.types.d.ts` with the public `direction` omission. Retain the FC,
+node children and direct anchor and container assignments. Use Material's
+slot factories and a typed render callback. The read-only slot state follows
+the inner PopperTooltip at runtime, including direction and transition props.
+Independent review confirmed two retained limits for compatibility. Public
+`container` accepts a DOM element only and `popperOptions` takes full Options.
+The slot state can receive partial options. The anchor union remains broad.
+
+The isolated compiler rejected public direction, string placement, incompatible
+refs and render arguments, and writes to slot state. Both modules compiled,
+273 generator tests passed and clean generation reproduced 1,393 files.
+Chrome caught a shadowed CheckList assignment and a check against an unpopulated
+Popper.js field. After the fixes and review, visible Chrome showed the custom
+root below its anchor. Closing, reopening and changing portal mode verified
+refs, `state.options.strategy`, slot titles, parent and actual placement on
+`#/material/popper` (6/6) and `#/all` (71 samples, 431/431).
