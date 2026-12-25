@@ -4263,3 +4263,12 @@ This completes the [Group 4 checklist](../plans/base-ui.md#group-4--last--design
 for 1.9.0. Mixed unions and independent React children retain the limits
 documented in the plan. The legacy dependency and its consumers remain
 unchanged pending [Group 5](../plans/base-ui.md#group-5--final--retirement-remove-the-old-target-after-its-consumers-move).
+
+## BUI-080 — Group 5 scope (2026-12-25)
+
+Starting at `bfaf2ddd`, the maintainer approved local integration of consumer
+changes only. The [Group 5 plan](../plans/base-ui.md#group-5a--decouple-material-and-migrate-playground-consumers)
+separates decoupling, upstream adoption and retirement. No changes to the
+kotlin-wrappers checkout are included. In the fresh integration tree 13 tests
+initially ran against an incomplete npm installation. Rerunning after
+`kotlinNpmInstall` completed passed all 268 tests. No source change was needed.

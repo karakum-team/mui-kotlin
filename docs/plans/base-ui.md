@@ -14,11 +14,11 @@ See [BUI-074 through BUI-079](../history/base-ui.md#bui-074--slider-value-modes-
 for the final six changes and the [Group 4 checklist](#group-4--last--design-uncertain-work)
 for accepted limits on Kotlin type fidelity.
 
-1. Next, study the [Group 5 consumers](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move).
-   Start with the four Material references and check each against Material's installed typings.
-   The autonomous Group 4 authorization has ended.
-2. Keep `@mui/base` until Material and both legacy playground consumers have migrated,
-   downstream references have been audited and acceptance checks have passed.
+1. [Group 5A](#group-5a--decouple-material-and-migrate-playground-consumers) is active.
+   Start with Material Snackbar and Orientation, followed by Popper, Autocomplete,
+   Slider styling and the remaining consumer audit.
+2. Preserve the old generator, its output, npm dependency and runtime coverage.
+   Upstream adoption in Group 5B must precede a separate decision on Group 5C.
 
 Follow the [execution protocol](#approved-execution-protocol) and append results to the
 [acceptance log](../history/base-ui.md).
@@ -813,7 +813,9 @@ Menu.Positioner variant B covers both overrides and the Menu and Menubar samples
 ContextMenu.Positioner variant B covers the seven overrides and the pointer and submenu sample.
 On 2026-12-24 the maintainer authorized autonomous API selection, local commits
 and local fast-forward integration for the rest of Group 4, with no push.
-That exception ended with Group 4. The normal repository rules apply to Group 5.
+That exception ended with Group 4. On 2026-12-25 the maintainer separately approved autonomous API decisions,
+local commits and fast-forward integration into local `main` for Group 5A only. No push, fork
+changes or retirement are authorized. Normal checkpoints apply again after 5A.
 Existing completed work in this backlog stays completed when the dependency version changes.
 
 - One module or independently verifiable generator change per task. Independent component samples
@@ -992,8 +994,7 @@ and move [Resume here](#resume-here) forward after each accepted step.
    projections, BUI-077 namespace and indexed references, BUI-078 public exports and BUI-079
    overrides and the render callback warning.
 5. **[Group 5](#group-5--final--retirement-remove-the-old-target-after-its-consumers-move).**
-   Migrate Material and playground consumers, retire `@mui/base` and verify
-   the resulting build and browser behavior.
+   Decouple consumers in 5A. Obtain upstream adoption in 5B before considering retirement in 5C.
 
 ### Group 4 — LAST — DESIGN: uncertain work
 
@@ -2414,18 +2415,39 @@ non-event callbacks, arrays and composition with `useRender`. Recheck
 
 ### Group 5 — FINAL — RETIREMENT: remove the old target after its consumers move
 
-This is last because of compatibility dependencies, separately from group 4's design uncertainty.
+#### Group 5A — Decouple Material and migrate playground consumers
 
-- [ ] Migrate the four generated Material references to `mui.base`: `Snackbar.kt`
-  (`ClickAwayListenerProps`), `Autocomplete.kt` (`UseAutocompleteProps`), `Popper.kt` (`PopperProps`),
-  and `Orientation.kt` (typealias). Their replacement must match Material's own typings;
-  similarly named Base UI components are not automatically compatible parents.
-- [ ] Migrate `playground/src/jsMain/kotlin/playground/samples/base/SliderStylingSample.kt` from the old Slider/sliderClasses.
-- [ ] Resolve the legacy `RuntimeHooksSample.kt` coverage (14 named hooks and two transition
-  components) together with its `TransitionFixture.kt` import from `@mui/base/useTransition`.
-- [ ] Audit remaining generator mappings and downstream consumers, then remove the old generation
-  target and npm dependency. Until then `@mui/base@5.0.0-beta.70` remains alongside Base UI.
-- [ ] Run the complete build/reproducibility checks and browser verification of migrated consumers.
+Keep `@mui/base@5.0.0-beta.70` frozen and usable beside `@base-ui/react`.
+Derive Material types from Material's own installed typings. Verify each change
+in isolation and again in the integrated playground.
+
+- [ ] Snackbar slot uses Material ClickAwayListener props.
+- [ ] Material Orientation has its own horizontal and vertical literals.
+- [ ] Popper projects the local BasePopper props without direction.
+- [ ] Autocomplete uses the local Material hook contract.
+- [ ] Move Slider styling to Base UI and verify geometry and interaction.
+- [ ] Audit the generator and consumers. Record coverage of the 14 old hooks and
+  two transitions. Retain RuntimeHooksSample and TransitionFixture.
+- [ ] Verify the clean build, runtime bindings, reproducibility and browser
+  results. Compare both Base packages byte-for-byte against the starting revision.
+
+#### Group 5B — Upstream adoption
+
+- [ ] Agree on module boundaries, naming, dependency versions and Kotlin API
+  conventions with kotlin-wrappers maintainers. Review FC specializations,
+  namespaces, mixed unions, helper functions and incremental delivery.
+- [ ] Establish an approved module mapping and update the
+  [transfer rules](../../.agents/rules/kotlin-wrappers-transfer.md) before any Base UI transfer.
+  The current rules explicitly exclude `baseui`.
+- [ ] Track acceptance of the new declarations upstream and review downstream
+  compatibility before proposing retirement. Local generation alone is insufficient.
+
+#### Group 5C — Retirement after adoption
+
+- [ ] Obtain a separate retirement decision after 5B. Recheck downstream
+  consumers and remaining generator mappings. Resolve legacy hook and transition coverage.
+- [ ] Only then remove the legacy target, generated output, old npm dependency
+  and obsolete fixtures. Repeat build, regeneration and browser checks.
 
 ### Scheduling and completion rules
 
