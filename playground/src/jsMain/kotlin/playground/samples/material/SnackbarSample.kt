@@ -39,7 +39,7 @@ val SnackbarSample = Sample(
 
         val listener = unsafeJso<ClickAwayListenerProps> {
             mouseEvent = ClickAwayListenerMouseEvent.onClick
-            onClickAway = { outsideClicks++ }
+            onClickAway = { if (shown) outsideClicks++ }
         }
 
         CheckList {
@@ -52,7 +52,11 @@ val SnackbarSample = Sample(
         button {
             id = ElementId("snackbar-open")
             disabled = shown
-            onClick = { shown = true }
+            onClick = { event ->
+                // The previous listener stays mounted until Grow finishes exiting.
+                event.stopPropagation()
+                shown = true
+            }
             +"Open snackbar"
         }
         button {
@@ -66,9 +70,11 @@ val SnackbarSample = Sample(
                 clickAwayListener = listener
             }
             onClose = { _, reason ->
-                if (reason == SnackbarCloseReason.clickaway) dismissals++
-                lastReason = reason.toString()
-                shown = false
+                if (shown) {
+                    if (reason == SnackbarCloseReason.clickaway) dismissals++
+                    lastReason = reason.toString()
+                    shown = false
+                }
             }
         }
         StatusLine {
